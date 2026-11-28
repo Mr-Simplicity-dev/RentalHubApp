@@ -1,7 +1,7 @@
 import CallSoundSettings from '../../components/calls/CallSoundSettings';
 import {getReviewStatus, getReviewStatusLabel} from '../../utils/verificationStatus.cjs';
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import Toast from 'react-native-toast-message';
 import * as Notifications from 'expo-notifications';
@@ -21,6 +21,7 @@ import { notificationService } from '../../services/notificationService';
 import { API_BASE_URL } from '../../services/api';
 import { storageService } from '../../services/storageService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
+import { createNativePassportPhotoSource, getPassportPhotoFilename } from '../../utils/privatePassportPhoto.cjs';
 import { formatDisplayValue, isPlainTextValue } from '../../utils/display';
 import FlagsSection from '../../components/admin/FlagsSection';
 import RegistrationAccessSection from '../../components/admin/RegistrationAccessSection';
@@ -310,6 +311,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const [users, setUsers] = useState([]);
   const [verifications, setVerifications] = useState([]);
   const [passportPreview, setPassportPreview] = useState(null);
+  const [passportPhotoStatus, setPassportPhotoStatus] = useState('idle');
+  const [passportPhotoRetry, setPassportPhotoRetry] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [properties, setProperties] = useState([]);
   const [reports, setReports] = useState([]);
@@ -323,6 +326,43 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const [pricingTargets, setPricingTargets] = useState([]);
   const [pricingLocations, setPricingLocations] = useState([]);
   const [editingPricingRuleId, setEditingPricingRuleId] = useState(null);
+
+  useEffect(() => {
+    if (!passportPreview) return undefined;
+    if (!/^passport_\d+_[A-Za-z0-9_.-]+$/.test(passportPreview.filename || '')) {
+      setPassportPhotoStatus('missing');
+      return undefined;
+    }
+    let active = true;
+    setPassportPhotoStatus('loading');
+    storageService.getToken().then((token) => {
+      if (!active) return;
+      if (!token) {
+        setPassportPhotoStatus('expired');
+        return;
+      }
+      const photoSource = createNativePassportPhotoSource(
+        passportPreview.filename,
+        token,
+        API_BASE_URL
+      );
+      if (!photoSource) {
+        setPassportPhotoStatus('missing');
+        return;
+      }
+      setPassportPreview((current) => current?.filename === passportPreview.filename
+        ? {
+          ...current,
+          ...photoSource,
+        }
+        : current);
+    }).catch(() => {
+      if (active) setPassportPhotoStatus('error');
+    });
+    return () => {
+      active = false;
+    };
+  }, [passportPreview?.filename, passportPhotoRetry]);
   const [showPricingStatePicker, setShowPricingStatePicker] = useState(false);
   const [showPricingLgaPicker, setShowPricingLgaPicker] = useState(false);
   const [broadcastForm, setBroadcastForm] = useState({
@@ -1212,25 +1252,19 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   );
 
   const openPassportPhoto = async (item) => {
-    const filename = String(item.passport_photo_url || '')
-      .replace(/\\/g, '/')
-      .split('/')
-      .pop();
-    if (!filename) return;
-    try {
-      const token = await storageService.getToken();
+    const filename = getPassportPhotoFilename(item.passport_photo_url);
+    if (!/^passport_\d+_[A-Za-z0-9_.-]+$/.test(filename)) {
+      setPassportPhotoStatus('missing');
       setPassportPreview({
-        uri: `${API_BASE_URL}/users/passport-photo/${encodeURIComponent(filename)}`,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        filename: '',
         name: item.full_name || item.email || 'User',
       });
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Could not open passport photo',
-        text2: getErrorMessage(error, 'Please try again.'),
-      });
+      return;
     }
+    setPassportPreview({
+      filename,
+      name: item.full_name || item.email || 'User',
+    });
   };
 
   const renderVerifications = () => (
@@ -1400,7 +1434,10 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         visible={Boolean(passportPreview)}
         transparent
         animationType="fade"
-        onRequestClose={() => setPassportPreview(null)}
+        onRequestClose={() => {
+          setPassportPreview(null);
+          setPassportPhotoStatus('idle');
+        }}
       >
         <View style={styles.photoModalOverlay}>
           <View style={styles.photoModalCard}>
@@ -1408,16 +1445,44 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
               <AppText style={styles.photoModalTitle}>
                 {passportPreview?.name || 'Passport photo'}
               </AppText>
-              <TouchableOpacity onPress={() => setPassportPreview(null)}>
+              <TouchableOpacity onPress={() => {
+                setPassportPreview(null);
+                setPassportPhotoStatus('idle');
+              }}>
                 <Icon name="close" size={24} color={colors.ink} />
               </TouchableOpacity>
             </View>
-            {passportPreview ? (
+            {passportPreview?.uri && passportPhotoStatus !== 'error' && passportPhotoStatus !== 'expired' && passportPhotoStatus !== 'missing' ? (
               <Image
                 source={{ uri: passportPreview.uri, headers: passportPreview.headers }}
                 resizeMode="contain"
                 style={styles.photoModalImage}
+                onLoad={() => setPassportPhotoStatus('loaded')}
+                onError={() => setPassportPhotoStatus('missing')}
               />
+            ) : null}
+            {passportPhotoStatus === 'loading' ? (
+              <ActivityIndicator size="large" color={colors.blue} />
+            ) : null}
+            {['expired', 'error', 'missing'].includes(passportPhotoStatus) ? (
+              <View style={styles.photoModalMessage}>
+                <AppText style={styles.photoErrorText}>
+                  {passportPhotoStatus === 'expired'
+                    ? 'Your session may have expired. Sign in again and retry.'
+                    : passportPhotoStatus === 'missing'
+                      ? "The photo could not load; its file may be missing or your session may have expired. Do not substitute another person's photo."
+                      : 'Could not load the private photo. Your session may have expired; retry.'}
+                </AppText>
+                <TouchableOpacity
+                  onPress={() => {
+                    setPassportPreview((current) => current ? { ...current, uri: null } : current);
+                    setPassportPhotoRetry((current) => current + 1);
+                  }}
+                  style={styles.photoRetryButton}
+                >
+                  <AppText style={styles.photoRetryText}>Retry</AppText>
+                </TouchableOpacity>
+              </View>
             ) : null}
           </View>
         </View>
@@ -3602,6 +3667,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.surface,
   },
+  photoModalMessage: { alignItems: 'center', padding: 18 },
+  photoErrorText: { color: colors.danger, fontFamily: typography.medium, fontSize: typeScale.sm, lineHeight: 20, textAlign: 'center' },
+  photoRetryButton: { backgroundColor: colors.blue, borderRadius: radius.md, marginTop: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  photoRetryText: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.sm },
   filterLabel: {
     marginBottom: 8,
     color: '#334155',

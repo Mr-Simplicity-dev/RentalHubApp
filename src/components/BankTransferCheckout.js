@@ -180,6 +180,8 @@ export default function BankTransferCheckout({
       };
       const response = mode === 'wallet'
         ? await bankTransferService.submitWalletProof({ ...payload, amount: Number(amount) })
+        : mode === 'agent_access'
+          ? await bankTransferService.submitAgentAccessProof(payload)
         : await bankTransferService.submitRegistrationProof(payload);
       if (response?.success) {
         setSubmitted(true);
@@ -220,7 +222,9 @@ export default function BankTransferCheckout({
               <AppText style={styles.successText}>
                 {mode === 'registration'
                   ? ui('Your transfer was received. Your account is being created.')
-                  : ui('Your transfer was received and your wallet has been credited.')}
+                  : mode === 'agent_access'
+                    ? ui('Your transfer proof was received. Listing assistance will be queued after approval.')
+                    : ui('Your transfer was received and your wallet has been credited.')}
               </AppText>
               <Button title={ui("Close")} onPress={handleClose} style={styles.cta} />
             </View>
@@ -245,7 +249,11 @@ export default function BankTransferCheckout({
               </TouchableOpacity>
             </View>
             <View style={styles.pendingBody}>
-              <AppText style={styles.pendingText}>{ui("Your transfer screenshot was submitted. An admin will review it and your account/wallet will be updated once confirmed.")}</AppText>
+              <AppText style={styles.pendingText}>
+                {mode === 'agent_access'
+                  ? ui("Your transfer proof was submitted. An admin will review it and your listing-assistance request will be sent for assignment after approval.")
+                  : ui("Your transfer screenshot was submitted. An admin will review it and your account/wallet will be updated once confirmed.")}
+              </AppText>
               {reference ? <AppText style={styles.refText}>{ui("Reference: ")}{reference}</AppText> : null}
               <Button title={ui("Close")} onPress={handleClose} style={styles.cta} />
             </View>

@@ -10,6 +10,10 @@ import { propertyService } from '../../services/propertyService';
 import { colors, radius, typeScale } from '../../theme';
 
 import AppText from '../common/AppText';
+import {
+  cleanupCameraRecording,
+  resolveCaptureModeSelection,
+} from '../../utils/livePropertyCapture.cjs';
 
 /**
  * Live property photo capture.
@@ -74,20 +78,20 @@ const LivePropertyCapture = ({
   useEffect(() => {
     if (!visible) {
       cameraPermissionPromptedRef.current = false;
-      recordingCancelledRef.current = true;
+      const stopError = cleanupCameraRecording({
+        clipTimerRef,
+        recordingRef,
+        cameraRef,
+        recordingCancelledRef,
+      });
       setReady(false);
       setMode('photo');
       setRecording(false);
       setSeconds(0);
-      if (recordingRef.current && cameraRef.current) {
-        try {
-          cameraRef.current.stopRecording();
-        } catch (error) {
-          setCameraError(error?.message || ui('Could not stop the camera recording.'));
-        }
-      }
+      if (stopError) setCameraError(stopError.message || ui('Could not stop the camera recording.'));
       return;
     }
+    if (!pendingPhoto && !pendingClip) setCameraError('');
     if (!permission || permission.granted || cameraPermissionPromptedRef.current) return;
     cameraPermissionPromptedRef.current = true;
     requestPermission()
@@ -99,11 +103,22 @@ const LivePropertyCapture = ({
       .catch((error) => {
         setCameraError(error?.message || ui('Could not request camera permission. Try again.'));
       });
-  }, [visible, permission, requestPermission]);
+  }, [visible, permission, requestPermission, pendingPhoto, pendingClip]);
 
   useEffect(
     () => () => {
-      if (clipTimerRef.current) clearInterval(clipTimerRef.current);
+      const stopError = cleanupCameraRecording({
+        clipTimerRef,
+        recordingRef,
+        cameraRef,
+        recordingCancelledRef,
+      });
+      if (stopError) {
+        Toast.show({
+          type: 'error',
+          text1: stopError.message || ui('Could not stop the camera recording.'),
+        });
+      }
     },
     []
   );
@@ -253,26 +268,29 @@ const LivePropertyCapture = ({
   }, [recording]);
 
   const selectMode = useCallback(async (nextMode) => {
-    setCameraError('');
-    setReady(false);
-    if (nextMode === 'clip' && !microphonePermission?.granted) {
-      try {
-        const result = await requestMicrophonePermission();
-        if (!result.granted) {
-          setCameraError(
-            result.canAskAgain
-              ? ui('Microphone access is required to record property clips.')
-              : ui('Microphone access is blocked. Allow it in Settings to record clips.')
-          );
-          return;
-        }
-      } catch (error) {
-        setCameraError(error?.message || ui('Could not request microphone permission.'));
-        return;
-      }
+    const selection = await resolveCaptureModeSelection({
+      currentMode: mode,
+      nextMode,
+      microphoneGranted: Boolean(microphonePermission?.granted),
+      requestMicrophonePermission,
+    });
+    if (selection.status === 'unchanged') return;
+    if (selection.status === 'denied') {
+      setCameraError(ui('Microphone access is required to record property clips.'));
+      return;
     }
-    setMode(nextMode);
-  }, [microphonePermission, requestMicrophonePermission]);
+    if (selection.status === 'blocked') {
+      setCameraError(ui('Microphone access is blocked. Allow it in Settings to record clips.'));
+      return;
+    }
+    if (selection.status === 'request_failed') {
+      setCameraError(selection.error?.message || ui('Could not request microphone permission.'));
+      return;
+    }
+    if (selection.cameraNeedsRemount) setReady(false);
+    setCameraError('');
+    setMode(selection.mode);
+  }, [mode, microphonePermission, requestMicrophonePermission]);
 
   const openAppSettings = useCallback(async () => {
     try {
@@ -352,6 +370,13 @@ const LivePropertyCapture = ({
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setPendingClip(null)} disabled={busy}>
                   <AppText style={styles.errorAction}>{ui('Discard clip')}</AppText>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            {microphonePermission && !microphonePermission.granted && !microphonePermission.canAskAgain ? (
+              <View style={styles.errorActions}>
+                <TouchableOpacity onPress={openAppSettings}>
+                  <AppText style={styles.errorAction}>{ui('Open app settings')}</AppText>
                 </TouchableOpacity>
               </View>
             ) : null}

@@ -67,7 +67,7 @@
 
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Amana RentalHub NG uses your location to improve property discovery around you.</string>
+	<string>Amana RentalHub NG uses your location only when you choose to place a property pin.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Amana RentalHub NG uses your camera for identity verification, document capture and virtual property tours.</string>
 	<key>NSMicrophoneUsageDescription</key>

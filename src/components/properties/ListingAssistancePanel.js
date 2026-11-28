@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import AppText from '../common/AppText';
 import Button from '../common/Button';
 import OptionPickerModal from '../common/OptionPickerModal';
 import SelectField from '../common/SelectField';
+import BankTransferCheckout from '../BankTransferCheckout';
 import { listingAssistanceService } from '../../services/listingAssistanceService';
 import { propertyService } from '../../services/propertyService';
 import { colors, radius, typography, typeScale } from '../../theme';
@@ -16,7 +17,12 @@ const ListingAssistancePanel = ({
   showPropertyPicker = false,
 }) => {
   const [locationOptions, setLocationOptions] = useState([]);
-  const [status, setStatus] = useState({ assignments: [], requests: [] });
+  const [status, setStatus] = useState({
+    assignments: [],
+    requests: [],
+    agent_access_paid: false,
+    agent_access_fee: { amount: 5000, currency: 'NGN' },
+  });
   const [stateId, setStateId] = useState(String(initialStateId || ''));
   const [lgaName, setLgaName] = useState(initialLgaName || '');
   const [propertyId, setPropertyId] = useState('');
@@ -26,6 +32,19 @@ const ListingAssistancePanel = ({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('paystack');
+  const [paymentConsent, setPaymentConsent] = useState(false);
+  const [bankCheckout, setBankCheckout] = useState(null);
+
+  const refreshStatus = async () => {
+    try {
+      const response = await listingAssistanceService.getStatus();
+      if (response?.success && response.data) setStatus(response.data);
+      setError('');
+    } catch (statusError) {
+      setError(statusError?.response?.data?.message || 'Could not refresh assistance status.');
+    }
+  };
 
   useEffect(() => {
     if (initialStateId) setStateId(String(initialStateId));
@@ -43,7 +62,12 @@ const ListingAssistancePanel = ({
         throw new Error('Could not load canonical property locations.');
       }
       setLocationOptions(locationsResponse.data);
-      setStatus(statusResponse?.data || { assignments: [], requests: [] });
+      setStatus(statusResponse?.data || {
+        assignments: [],
+        requests: [],
+        agent_access_paid: false,
+        agent_access_fee: { amount: 5000, currency: 'NGN' },
+      });
     }).catch((loadError) => {
       if (active) setError(loadError?.response?.data?.message || loadError.message || 'Could not load assistance status.');
     }).finally(() => {
@@ -82,10 +106,20 @@ const ListingAssistancePanel = ({
     String(request.lga_name || '').toLowerCase() === String(lgaName).toLowerCase() &&
     String(request.property_id || '') === propertyId
   );
+  const awaitingPaymentRequest = status.requests.find((request) =>
+    request.status === 'awaiting_payment' &&
+    String(request.state_id) === String(stateId) &&
+    String(request.lga_name || '').toLowerCase() === String(lgaName).toLowerCase() &&
+    String(request.property_id || '') === propertyId
+  );
 
   const submitRequest = async () => {
     if (!stateId || !lgaName) {
       setError('Select a State and LGA before requesting assistance.');
+      return;
+    }
+    if (!status.agent_access_paid && !awaitingPaymentRequest && !paymentConsent) {
+      setError('Confirm that you agree to pay the current agent fee before continuing.');
       return;
     }
     setSubmitting(true);
@@ -95,6 +129,7 @@ const ListingAssistancePanel = ({
         stateId: Number(stateId),
         lgaName,
         propertyId: propertyId ? Number(propertyId) : null,
+        ...(!status.agent_access_paid ? { paymentMethod } : {}),
       });
       const savedRequest = response?.data?.request;
       if (savedRequest) {
@@ -106,7 +141,17 @@ const ListingAssistancePanel = ({
           ],
         }));
       }
-      Toast.show({ type: 'success', text1: response?.message || 'Your free request is waiting for assignment.' });
+      if (response?.data?.payment_required) {
+        const payment = response.data.payment;
+        if (payment.payment_method === 'paystack') {
+          await Linking.openURL(payment.authorization_url);
+          Toast.show({ type: 'info', text1: 'Paystack opened', text2: 'Return to RentalHub after payment to see your request status.' });
+        } else {
+          setBankCheckout({ amount: payment.amount, reference: payment.reference });
+        }
+      } else {
+        Toast.show({ type: 'success', text1: response?.message || 'Your request is waiting for assignment.' });
+      }
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'Could not submit the request.');
     } finally {
@@ -127,8 +172,41 @@ const ListingAssistancePanel = ({
     <View style={styles.card}>
       <AppText style={styles.title}>Request RentalHub listing assistance</AppText>
       <AppText style={styles.body}>
-        This service is free. We match your State and LGA to an available property agent; no payment is requested.
+        Landlords who paid for agent access during sign-up will not be charged again. Other landlords must pay the current fee before their request is sent for assignment.
       </AppText>
+      {!status.agent_access_paid ? (
+        <View style={styles.paymentNotice}>
+          <AppText style={styles.paymentAmount}>
+            Current fee: ₦{Number(status.agent_access_fee?.amount || 0).toLocaleString()}
+          </AppText>
+          <AppText style={styles.body}>Choose Paystack or bank transfer. The request is sent to staff only after payment is confirmed.</AppText>
+          {['paystack', 'bank_transfer'].map((method) => (
+            <TouchableOpacity
+              key={method}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: paymentMethod === method }}
+              onPress={() => setPaymentMethod(method)}
+              style={[styles.paymentMethod, paymentMethod === method && styles.paymentMethodSelected]}
+            >
+              <AppText style={styles.paymentMethodText}>
+                {paymentMethod === method ? '● ' : '○ '}{method === 'paystack' ? 'Paystack' : 'Bank transfer'}
+              </AppText>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: paymentConsent }}
+            onPress={() => setPaymentConsent((current) => !current)}
+            style={styles.consent}
+          >
+            <AppText style={styles.body}>
+              {paymentConsent ? '☑ ' : '☐ '}I agree to pay ₦{Number(status.agent_access_fee?.amount || 0).toLocaleString()} for agent access.
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <AppText style={styles.paidNotice}>Your sign-up agent-access payment is already recorded; no second charge is needed.</AppText>
+      )}
 
       {loading ? <ActivityIndicator color={colors.blue} style={styles.loading} /> : null}
       {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
@@ -145,7 +223,17 @@ const ListingAssistancePanel = ({
             {request.property_title || 'Listing assistance'} · {request.lga_name}, {request.state_name}
           </AppText>
           <AppText style={styles.body}>
-            {request.status === 'awaiting_assignment' ? 'Saved and awaiting assignment.' : 'Agent assigned.'}
+            {request.status === 'awaiting_payment'
+              ? request.transfer_status === 'awaiting_approval'
+                ? 'Your bank-transfer proof is awaiting review.'
+                : request.transfer_status === 'rejected'
+                  ? `Transfer proof was rejected. ${request.transfer_review_note || 'Retry with a clear receipt.'}`
+                  : request.recorded_payment_method === 'bank_transfer'
+                    ? 'Complete your bank transfer and submit the transfer proof.'
+                    : 'Complete Paystack checkout, then refresh this status.'
+              : request.status === 'awaiting_assignment'
+                ? 'Saved and awaiting assignment.'
+                : request.status === 'assigned' ? 'Agent assigned.' : 'Request cancelled.'}
           </AppText>
         </View>
       ))}
@@ -175,11 +263,36 @@ const ListingAssistancePanel = ({
       />
       {pendingRequest ? <AppText style={styles.pending}>A matching request is already awaiting assignment.</AppText> : null}
       <Button
-        title={submitting ? 'Submitting…' : 'Request free listing assistance'}
+        title={submitting
+          ? 'Submitting…'
+          : awaitingPaymentRequest?.transfer_status === 'awaiting_approval'
+            ? 'Transfer proof awaiting review'
+            : awaitingPaymentRequest
+              ? 'Continue with existing payment'
+            : status.agent_access_paid
+              ? 'Request listing assistance'
+              : `Pay ₦${Number(status.agent_access_fee?.amount || 0).toLocaleString()} and request assistance`}
         onPress={submitRequest}
         loading={submitting}
-        disabled={loading || Boolean(status.assignments.length) || Boolean(pendingRequest)}
+        disabled={loading || Boolean(status.assignments.length) || Boolean(pendingRequest) || awaitingPaymentRequest?.transfer_status === 'awaiting_approval' || (!status.agent_access_paid && !awaitingPaymentRequest && !paymentConsent)}
       />
+      {awaitingPaymentRequest ? (
+        <Button title="Refresh payment status" onPress={refreshStatus} variant="outline" />
+      ) : null}
+      {bankCheckout ? (
+        <BankTransferCheckout
+          visible
+          mode="agent_access"
+          amount={bankCheckout.amount}
+          reference={bankCheckout.reference}
+          onClose={() => setBankCheckout(null)}
+          onSubmitted={() => {
+            setBankCheckout(null);
+            refreshStatus();
+            Toast.show({ type: 'success', text1: 'Transfer proof submitted for review.' });
+          }}
+        />
+      ) : null}
 
       <OptionPickerModal
         visible={statePickerOpen}
@@ -225,6 +338,13 @@ const styles = StyleSheet.create({
   statusBox: { backgroundColor: colors.surface, borderRadius: radius.md, marginTop: 12, padding: 10 },
   statusTitle: { color: colors.text, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
   pending: { color: '#A15C00', fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18, marginBottom: 8 },
+  paymentNotice: { backgroundColor: '#f0f9ff', borderColor: '#bae6fd', borderRadius: radius.md, borderWidth: 1, marginTop: 12, padding: 12 },
+  paymentAmount: { color: colors.navy, fontFamily: typography.semibold, fontSize: typeScale.sm, lineHeight: 21 },
+  paymentMethod: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, marginTop: 8, padding: 10 },
+  paymentMethodSelected: { backgroundColor: colors.surfaceBlue, borderColor: colors.blue },
+  paymentMethodText: { color: colors.text, fontFamily: typography.medium, fontSize: typeScale.xs },
+  consent: { marginTop: 10 },
+  paidNotice: { color: colors.success, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 19, marginTop: 10 },
 });
 
 export default ListingAssistancePanel;

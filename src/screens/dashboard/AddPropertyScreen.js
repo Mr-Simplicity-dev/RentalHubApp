@@ -1,9 +1,11 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {Image, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {Image, Linking, Platform, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { Marker } from 'react-native-maps';
+import * as Location from 'expo-location';
 import Toast from 'react-native-toast-message';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -18,11 +20,19 @@ import LivePropertyCapture, {
 } from '../../components/properties/LivePropertyCapture';
 import { propertyService } from '../../services/propertyService';
 import { getErrorMessage } from '../../utils/http';
+import { requestPropertyLocation } from '../../utils/propertyLocation.cjs';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
 const propertyTypes = ['apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room'];
 const createSubmissionKey = () => `mobile-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`;
+const DEFAULT_MAP_REGION = {
+  latitude: 9.082,
+  longitude: 8.6753,
+  latitudeDelta: 7,
+  longitudeDelta: 7,
+};
+const ANDROID_MAPS_KEY_CONFIGURED = Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY);
 
 const AddPropertyScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
@@ -34,6 +44,11 @@ const AddPropertyScreen = ({ navigation }) => {
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [lgaPickerOpen, setLgaPickerOpen] = useState(false);
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [locationAccuracy, setLocationAccuracy] = useState(null);
+  const [mapRegion, setMapRegion] = useState(DEFAULT_MAP_REGION);
+  const locationRequestId = React.useRef(0);
   const [submissionKey] = useState(createSubmissionKey);
   const [images, setImages] = useState([]);
   const [imageCaptureTokens, setImageCaptureTokens] = useState([]);
@@ -100,6 +115,74 @@ const AddPropertyScreen = ({ navigation }) => {
   const onChange = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
+
+  const setPropertyCoordinates = ({ latitude, longitude }, accuracy = null) => {
+    setForm((current) => ({
+      ...current,
+      latitude: String(latitude),
+      longitude: String(longitude),
+    }));
+    setMapRegion({
+      latitude,
+      longitude,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
+    });
+    setLocationAccuracy(accuracy);
+    setLocationError('');
+  };
+
+  const useCurrentLocation = async () => {
+    const requestId = locationRequestId.current + 1;
+    locationRequestId.current = requestId;
+    setLocationLoading(true);
+    setLocationError('');
+    try {
+      const position = await requestPropertyLocation(Location);
+      if (requestId !== locationRequestId.current) return;
+      setPropertyCoordinates(
+        position,
+        position.accuracy
+      );
+    } catch (error) {
+      if (requestId === locationRequestId.current) {
+        const message = error?.code === 'LOCATION_PERMISSION_DENIED'
+          ? ui('Location access was denied. Allow it to use GPS, or enter coordinates manually.')
+          : error?.code === 'LOCATION_PERMISSION_BLOCKED'
+            ? ui('Location access is blocked. Enable it in app settings, or enter coordinates manually.')
+            : error?.code === 'LOCATION_TIMEOUT'
+              ? ui('Getting your location took too long. Retry or enter coordinates manually.')
+              : error?.message || ui('Could not get your location. Retry or enter coordinates manually.');
+        setLocationError(message);
+      }
+    } finally {
+      if (requestId === locationRequestId.current) setLocationLoading(false);
+    }
+  };
+
+  const handleManualCoordinateChange = (axis, value) => {
+    const next = { ...form, [axis]: value };
+    setForm(next);
+    setLocationAccuracy(null);
+    const latitude = Number(next.latitude);
+    const longitude = Number(next.longitude);
+    if (
+      next.latitude.trim() &&
+      next.longitude.trim() &&
+      Number.isFinite(latitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      Number.isFinite(longitude) &&
+      longitude >= -180 &&
+      longitude <= 180
+    ) {
+      setMapRegion({ latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 });
+    }
+  };
+
+  useEffect(() => () => {
+    locationRequestId.current += 1;
+  }, []);
 
   const handleCapture = (photo, token) => {
     setImages((current) => [...current, photo]);
@@ -399,13 +482,65 @@ const AddPropertyScreen = ({ navigation }) => {
         onChangeText={(value) => onChange('full_address', value)}
         placeholder={ui("Street and building details")}
       />
-      <AppText style={styles.coordinateHint}>{ui("Enter the confirmed coordinates for the property. Current location is only suitable when you are physically at the property.")}</AppText>
+      <AppText style={styles.coordinateHint}>{ui("Use current location only when you are physically at the property. Confirm the pin is on the property; your home location is not used automatically.")}</AppText>
+      {Platform.OS !== 'android' || ANDROID_MAPS_KEY_CONFIGURED ? (
+        <MapView
+          style={styles.propertyMap}
+          region={mapRegion}
+          onRegionChangeComplete={setMapRegion}
+          onPress={(event) => setPropertyCoordinates(event.nativeEvent.coordinate)}
+          accessibilityLabel={ui('Property location map')}
+        >
+          {form.latitude && form.longitude ? (
+            <Marker
+              coordinate={{ latitude: Number(form.latitude), longitude: Number(form.longitude) }}
+              draggable
+              onDragEnd={(event) => setPropertyCoordinates(event.nativeEvent.coordinate)}
+              title={ui('Property location')}
+            />
+          ) : null}
+        </MapView>
+      ) : (
+        <AppText style={styles.locationError}>
+          {ui('The Android map is not configured on this build. You can still use GPS and enter coordinates manually.')}
+        </AppText>
+      )}
+      <TouchableOpacity
+        accessibilityRole="button"
+        disabled={locationLoading}
+        onPress={useCurrentLocation}
+        style={[styles.locationButton, locationLoading && styles.locationButtonDisabled]}
+      >
+        <Icon name={locationLoading ? 'locate-outline' : 'navigate-outline'} size={18} color={colors.white} />
+        <AppText style={styles.locationButtonText}>
+          {locationLoading ? ui('Finding your location…') : ui('Use my current location')}
+        </AppText>
+      </TouchableOpacity>
+      {locationError ? (
+        <View style={styles.locationFeedback}>
+          <AppText style={styles.locationError}>{locationError}</AppText>
+          {locationError.includes('app settings') ? (
+            <TouchableOpacity onPress={() => Linking.openSettings().catch((error) => {
+              setLocationError(error?.message || ui('Could not open app settings.'));
+            })}>
+              <AppText style={styles.locationSettingsLink}>{ui('Open app settings')}</AppText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+      {locationAccuracy !== null ? (
+        <AppText style={styles.coordinateHint}>
+          {ui('GPS accuracy is about {value0} metres. Confirm the pin is on the property.', {
+            value0: Math.round(locationAccuracy),
+          })}
+        </AppText>
+      ) : null}
       <View style={styles.numberRow}>
         <View style={styles.numberField}>
-          <Input label={ui("Latitude")} value={form.latitude} onChangeText={(value) => onChange('latitude', value)} keyboardType="decimal-pad" placeholder="6.5244" />
+          <Input label={ui("Latitude")} value={form.latitude} onChangeText={(value) => handleManualCoordinateChange('latitude', value)} keyboardType="decimal-pad" placeholder="6.5244" />
         </View>
         <View style={styles.numberField}>
-          <Input label={ui("Longitude")} value={form.longitude} onChangeText={(value) => onChange('longitude', value)} keyboardType="decimal-pad" placeholder="3.3792" />
+          <Input label={ui("Longitude")} value={form.longitude} onChangeText={(value) => handleManualCoordinateChange('longitude', value)} keyboardType="decimal-pad" placeholder="3.3792" />
         </View>
       </View>
       </View>
@@ -511,6 +646,12 @@ const styles = StyleSheet.create({
   numberField: { flex: 1 },
   coordinateHint: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.reading, lineHeight: 22, marginBottom: 10 },
   locationError: { color: colors.danger, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18, marginBottom: 10 },
+  propertyMap: { borderRadius: radius.md, height: 240, marginBottom: 12, overflow: 'hidden' },
+  locationButton: { alignItems: 'center', backgroundColor: colors.blue, borderRadius: radius.md, flexDirection: 'row', gap: 8, justifyContent: 'center', marginBottom: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  locationButtonDisabled: { opacity: 0.65 },
+  locationButtonText: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.sm },
+  locationFeedback: { marginBottom: 10 },
+  locationSettingsLink: { color: colors.blue, fontFamily: typography.semibold, fontSize: typeScale.sm, marginTop: 6 },
   clipItem: {
     alignItems: 'center',
     backgroundColor: 'rgba(11,18,32,0.82)',

@@ -13,6 +13,10 @@ const bankTransferService = {
     const response = await api.post('/bank-transfer/wallet/proof', payload);
     return response.data;
   },
+  submitAgentAccessProof: async (payload) => {
+    const response = await api.post('/bank-transfer/agent-access/proof', payload);
+    return response.data;
+  },
   getRegistrationStatus: async (reference) => {
     const response = await api.get(`/bank-transfer/registration/status/${reference}`);
     return response.data;

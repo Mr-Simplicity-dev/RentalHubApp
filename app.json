@@ -42,7 +42,13 @@
         }
       ],
       "expo-sharing",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Amana RentalHub to use your location only when you choose to place a property pin."
+        }
+      ]
     ]
   }
 }
