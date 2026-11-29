@@ -130,6 +130,8 @@ const ListingAssistancePanel = ({
         lgaName,
         propertyId: propertyId ? Number(propertyId) : null,
         ...(!status.agent_access_paid ? { paymentMethod } : {}),
+        paymentConsent,
+        consentedAmount: Number(status.agent_access_fee?.amount),
       });
       const savedRequest = response?.data?.request;
       if (savedRequest) {
@@ -153,6 +155,18 @@ const ListingAssistancePanel = ({
         Toast.show({ type: 'success', text1: response?.message || 'Your request is waiting for assignment.' });
       }
     } catch (requestError) {
+      const currentFee = requestError?.response?.data?.data?.agent_access_fee;
+      if (currentFee) {
+        setStatus((current) => ({ ...current, agent_access_fee: currentFee }));
+        setPaymentConsent(false);
+      }
+      const pending = requestError?.response?.data?.data?.pending_request;
+      if (pending) {
+        setStateId(String(pending.state_id));
+        setLgaName(pending.lga_name);
+        setPropertyId(String(pending.property_id || ''));
+        refreshStatus();
+      }
       setError(requestError?.response?.data?.message || 'Could not submit the request.');
     } finally {
       setSubmitting(false);

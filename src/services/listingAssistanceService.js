@@ -6,12 +6,21 @@ export const listingAssistanceService = {
     return response.data;
   },
 
-  createRequest: async ({ stateId, lgaName, propertyId = null, paymentMethod = null }) => {
+  createRequest: async ({
+    stateId,
+    lgaName,
+    propertyId = null,
+    paymentMethod = null,
+    paymentConsent = false,
+    consentedAmount = null,
+  }) => {
     const response = await api.post('/listing-assistance/requests', {
       stateId,
       lgaName,
       ...(propertyId ? { propertyId } : {}),
       ...(paymentMethod ? { paymentMethod } : {}),
+      paymentConsent,
+      ...(consentedAmount !== null ? { consentedAmount } : {}),
     });
     return response.data;
   },
