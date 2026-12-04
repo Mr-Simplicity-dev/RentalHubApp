@@ -31047,6 +31047,76 @@
     "yo": "Dúró Pínpín",
     "ig": "Kwụsị ikekọrịta"
   },
+  "shared screen": {
+    "en": "Shared screen",
+    "fr": "Écran partagé",
+    "ar": "الشاشة المشتركة",
+    "ru": "Общий экран",
+    "zh": "共享屏幕",
+    "ha": "Allon da aka raba",
+    "yo": "Ojú-ìbojú tí a pín",
+    "ig": "Ihuenyo e kesara"
+  },
+  "zoom in": {
+    "en": "Zoom in",
+    "fr": "Agrandir",
+    "ar": "تكبير",
+    "ru": "Увеличить",
+    "zh": "放大",
+    "ha": "Ƙara girma",
+    "yo": "Tóbi sí i",
+    "ig": "Buwanye"
+  },
+  "zoom out": {
+    "en": "Zoom out",
+    "fr": "Réduire",
+    "ar": "تصغير",
+    "ru": "Уменьшить",
+    "zh": "缩小",
+    "ha": "Rage girma",
+    "yo": "Dín kù",
+    "ig": "Belata"
+  },
+  "fit screen": {
+    "en": "Fit screen",
+    "fr": "Afficher tout l’écran",
+    "ar": "عرض الشاشة كاملة",
+    "ru": "Показать весь экран",
+    "zh": "适应屏幕",
+    "ha": "Nuna dukkan allo",
+    "yo": "Fi gbogbo ojú-ìbojú hàn",
+    "ig": "Gosi ihuenyo dum"
+  },
+  "screen sharing help": {
+    "en": "Screen sharing help",
+    "fr": "Aide au partage d’écran",
+    "ar": "مساعدة مشاركة الشاشة",
+    "ru": "Помощь с демонстрацией экрана",
+    "zh": "屏幕共享帮助",
+    "ha": "Taimakon raba allo",
+    "yo": "Ìrànlọ́wọ́ pínpín ojú-ìbojú",
+    "ig": "Enyemaka ịkekọrịta ihuenyo"
+  },
+  "spread two fingers to zoom in. bring them together to zoom out. drag to move around. double-tap to fit the whole screen. turn your phone sideways for a wider view.": {
+    "en": "Spread two fingers to zoom in. Bring them together to zoom out. Drag to move around. Double-tap to fit the whole screen. Turn your phone sideways for a wider view.",
+    "fr": "Écartez ou rapprochez deux doigts pour zoomer. Faites glisser pour vous déplacer. Touchez deux fois pour afficher tout l’écran. Tournez votre téléphone pour une vue plus large.",
+    "ar": "باعِد بين إصبعين أو قرّبهما للتكبير أو التصغير. اسحب للتنقل. انقر مرتين لعرض الشاشة كاملة. أدر هاتفك جانبياً لعرض أوسع.",
+    "ru": "Разведите или сведите два пальца для изменения масштаба. Перетащите изображение для перемещения. Нажмите дважды, чтобы увидеть весь экран. Поверните телефон для широкого обзора.",
+    "zh": "双指张开或捏合可缩放。拖动可以移动画面。轻点两次可显示整个屏幕。将手机横放可获得更宽的视图。",
+    "ha": "Buɗe ko haɗa yatsu biyu don ƙara ko rage girma. Ja don motsawa. Taɓa sau biyu don nuna dukkan allo. Juya wayarka gefe don kallo mai faɗi.",
+    "yo": "Ya ìka méjì sọ́tọ̀ tàbí mú wọn sún mọ́ra láti tóbi tàbí dín àwòrán kù. Fa àwòrán láti rìn kiri. Tẹ lẹ́ẹ̀mejì láti rí gbogbo ojú-ìbojú. Yí fóònù rẹ sí ẹ̀gbẹ́ fún ààyè tó gbòòrò.",
+    "ig": "Mepee ma ọ bụ jikọta mkpịsị aka abụọ ka ihuenyo buo ibu ma ọ bụ belata. Dọrọ ya ka ị gaa ebe ọzọ. Pịa ugboro abụọ ka ị hụ ihuenyo dum. Tụgharịa ekwentị gị n'akụkụ ka ị hụ nke ọma."
+  },
+  "got it": {
+    "en": "Got it",
+    "fr": "Compris",
+    "ar": "فهمت",
+    "ru": "Понятно",
+    "zh": "知道了",
+    "ha": "Na gane",
+    "yo": "Ó yé mi",
+    "ig": "Aghọtara m"
+  },
   "return to app": {
     "en": "Return to app",
     "fr": "Retour à l’application",

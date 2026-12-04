@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Modal,
+  NativeModules,
   Platform,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
@@ -18,6 +20,7 @@ import TextInput from '../common/AppTextInput';
 import AppText from '../common/AppText';
 import UserAvatar from '../common/UserAvatar';
 import BrandLogoMark from '../brand/BrandLogoMark';
+import SharedScreenViewer from './SharedScreenViewer';
 import { createNativeCallMedia } from '../../services/nativeCallMediaService';
 import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges } from '../../services/nativeAudioRouteService';
 import { useRealtime } from '../../context/RealtimeContext';
@@ -207,6 +210,15 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const callStatus = activeCall?.status;
   const callType = activeCall?.callType;
   const callDirection = activeCall?.direction;
+  const viewingSharedScreen = callStatus === 'accepted' && remoteMediaMode === 'screen' && !lockedOnly && !minimized;
+  const sharedLandscape = viewingSharedScreen && width > height;
+  useEffect(() => {
+    if (!viewingSharedScreen) return undefined;
+    const orientation = NativeModules?.RentalHubAudioRoute?.setSharedScreenOrientation;
+    if (!orientation) return undefined;
+    void Promise.resolve(NativeModules.RentalHubAudioRoute.setSharedScreenOrientation(true)).catch(() => {});
+    return () => { void Promise.resolve(NativeModules.RentalHubAudioRoute.setSharedScreenOrientation(false)).catch(() => {}); };
+  }, [viewingSharedScreen]);
   const displayParticipants = useMemo(() => normalizeParticipants(activeCall), [activeCall]);
 
   const showMediaError = useCallback((error) => {
@@ -465,6 +477,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         onPress={onPress}
         style={[
           styles.controlCircle,
+          sharedLandscape && styles.sharedLandscapeControl,
           !active && styles.controlCircleOff,
           danger && styles.controlCircleDanger,
           disabled && styles.controlCircleDisabled,
@@ -583,94 +596,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     </View>
   );
 
-  const renderLiveCall = () => (
-    <>
-      <View style={styles.videoStage}>
-        {hasRemoteVideo ? (
-          <RTCView mirror={false} objectFit={remoteMediaMode === 'screen' ? 'contain' : 'cover'} streamURL={remoteUrl} style={styles.remoteVideo} />
-        ) : (
-          <View style={styles.remotePlaceholder}>
-            {remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
-            <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
-            {otherPartyDetails(activeCall) ? (
-              <AppText style={styles.remoteIdentityDetail}>{otherPartyDetails(activeCall)}</AppText>
-            ) : null}
-            <AppText style={styles.remoteStatus}>
-              {remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
-                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
-                : ui('Connecting media…')}
-            </AppText>
-            {videoRequest ? <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteVideoAccepted(true)} style={{ padding: 12 }}>
-              <AppText style={styles.remoteName}>{ui('Accept video')}</AppText>
-            </TouchableOpacity> : null}
-          </View>
-        )}
-        {localUrl && mediaState.videoEnabled ? (
-          <View style={[styles.localPreview, compact && styles.localPreviewCompact]}>
-            <RTCView mirror objectFit="cover" streamURL={localUrl} style={styles.localVideo} />
-            <AppText style={styles.localLabel}>{ui('You')}</AppText>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.liveTopBar}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to app')} onPress={() => setMinimized(true)}
-          style={[styles.topButton, { marginRight: 10 }]}>
-          <Icon name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <View style={styles.liveIdentity}>
-          <View style={styles.liveBadge}>
-            <View style={styles.liveDot} />
-            <AppText style={styles.liveBadgeText}>{ui('LIVE')}</AppText>
-          </View>
-          <AppText style={styles.liveTitle} numberOfLines={1}>
-            {displayParticipants.length > 1 ? participantSummary : otherPartyName(activeCall)}
-          </AppText>
-          <AppText style={styles.liveSubtitle} numberOfLines={1}>
-            {displayParticipants.length > 1
-              ? ui('{value0} people connected', { value0: displayParticipants.length })
-              : otherPartyDetails(activeCall) || ui('With {value0}', { value0: otherPartyName(activeCall) })}
-          </AppText>
-          {activeCall.propertyTitle ? (
-            <AppText style={styles.liveProperty} numberOfLines={1}>{activeCall.propertyTitle}</AppText>
-          ) : null}
-        </View>
-        <TouchableOpacity
-          accessibilityLabel={ui('People in this call')}
-          accessibilityRole="button"
-          onPress={() => {
-            setShowParticipants((current) => !current);
-            setShowAudioRoutes(false);
-          }}
-          style={styles.topButton}
-        >
-          <Icon name="people-outline" size={20} color={colors.white} />
-        </TouchableOpacity>
-      </View>
-
-      {(mediaState.screenSharing || mediaState.screenSharePending) ? (
-        <View style={styles.shareBanner}>
-          {mediaState.screenSharePending ? <ActivityIndicator color={colors.white} size="small" /> : <Icon name="desktop-outline" size={16} color={colors.white} />}
-          <AppText style={styles.shareBannerText}>
-            {mediaState.screenSharePending ? ui('Starting screen share…') : ui('You are sharing your screen')}
-          </AppText>
-          {mediaState.screenSharePending ? (
-            <TouchableOpacity
-              accessibilityLabel={ui('Cancel')}
-              accessibilityRole="button"
-              onPress={handleScreenShare}
-              style={styles.shareCancelButton}
-            >
-              <AppText style={styles.shareCancelText}>{ui('Cancel')}</AppText>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      ) : null}
-
-      <View style={styles.liveFooter}>
+  const FooterContainer = sharedLandscape ? ScrollView : View;
+  const renderCallFooter = () => (
+      <FooterContainer style={[styles.liveFooter, viewingSharedScreen && styles.sharedFooter, sharedLandscape && styles.sharedLandscapeFooter]}>
         {showParticipants ? renderParticipantPanel() : null}
         {showAudioRoutes ? renderAudioRoutePanel() : null}
-        <View style={styles.statusRow}>
+        <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
             {mediaStatusLabel(mediaState.status, mediaState.videoEnabled)}
           </AppText>
@@ -688,7 +619,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.controlBar}>
+        <View style={[styles.controlBar, sharedLandscape && styles.sharedLandscapeControlBar]}>
           {renderControl({
             label: mediaState.microphoneEnabled ? ui('Mute') : ui('Unmute'),
             icon: mediaState.microphoneEnabled ? 'mic-outline' : 'mic-off-outline',
@@ -726,7 +657,98 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             danger: true,
           })}
         </View>
+      </FooterContainer>
+  );
+
+  const renderLiveCall = () => (
+    <>
+      {!viewingSharedScreen && <View style={styles.videoStage}>
+        {hasRemoteVideo ? (
+          <RTCView mirror={false} objectFit={remoteMediaMode === 'camera' ? 'cover' : 'contain'} streamURL={remoteUrl} style={styles.remoteVideo} />
+        ) : (
+          <View style={styles.remotePlaceholder}>
+            {remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
+            <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
+            {otherPartyDetails(activeCall) ? (
+              <AppText style={styles.remoteIdentityDetail}>{otherPartyDetails(activeCall)}</AppText>
+            ) : null}
+            <AppText style={styles.remoteStatus}>
+              {remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
+                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
+                : ui('Connecting media…')}
+            </AppText>
+            {videoRequest ? <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteVideoAccepted(true)} style={{ padding: 12 }}>
+              <AppText style={styles.remoteName}>{ui('Accept video')}</AppText>
+            </TouchableOpacity> : null}
+          </View>
+        )}
+        {localUrl && mediaState.videoEnabled ? (
+          <View style={[styles.localPreview, compact && styles.localPreviewCompact]}>
+            <RTCView mirror objectFit="cover" streamURL={localUrl} style={styles.localVideo} />
+            <AppText style={styles.localLabel}>{ui('You')}</AppText>
+          </View>
+        ) : null}
+      </View>}
+
+      <View style={[styles.liveTopBar, viewingSharedScreen && styles.sharedTopBar]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to app')} onPress={() => setMinimized(true)}
+          style={[styles.topButton, { marginRight: 10 }]}>
+          <Icon name="arrow-back" size={22} color={colors.white} />
+        </TouchableOpacity>
+        <View style={styles.liveIdentity}>
+          <View style={styles.liveBadge}>
+            <View style={styles.liveDot} />
+            <AppText style={styles.liveBadgeText}>{ui('LIVE')}</AppText>
+          </View>
+          <AppText style={styles.liveTitle} numberOfLines={1}>
+            {displayParticipants.length > 1 ? participantSummary : otherPartyName(activeCall)}
+          </AppText>
+          <AppText style={styles.liveSubtitle} numberOfLines={1}>
+            {displayParticipants.length > 1
+              ? ui('{value0} people connected', { value0: displayParticipants.length })
+              : otherPartyDetails(activeCall) || ui('With {value0}', { value0: otherPartyName(activeCall) })}
+          </AppText>
+          {activeCall.propertyTitle ? (
+            <AppText style={styles.liveProperty} numberOfLines={1}>{activeCall.propertyTitle}</AppText>
+          ) : null}
+        </View>
+        <TouchableOpacity
+          accessibilityLabel={ui('People in this call')}
+          accessibilityRole="button"
+          onPress={() => {
+            setShowParticipants((current) => !current);
+            setShowAudioRoutes(false);
+          }}
+          style={styles.topButton}
+        >
+          <Icon name="people-outline" size={20} color={colors.white} />
+        </TouchableOpacity>
       </View>
+
+      {(mediaState.screenSharing || mediaState.screenSharePending) ? (
+        <View style={[styles.shareBanner, viewingSharedScreen && styles.sharedBanner]}>
+          {mediaState.screenSharePending ? <ActivityIndicator color={colors.white} size="small" /> : <Icon name="desktop-outline" size={16} color={colors.white} />}
+          <AppText style={styles.shareBannerText}>
+            {mediaState.screenSharePending ? ui('Starting screen share…') : ui('You are sharing your screen')}
+          </AppText>
+          {mediaState.screenSharePending ? (
+            <TouchableOpacity
+              accessibilityLabel={ui('Cancel')}
+              accessibilityRole="button"
+              onPress={handleScreenShare}
+              style={styles.shareCancelButton}
+            >
+              <AppText style={styles.shareCancelText}>{ui('Cancel')}</AppText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
+      {viewingSharedScreen ? (<View style={[styles.sharedBody, sharedLandscape && styles.sharedLandscapeBody]}>
+        {hasRemoteVideo && RTCView ? <SharedScreenViewer RTCView={RTCView} streamURL={remoteUrl} />
+          : <View style={styles.sharedWaiting}><ActivityIndicator color="#fff" /><AppText style={styles.remoteStatus}>{ui('Waiting for remote video…')}</AppText></View>}
+        {renderCallFooter()}
+      </View>) : renderCallFooter()}
     </>
   );
 
@@ -829,7 +851,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   }
 
   return (
-    <Modal transparent animationType="fade" visible statusBarTranslucent onRequestClose={() => { if (isAccepted) setMinimized(true); }}>
+    <Modal transparent animationType="fade" visible statusBarTranslucent
+      supportedOrientations={viewingSharedScreen ? ['portrait', 'landscape-left', 'landscape-right'] : ['portrait']}
+      onRequestClose={() => { if (isAccepted) setMinimized(true); }}>
       {Platform.OS === 'ios' && ScreenCapturePickerView ? (
         <View pointerEvents="none" style={styles.hiddenPicker}>
           <ScreenCapturePickerView ref={pickerRef} style={styles.hiddenPicker} />
@@ -973,6 +997,16 @@ const styles = StyleSheet.create({
     top: 0,
     zIndex: 3,
   },
+  sharedTopBar: { position: 'relative', paddingTop: 8, paddingBottom: 8, backgroundColor: '#020817' },
+  sharedBody: { flex: 1, minHeight: 0 },
+  sharedLandscapeBody: { flexDirection: 'row' },
+  sharedWaiting: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  sharedBanner: { position: 'relative', top: undefined, marginVertical: 4 },
+  sharedFooter: { position: 'relative', paddingTop: 4, backgroundColor: '#020817' },
+  sharedLandscapeFooter: { width: 154, flexGrow: 0, flexShrink: 0, paddingHorizontal: 6 },
+  sharedLandscapeStatus: { flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginBottom: 4 },
+  sharedLandscapeControlBar: { flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  sharedLandscapeControl: { width: 44, height: 44 },
   liveIdentity: {
     flex: 1,
     marginRight: 12,

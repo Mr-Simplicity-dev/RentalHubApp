@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -50,6 +51,16 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   override fun getName() = "RentalHubAudioRoute"
+
+  @ReactMethod
+  fun setSharedScreenOrientation(enabled: Boolean, promise: Promise) {
+    val activity = MainActivity.currentInstance()
+    if (activity == null) { promise.resolve(false); return }
+    activity.runOnUiThread {
+      activity.requestedOrientation = if (enabled) ActivityInfo.SCREEN_ORIENTATION_SENSOR else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      promise.resolve(true)
+    }
+  }
 
   private fun outputDevices(): Array<AudioDeviceInfo> {
     return try {

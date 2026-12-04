@@ -1,10 +1,46 @@
 #import "RentalHubAudioRoute.h"
 
 #import <AVFoundation/AVAudioSession.h>
+#import <UIKit/UIKit.h>
+
+static BOOL sharedScreenOrientation = NO;
 
 @implementation RentalHubAudioRoute
 
 RCT_EXPORT_MODULE()
+
++ (BOOL)sharedScreenOrientationEnabled
+{
+  return sharedScreenOrientation;
+}
+
+RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    sharedScreenOrientation = enabled;
+    if (@available(iOS 16.0, *)) {
+      for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        for (UIWindow *window in windowScene.windows) {
+          UIViewController *controller = window.rootViewController;
+          [controller setNeedsUpdateOfSupportedInterfaceOrientations];
+          while (controller.presentedViewController) controller = controller.presentedViewController;
+          [controller setNeedsUpdateOfSupportedInterfaceOrientations];
+        }
+        if (!enabled) {
+          UIWindowSceneGeometryPreferencesIOS *preferences = [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:UIInterfaceOrientationMaskPortrait];
+          [windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:nil];
+        }
+      }
+    } else {
+      [UIViewController attemptRotationToDeviceOrientation];
+    }
+    resolve(@YES);
+  });
+}
 
 + (BOOL)requiresMainQueueSetup
 {

@@ -52,6 +52,7 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
       if (name.endsWith('/services/voiceMonitorService')) return { voiceMonitorService: { myCallRoomHistory: async () => ({ data: [] }) } };
       if (name.endsWith('/common/UserAvatar')) return ({ user }) => React.createElement('span', null, `avatar:${user?.full_name || ''}`);
       if (name.endsWith('/brand/BrandLogoMark')) return () => React.createElement('span', null, 'Amana logo');
+      if (name === './SharedScreenViewer') return () => React.createElement('span', null, 'Shared screen viewer');
       if (name.endsWith('/i18n/interfaceRuntime.cjs')) return { translateUi: value => value };
       if (name.endsWith('/i18n/useInterfaceLanguage')) return noop;
       if (name.endsWith('/theme')) return load('src/theme/index.js');

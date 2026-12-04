@@ -3,4 +3,6 @@
 
 @interface RentalHubAudioRoute : RCTEventEmitter <RCTBridgeModule>
 
++ (BOOL)sharedScreenOrientationEnabled;
+
 @end

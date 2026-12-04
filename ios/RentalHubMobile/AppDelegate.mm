@@ -3,8 +3,16 @@
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTLinkingManager.h>
 #import <React/RCTI18nUtil.h>
+#import "RentalHubAudioRoute.h"
 
 @implementation AppDelegate
+
+- (UIInterfaceOrientationMask)application:(UIApplication *)application supportedInterfaceOrientationsForWindow:(UIWindow *)window
+{
+  return [RentalHubAudioRoute sharedScreenOrientationEnabled]
+    ? (UIInterfaceOrientationMaskPortrait | UIInterfaceOrientationMaskLandscape)
+    : UIInterfaceOrientationMaskPortrait;
+}
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
