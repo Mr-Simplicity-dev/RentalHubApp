@@ -7,12 +7,14 @@ let mediaDevices;
 let RTCIceCandidate;
 let RTCPeerConnection;
 let RTCSessionDescription;
+let MediaStream;
 try {
   const WebRTC = require('react-native-webrtc');
   mediaDevices = WebRTC.mediaDevices;
   RTCIceCandidate = WebRTC.RTCIceCandidate;
   RTCPeerConnection = WebRTC.RTCPeerConnection;
   RTCSessionDescription = WebRTC.RTCSessionDescription;
+  MediaStream = WebRTC.MediaStream;
 } catch (_error) {
   // Native WebRTC is optional at module load so the UI can explain call failures.
 }
@@ -31,6 +33,7 @@ export const createNativeCallMedia = ({ emitSignal, onState, pickerRef }) => cre
   RTCIceCandidate,
   RTCPeerConnection,
   RTCSessionDescription,
+  MediaStream,
   loadIceServers: loadWebRtcIceServers,
   emitSignal,
   presentScreenPicker: () => presentScreenPicker(pickerRef),

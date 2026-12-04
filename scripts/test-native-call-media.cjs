@@ -15,6 +15,22 @@ const createTrack = (kind, extra = {}) => ({
   ...extra,
 });
 
+test('camera and screen state is relayed for the current call only', async () => {
+  const h = createHarness();
+  await h.controller.start({ callId: 'media-state', direction: 'outgoing', callType: 'audio' }, { initiator: true });
+  await h.controller.setVideoEnabled(true);
+  await h.controller.startScreenShare();
+  await h.controller.stopScreenShare();
+  await h.controller.setVideoEnabled(false);
+  assert.deepEqual(h.emitted.filter(item => item.event === 'call:signal:media-state').map(item => item.payload), [
+    { callId: 'media-state', mode: 'camera' },
+    { callId: 'media-state', mode: 'screen' },
+    { callId: 'media-state', mode: 'camera' },
+    { callId: 'media-state', mode: 'off' },
+  ]);
+  await h.controller.stop();
+});
+
 const createStream = (tracks = []) => ({
   getTracks: () => tracks,
   getAudioTracks: () => tracks.filter((track) => track.kind === 'audio'),
@@ -140,7 +156,7 @@ test('C/D: an audio call can upgrade to video and downgrade without a new peer',
   await h.controller.setVideoEnabled(false);
   assert.equal(h.cameraTrack.stopCount, 1);
   assert.equal(h.peer.transceivers[0].sender.track, null);
-  assert.equal(h.peer.transceivers[0].direction, 'inactive');
+  assert.equal(h.peer.transceivers[0].direction, 'recvonly');
   assert.equal(h.controller.getState().videoEnabled, false);
   assert.ok(h.emitted.filter((item) => item.event === 'call:signal:offer').length >= 3);
 });
@@ -174,7 +190,7 @@ test('F/G/J: screen sharing sends a real track, then restores the camera or audi
   assert.equal(audioOnly.peer.transceivers[0].sender.track, audioOnly.screenTrack);
   await audioOnly.controller.stopScreenShare();
   assert.equal(audioOnly.peer.transceivers[0].sender.track, null);
-  assert.equal(audioOnly.peer.transceivers[0].direction, 'inactive');
+  assert.equal(audioOnly.peer.transceivers[0].direction, 'recvonly');
   assert.equal(audioOnly.controller.getState().videoEnabled, false);
 });
 

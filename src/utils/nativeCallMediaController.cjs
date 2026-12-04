@@ -21,6 +21,7 @@ const createNativeCallMediaController = (deps = {}) => {
     RTCPeerConnection = null,
     RTCSessionDescription = null,
     RTCIceCandidate = null,
+    MediaStream = null,
     loadIceServers = async () => [],
     emitSignal = async () => {},
     presentScreenPicker = async () => {},
@@ -56,7 +57,12 @@ const createNativeCallMediaController = (deps = {}) => {
   let screenEndedHandler = null;
 
   const publish = (patch = {}) => {
+    const previousMode = state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
     state = { ...state, ...patch };
+    const mode = state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
+    if (!closed && call && mode !== previousMode) {
+      Promise.resolve(emitSignal('call:signal:media-state', { callId: call.callId, mode })).catch(() => {});
+    }
     onState({ ...state });
   };
 
@@ -79,6 +85,7 @@ const createNativeCallMediaController = (deps = {}) => {
   };
 
   const mediaStreamFromTrack = (track, kind) => {
+    if (track && MediaStream) return new MediaStream([track]);
     if (!track || !mediaDevices || !mediaDevices.getDisplayMedia) {
       return track ? { getTracks: () => [track], getVideoTracks: () => (kind === 'video' ? [track] : []) } : null;
     }
@@ -88,7 +95,8 @@ const createNativeCallMediaController = (deps = {}) => {
   const ensureVideoTransceiver = (candidate) => {
     if (!current(candidate) || !peer) return null;
     if (!videoTransceiver) {
-      videoTransceiver = peer.addTransceiver('video', { direction: 'inactive' });
+      videoTransceiver = peer.getTransceivers?.().find(item => item.receiver?.track?.kind === 'video')
+        || peer.addTransceiver('video', { direction: 'recvonly' });
     }
     return videoTransceiver;
   };
@@ -179,7 +187,11 @@ const createNativeCallMediaController = (deps = {}) => {
     peer.ontrack = (event) => {
       if (!current(candidate)) return;
       const [stream] = event.streams || [];
-      if (stream) {
+      if (MediaStream && event.track) {
+        if (!remoteStream) remoteStream = new MediaStream();
+        if (!remoteStream.getTracks().some(track => track.id === event.track.id)) remoteStream.addTrack(event.track);
+        publish({ remoteStream });
+      } else if (stream) {
         remoteStream = stream;
         publish({ remoteStream });
       }
@@ -305,7 +317,7 @@ const createNativeCallMediaController = (deps = {}) => {
       cameraTrack = null;
       cameraStream = null;
       await videoTransceiver.sender?.replaceTrack?.(null);
-      if (videoTransceiver.direction !== 'inactive') videoTransceiver.direction = 'inactive';
+      if (videoTransceiver.direction !== 'recvonly') videoTransceiver.direction = 'recvonly';
       publish({ videoEnabled: false, cameraEnabled: false, localVideoStream: null, status: state.status === 'connected' ? 'connected' : state.status });
       await negotiate(candidate);
       return false;
@@ -367,7 +379,7 @@ const createNativeCallMediaController = (deps = {}) => {
     const transceiver = videoTransceiver;
     if (transceiver) {
       await transceiver.sender?.replaceTrack?.(restoreCamera ? cameraTrack : null);
-      const direction = restoreCamera ? 'sendrecv' : 'inactive';
+      const direction = restoreCamera ? 'sendrecv' : 'recvonly';
       if (transceiver.direction !== direction) transceiver.direction = direction;
     }
     if (!restoreCamera) {

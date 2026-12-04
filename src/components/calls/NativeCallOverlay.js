@@ -193,6 +193,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   }
   const media = mediaRef.current;
 
+  const [remoteMediaMode, setRemoteMediaMode] = useState(null);
+  const [remoteVideoAccepted, setRemoteVideoAccepted] = useState(false);
+  useEffect(() => { setRemoteMediaMode(null); setRemoteVideoAccepted(false); }, [activeCall?.callId]);
   const [showParticipants, setShowParticipants] = useState(false);
   const [showAudioRoutes, setShowAudioRoutes] = useState(false);
   const [participantUserId, setParticipantUserId] = useState('');
@@ -251,7 +254,13 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       media.handleIce({ callId: signalCallId, candidate });
     });
 
+    const unsubscribeMediaState = subscribe('call:signal:media-state', ({ callId: signalCallId, mode } = {}) => {
+      if (String(activeCallRef.current?.callId) === String(signalCallId) && ['camera', 'screen', 'off'].includes(mode)) {
+        setRemoteMediaMode(mode);
+      }
+    });
     return () => {
+      unsubscribeMediaState();
       unsubscribeOffer();
       unsubscribeAnswer();
       unsubscribeIce();
@@ -298,7 +307,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const isClosing = ENDED_STATUSES.includes(activeCall.status);
   const localUrl = getStreamUrl(mediaState.localVideoStream);
   const remoteUrl = getStreamUrl(mediaState.remoteStream);
-  const hasRemoteVideo = Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
+  const videoRequest = remoteMediaMode === 'camera' && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
+  const hasRemoteVideo = remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',
   ));
   const participantColors = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444'];
@@ -575,19 +585,22 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     <>
       <View style={styles.videoStage}>
         {hasRemoteVideo ? (
-          <RTCView mirror={false} objectFit="cover" streamURL={remoteUrl} style={styles.remoteVideo} />
+          <RTCView mirror={false} objectFit={remoteMediaMode === 'screen' ? 'contain' : 'cover'} streamURL={remoteUrl} style={styles.remoteVideo} />
         ) : (
           <View style={styles.remotePlaceholder}>
-            {otherPartyAvatar(activeCall, 104, 'dark')}
+            {remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
             <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
             {otherPartyDetails(activeCall) ? (
               <AppText style={styles.remoteIdentityDetail}>{otherPartyDetails(activeCall)}</AppText>
             ) : null}
             <AppText style={styles.remoteStatus}>
-              {mediaState.status === 'connected'
+              {remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
                 ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
                 : ui('Connecting media…')}
             </AppText>
+            {videoRequest ? <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteVideoAccepted(true)} style={{ padding: 12 }}>
+              <AppText style={styles.remoteName}>{ui('Accept video')}</AppText>
+            </TouchableOpacity> : null}
           </View>
         )}
         {localUrl && mediaState.videoEnabled ? (
