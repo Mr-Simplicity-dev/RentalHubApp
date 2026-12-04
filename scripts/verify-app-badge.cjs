@@ -7,8 +7,8 @@ const code = transformSync(fs.readFileSync('src/services/appBadgeService.js', 'u
   configFile: false, babelrc: false, plugins: ['@babel/plugin-transform-modules-commonjs'],
 }).code;
 
-function setup(os = 'android', supported = true) {
-  const calls = { badges: [], summaries: [], dismissed: [], events: [] };
+function setup(os = 'android', supported = true, withNative = false) {
+  const calls = { badges: [], summaries: [], dismissed: [], events: [], nativeSummaries: [], nativeConfig: [] };
   const state = { total: 10, disabled: false, summaryFails: false };
   const notifications = {
     AndroidImportance: { LOW: 2 },
@@ -28,7 +28,10 @@ function setup(os = 'android', supported = true) {
   };
   const modules = {
     '../i18n/interfaceRuntime.cjs': { translateUi: value => value },
-    'react-native': { Platform: { OS: os } },
+    'react-native': { Platform: { OS: os }, NativeModules: withNative ? { RentalHubIncomingCalls: {
+      configureUnreadSummary: (...args) => calls.nativeConfig.push(args),
+      updateUnreadSummary: async (...args) => calls.nativeSummaries.push(args),
+    } } : {} },
     'expo-notifications': notifications,
     './notificationService': { notificationService: service },
     './messageService': { messageService: { getUnreadCount: async () => { throw Error('offline'); } } },
@@ -63,6 +66,18 @@ function setup(os = 'android', supported = true) {
     state.total = 12;
     await api.syncAppIconBadge();
     assert.equal(calls.badges.at(-1), 0);
+  }
+  {
+    const { api, calls, service, state } = setup('android', true, true);
+    service.getUnreadActivity = async () => ({ data: { total: 10, unread_notifications: 7, unread_messages: 3, unread_missed_calls: 2, unread_other_updates: 5, as_of: 123456 } });
+    await api.syncAppIconBadge();
+    assert.deepEqual(calls.nativeSummaries[0].slice(0, 5), [10, 2, 3, 5, 123456]);
+    assert.equal(calls.summaries.length, 0);
+    assert.ok(calls.dismissed.includes('rentalhub-unread-summary'));
+    state.disabled = true;
+    await api.syncAppIconBadge();
+    assert.equal(calls.nativeConfig.at(-1)[0], false);
+    assert.equal(calls.nativeSummaries.at(-1)[0], 0);
   }
   {
     const { api, calls, service } = setup();

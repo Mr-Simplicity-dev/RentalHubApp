@@ -68,10 +68,12 @@ class MainActivity : ReactActivity() {
     installSplashScreen()
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     super.onCreate(savedInstanceState)
+    IncomingCalls.recordSummaryTap(this, intent)
     protectLockedCall()
   }
 
   override fun onNewIntent(intent: Intent) {
+    IncomingCalls.recordSummaryTap(this, intent)
     protectLockedCall()
     super.onNewIntent(intent)
   }

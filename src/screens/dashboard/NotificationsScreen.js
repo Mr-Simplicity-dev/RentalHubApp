@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {ActivityIndicator,
   FlatList,
   RefreshControl,
@@ -12,13 +12,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { notificationService } from '../../services/notificationService';
 import { syncAppIconBadge } from '../../services/appBadgeService';
-import { openNotificationLink } from '../../navigation/navigationRef';
+import { openNotificationDestination, openNotificationLink } from '../../navigation/navigationRef';
+import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 
 import AppText from '../../components/common/AppText';
 const notificationVisual = (type = '') => {
   const value = String(type).toLowerCase();
+  if (value === 'missed_call') return { icon: 'call-outline', color: colors.danger, bg: '#FFF0EF' };
   if (value.includes('payment')) return { icon: 'card-outline', color: '#8B5CF6', bg: '#F3EEFF' };
   if (value.includes('message')) return { icon: 'chatbubble-outline', color: colors.blue, bg: colors.surfaceBlue };
   if (value.includes('application')) return { icon: 'document-text-outline', color: '#D97706', bg: '#FFF7E6' };
@@ -26,12 +28,16 @@ const notificationVisual = (type = '') => {
   return { icon: 'notifications-outline', color: colors.blue, bg: colors.surfaceBlue };
 };
 
-const NotificationsScreen = ({ navigation }) => {
+const NotificationsScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [historyRequest, setHistoryRequest] = useState(null);
+  useEffect(() => { if (route?.params?.openMissedCalls) setHistoryRequest(route.params.openMissedCalls); }, [route?.params?.openMissedCalls]);
+  const onHistoryViewed = useCallback(() => setItems(current => current.map(item =>
+    (item.type || item.notification_type) === 'missed_call' ? { ...item, is_read: true } : item)), []);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -89,6 +95,8 @@ const NotificationsScreen = ({ navigation }) => {
   const handleOpen = async (item) => {
     void markOne(item);
     const link = item.link || item.action_url || item.url;
+    if ((item.type || item.notification_type) === 'missed_call') { setHistoryRequest(Date.now()); return; }
+    if (!link && openNotificationDestination(item)) return;
     if (!link) return;
     try {
       const opened = await openNotificationLink(link);
@@ -234,6 +242,7 @@ const NotificationsScreen = ({ navigation }) => {
         }}
         showsVerticalScrollIndicator={false}
       />
+      {historyRequest != null && <HeadphoneSupportButton hideTrigger openHistoryRequest={historyRequest} onHistoryViewed={onHistoryViewed} />}
     </SafeAreaView>
   );
 };

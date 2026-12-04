@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { NativeModules, Platform } from 'react-native';
 import api from './api';
+import { navigationRef } from '../navigation/navigationRef';
 
 const PUSH_TOKEN_KEY = 'expo_push_token';
 
@@ -11,14 +12,16 @@ export const configureNotificationPresentation = () => {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const isIncomingCall = notification.request.content.data?.type === 'incoming_call';
+      const isCancelledCall = notification.request.content.data?.type === 'call_cancelled';
       const isBadgeSummary = notification.request.content.data?.badgeSummary === true;
-      const isLiveMessage =
-        notification.request.content.data?.screen === 'Messages';
+      const isLiveMessage = notification.request.content.data?.screen === 'Messages'
+        && navigationRef?.getCurrentRoute?.()?.name === 'Messages';
+      const nativeCall = (isIncomingCall && Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls) || isCancelledCall;
       return {
-        shouldPlaySound: !isIncomingCall && !isLiveMessage && !isBadgeSummary,
-        shouldSetBadge: !isIncomingCall,
-        shouldShowBanner: !(isIncomingCall && Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls) && !isLiveMessage && !isBadgeSummary,
-        shouldShowList: !(isIncomingCall && Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls) && !isLiveMessage && !isBadgeSummary,
+        shouldPlaySound: !isIncomingCall && !isCancelledCall && !isLiveMessage && !isBadgeSummary,
+        shouldSetBadge: !isIncomingCall && !isCancelledCall,
+        shouldShowBanner: !nativeCall && !isLiveMessage && !isBadgeSummary,
+        shouldShowList: !nativeCall,
       };
     },
   });
@@ -47,6 +50,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
       importance: Notifications.AndroidImportance.HIGH,
       sound: 'default',
       vibrationPattern: [0, 250, 180, 250],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility?.PRIVATE ?? 0,
     });
     await Notifications.setNotificationChannelAsync('general', {
       name: 'Updates',
@@ -72,6 +76,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
       showBadge: true,
       sound: null,
       enableVibrate: false,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility?.PRIVATE ?? 0,
     });
   }
 

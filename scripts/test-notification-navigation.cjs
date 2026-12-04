@@ -40,6 +40,19 @@ test('a property link from a notification opens the native detail screen with th
   assert.equal(JSON.stringify(navigation.calls), JSON.stringify([{ name: 'PropertyDetail', params: { id: '42' } }]));
 });
 
+test('missed calls open call history and exact payment records use the authorised payment screen', () => {
+  const navigation = loadNavigationRef();
+  navigation.state.routeNames = ['Notifications', 'PaymentHistory', 'PropertyDetail'];
+  assert.equal(navigation.openNotificationDestination({ screen: 'CallHistory', type: 'missed_call' }), true);
+  assert.equal(navigation.calls[0].name, 'Notifications');
+  assert.ok(navigation.calls[0].params.openMissedCalls);
+  assert.equal(navigation.openRentalHubLinkInApp('/payment-history?paymentId=19'), true);
+  assert.equal(navigation.calls[1].name, 'PaymentHistory');
+  assert.equal(navigation.calls[1].params.paymentId, '19');
+  assert.equal(navigation.openNotificationDestination({ related_type: 'property', related_id: 42 }), true);
+  assert.equal(navigation.calls[2].params.id, '42');
+});
+
 test('push and in-app notification taps use the shared destination handler', () => {
   const context = fs.readFileSync(path.join(__dirname, '..', 'src/context/NotificationContext.js'), 'utf8');
   const screen = fs.readFileSync(path.join(__dirname, '..', 'src/screens/dashboard/NotificationsScreen.js'), 'utf8');

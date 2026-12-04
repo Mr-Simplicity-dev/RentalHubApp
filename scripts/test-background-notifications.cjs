@@ -8,7 +8,7 @@ const babel = require('@babel/core');
 const compile = file => babel.transformSync(fs.readFileSync(path.resolve(__dirname, '../' + file), 'utf8'), { babelrc: false, configFile: false, presets: [['@babel/preset-react', { runtime: 'classic' }]], plugins: ['@babel/plugin-transform-modules-commonjs'] }).code;
 
 function pushFixture(oldChannel = { importance: 3, sound: 'default' }) {
-  const channels = [], posts = [], state = { permission: 'granted', prompts: 0, prepared: 0, preparationFails: false };
+  const channels = [], posts = [], state = { permission: 'granted', prompts: 0, prepared: 0, preparationFails: false, route: 'Dashboard' };
   let handler;
   const notifications = {
     AndroidImportance: { NONE: 0, LOW: 2, DEFAULT: 3, HIGH: 4 }, AndroidNotificationVisibility: { PRIVATE: 0 },
@@ -22,6 +22,7 @@ function pushFixture(oldChannel = { importance: 3, sound: 'default' }) {
     'expo-constants': { easConfig: { projectId: 'test-project' } }, 'expo-device': { isDevice: true, brand: 'Test', modelName: 'Phone', osBuildId: 'TEST' },
     'expo-notifications': notifications, 'react-native': { Platform: { OS: 'android' }, NativeModules: { RentalHubIncomingCalls: { prepareNotifications: async () => { state.prepared++; if (state.preparationFails) throw Error('Protection is not ready'); return true; } } } },
     './api': { post: async (...args) => posts.push(args) },
+    '../navigation/navigationRef': { navigationRef: { getCurrentRoute: () => ({ name: state.route }) } },
   };
   const module = { exports: {} };
   vm.runInNewContext(compile('src/services/pushNotificationService.js'), { module, exports: module.exports, require: name => mocks[name] });
@@ -58,13 +59,52 @@ test('normal alerts keep banners and sound; call alerts do not acquire duplicate
   const call = await present({ type: 'incoming_call' });
   assert.equal(call.shouldPlaySound, false); assert.equal(call.shouldShowBanner, false); assert.equal(call.shouldShowList, false); assert.equal(call.shouldSetBadge, false);
 });
-test('badge summaries update the app badge without appearing in the notification shade', async () => {
+test('badge summaries appear silently in the notification shade', async () => {
   const f = pushFixture(); f.service.configureNotificationPresentation();
   const summary = await f.handler().handleNotification({ request: { content: { data: { badgeSummary: true } } } });
   assert.equal(summary.shouldPlaySound, false);
   assert.equal(summary.shouldShowBanner, false);
-  assert.equal(summary.shouldShowList, false);
+  assert.equal(summary.shouldShowList, true);
   assert.equal(summary.shouldSetBadge, true);
+});
+test('ordinary messages remain visible in the shade and are quiet only when the message screen is open', async () => {
+  const f = pushFixture(); f.service.configureNotificationPresentation();
+  const present = () => f.handler().handleNotification({ request: { content: { data: { screen: 'Messages' } } } });
+  assert.equal((await present()).shouldShowBanner, true);
+  assert.equal((await present()).shouldShowList, true);
+  f.state.route = 'Messages';
+  const open = await present();
+  assert.equal(open.shouldShowBanner, false);
+  assert.equal(open.shouldPlaySound, false);
+  assert.equal(open.shouldShowList, true);
+});
+test('marking an activity read dismisses only its own notification, not the call or badge summary', async () => {
+  const dismissed = [];
+  const items = [
+    { identifier: 'missed', data: { type: 'missed_call', notificationId: '4' } },
+    { identifier: 'message-a', data: { screen: 'Messages', senderId: '3', messageId: '9' } },
+    { identifier: 'message-b', data: { screen: 'Messages', senderId: '5', messageId: '10' } },
+    { identifier: 'incoming', data: { type: 'incoming_call' } },
+    { identifier: 'summary', data: { badgeSummary: true } },
+  ].map(({ identifier, data }) => ({ request: { identifier, content: { data } } }));
+  const module = { exports: {} };
+  vm.runInNewContext(compile('src/services/notificationTrayService.js'), {
+    module, exports: module.exports,
+    require: () => ({ getPresentedNotificationsAsync: async () => items, dismissNotificationAsync: async id => dismissed.push(id) }),
+  });
+  await module.exports.dismissPresentedActivity({ senderId: '3' });
+  await module.exports.dismissPresentedActivity({ notificationId: '4' });
+  assert.deepEqual(dismissed, ['message-a', 'missed']);
+});
+test('Android summary is an app-owned tap target and background pushes are checked for account ownership', () => {
+  const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
+  const activity = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/MainActivity.kt'), 'utf8');
+  assert.match(native, /fun updateSummaryFromPush[\s\S]*?if \(!owns\(c, data\)\) return/);
+  assert.match(native, /stamp < prefs\.getLong\("summary_at", 0L\)/);
+  assert.match(native, /setContentIntent\(pending\).*setAutoCancel\(false\)/);
+  assert.match(native, /setNumber\(total\)/);
+  assert.match(native, /setAction\(SUMMARY_ACTION\)/);
+  assert.match(activity, /IncomingCalls\.recordSummaryTap\(this, intent\)/);
 });
 
 const clientRequire = createRequire(path.resolve(__dirname, '../../client/package.json'));

@@ -1,4 +1,5 @@
 import api from './api';
+import { dismissPresentedActivity } from './notificationTrayService';
 
 export const messageService = {
   sendMessage: async (messageData) => {
@@ -23,11 +24,14 @@ export const messageService = {
 
   markAsRead: async (messageId) => {
     const response = await api.patch(`/messages/${messageId}/read`);
+    void dismissPresentedActivity({ messageId });
     return response.data;
   },
 
   markConversationAsRead: async (userId) => {
+    const before = Date.now();
     const response = await api.patch(`/messages/conversation/${userId}/read-all`);
+    void dismissPresentedActivity({ senderId: userId, before });
     return response.data;
   },
 

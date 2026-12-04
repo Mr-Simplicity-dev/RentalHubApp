@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {ActivityIndicator,
   FlatList,
   Modal,
@@ -70,7 +70,7 @@ const statusVisual = (status) => {
   return { color: colors.muted, background: colors.surface, icon: 'help-circle' };
 };
 
-const PaymentHistoryScreen = ({ navigation }) => {
+const PaymentHistoryScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user } = useContext(AuthContext);
   const paymentTourTarget = useTourTarget(
@@ -93,6 +93,8 @@ const PaymentHistoryScreen = ({ navigation }) => {
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [receiptData, setReceiptData] = useState(null);
   const [receiptLoading, setReceiptLoading] = useState(false);
+  const [focusedPaymentId, setFocusedPaymentId] = useState(null);
+  const handledPaymentRequest = useRef(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -172,6 +174,33 @@ const PaymentHistoryScreen = ({ navigation }) => {
       setReceiptLoading(false);
     }
   };
+
+  useEffect(() => {
+    const id = String(route?.params?.paymentId || '');
+    const request = route?.params?.notificationRequest || id;
+    if (loading || !/^\d+$/.test(id) || handledPaymentRequest.current === request) return;
+    handledPaymentRequest.current = request;
+    let active = true;
+    const show = async () => {
+      let payment = payments.find(row => String(row.id) === id);
+      try {
+        if (!payment) {
+          const response = await paymentService.getPaymentDetails(id);
+          payment = response?.data;
+          if (!active || String(payment?.id) !== id) return;
+          setPayments(current => [payment, ...current.filter(row => String(row.id) !== id)]);
+        }
+        if (!active || !payment) return;
+        setSection('payments');
+        setFilter('all');
+        setFocusedPaymentId(id);
+        setPayments(current => [...current].sort((a, b) => Number(String(b.id) === id) - Number(String(a.id) === id)));
+        if (isCompletedPayment(payment) || payment.payment_status === 'refunded') void openReceipt(payment);
+      } catch (_error) { /* Only the user's authorised payment history is shown. */ }
+    };
+    void show();
+    return () => { active = false; };
+  }, [loading, route?.params?.paymentId, route?.params?.notificationRequest]);
 
   const closeReceipt = () => {
     setSelectedReceipt(null);
@@ -409,7 +438,7 @@ const PaymentHistoryScreen = ({ navigation }) => {
             <TouchableOpacity
               activeOpacity={completed ? 0.7 : 1}
               onPress={completed ? () => openReceipt(item) : undefined}
-              style={styles.card}>
+              style={[styles.card, String(item.id) === focusedPaymentId && { borderColor: colors.blue, borderWidth: 2 }]}>
               <View style={[styles.paymentIcon, { backgroundColor: visual.background }]}>
                 <Icon name={visual.icon} size={20} color={visual.color} />
               </View>

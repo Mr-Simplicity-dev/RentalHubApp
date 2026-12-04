@@ -1,7 +1,7 @@
 import {notificationService} from '../services/notificationService';
 import * as Notifications from 'expo-notifications';
 import React, { createContext, useContext, useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, NativeModules } from 'react-native';
 import {
   navigationRef,
   openNotificationDestination,
@@ -67,11 +67,22 @@ export const NotificationProvider = ({ children }) => {
       const request = response?.notification?.request;
       const recipient = request?.content?.data?.receiverId;
       if (!active || (recipient != null && String(recipient) !== String(user.id))) return;
-      const key = request?.identifier;
+      const key = request?.content?.data?.badgeSummary ? null : request?.identifier;
       if (key && opened.has(key)) return;
       if (key) opened.add(key);
       openResponse(response, { isActive: () => active, timers });
     };
+    const checkNativeSummaryTap = async () => {
+      if (!active || !NativeModules?.RentalHubIncomingCalls?.consumeUnreadSummaryTap) return;
+      try {
+        if (await NativeModules.RentalHubIncomingCalls.consumeUnreadSummaryTap() && active) {
+          openResponse({ notification: { request: { content: { data: { screen: 'Notifications', badgeSummary: true } } } } }, { isActive: () => active, timers });
+        }
+      } catch (_error) {}
+    };
+    void checkNativeSummaryTap();
+    const summaryTapTimer = NativeModules?.RentalHubIncomingCalls?.consumeUnreadSummaryTap
+      ? setInterval(() => { if (active && AppState.currentState === 'active') void checkNativeSummaryTap(); }, 750) : null;
     let registering = false, refreshPending = false, attempts = 0, lastRegistered = 0, retryTimer;
     const register = async (requestPermission = false) => {
       if (!active || registering || (!requestPermission && Date.now() - lastRegistered < 60000)) return;
@@ -108,6 +119,7 @@ export const NotificationProvider = ({ children }) => {
       });
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active' && active) {
+        void checkNativeSummaryTap();
         void register(false);
         void syncAppIconBadge('app_foregrounded').catch(() => {});
       }
@@ -125,6 +137,7 @@ export const NotificationProvider = ({ children }) => {
     return () => {
       active = false;
       clearInterval(refreshTimer);
+      clearInterval(summaryTapTimer);
       clearTimeout(retryTimer);
       tokenSubscription?.remove();
       timers.forEach(clearTimeout);

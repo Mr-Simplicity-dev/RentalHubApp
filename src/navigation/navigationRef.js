@@ -56,7 +56,8 @@ export const openRentalHubLinkInApp = (link) => {
   }
 
   if (path === '/payment-history') {
-    return navigateIfAvailable('PaymentHistory');
+    const paymentId = search.get('paymentId');
+    return navigateIfAvailable('PaymentHistory', /^\d+$/.test(paymentId || '') ? { paymentId, notificationRequest: Date.now() } : undefined);
   }
 
   if (path === '/notifications') {
@@ -170,6 +171,11 @@ export const openNotificationLink = async (link) => {
 export const openNotificationDestination = (data = {}) => {
   if (!navigationRef.isReady()) return false;
 
+  const type = String(data.type || data.notification_type || '');
+  if (data.screen === 'CallHistory' || type === 'missed_call') {
+    return navigateIfAvailable('Notifications', { openMissedCalls: Date.now() });
+  }
+
   if (data.screen === 'Messages' || data.senderId) {
     const params = {
       senderId: data.senderId,
@@ -190,6 +196,13 @@ export const openNotificationDestination = (data = {}) => {
   if (data.screen === 'Notifications') {
     return navigateIfAvailable('Notifications');
   }
+
+  const relatedId = String(data.related_id || '');
+  if (!data.link && /^\d+$/.test(relatedId)) {
+    if (data.related_type === 'property') return navigateIfAvailable('PropertyDetail', { id: relatedId });
+    if (data.related_type === 'payment') return navigateIfAvailable('PaymentHistory', { paymentId: relatedId, notificationRequest: Date.now() });
+  }
+  if (!data.link && /payment|wallet|receipt/.test(type)) return navigateIfAvailable('PaymentHistory');
 
   return false;
 };

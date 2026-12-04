@@ -28,6 +28,8 @@ import { getErrorMessage } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
+import { syncAppIconBadge } from '../../services/appBadgeService';
+import { dismissPresentedActivity } from '../../services/notificationTrayService';
 
 const SUPER_ADMIN_TABS = [
   { id: 'all', label: 'All' },
@@ -141,7 +143,7 @@ const ensureAndroidCallPermissions = async (callType = 'audio') => {
 const waitForIosModalDismiss = () =>
   Platform.OS === 'ios' ? new Promise((resolve) => setTimeout(resolve, 320)) : Promise.resolve();
 
-const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) => {
+const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, openHistoryRequest = null, hideTrigger = false, onHistoryViewed }) => {
   useInterfaceLanguage();
   const navigation = useNavigation();
   const { user, isAuthenticated } = useContext(AuthContext);
@@ -149,8 +151,8 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
   const { hitSlop } = useAccessibilityPreferences();
   const insets = useSafeAreaInsets();
 
-  const [open, setOpen] = useState(false);
-  const [activeView, setActiveView] = useState('contacts'); // 'contacts' | 'records'
+  const [open, setOpen] = useState(Boolean(openHistoryRequest));
+  const [activeView, setActiveView] = useState(openHistoryRequest ? 'records' : 'contacts'); // 'contacts' | 'records'
   const [policy, setPolicy] = useState(() => inferFallbackCallPolicy(user));
   const [contacts, setContacts] = useState([]);
   const [supportOnlineCount, setSupportOnlineCount] = useState(0);
@@ -164,7 +166,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
   const [supportNoAgentMessage, setSupportNoAgentMessage] = useState('');
 
   // Call records & missed calls state
-  const [historyFilter, setHistoryFilter] = useState('all');
+  const [historyFilter, setHistoryFilter] = useState(openHistoryRequest ? 'missed' : 'all');
   const [callRecords, setCallRecords] = useState([]);
   const [historySummary, setHistorySummary] = useState({
     total_count: 0,
@@ -176,6 +178,13 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [expandedRecordId, setExpandedRecordId] = useState(null);
+
+  useEffect(() => {
+    if (!openHistoryRequest) return;
+    setHistoryFilter('missed');
+    setActiveView('records');
+    setOpen(true);
+  }, [openHistoryRequest]);
 
   useEffect(() => {
     setPolicy(inferFallbackCallPolicy(user));
@@ -224,12 +233,19 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
           filter: targetFilter,
           limit: 40,
         });
-        await callDirectoryService.markIncomingMissedCallsAsViewed();
+        const showsMissedCalls = targetFilter !== 'outgoing';
+        if (showsMissedCalls) {
+          const before = Date.now();
+          await callDirectoryService.markIncomingMissedCallsAsViewed();
+          void dismissPresentedActivity({ type: 'missed_call', before });
+          void syncAppIconBadge('missed_calls_viewed').catch(() => {});
+          onHistoryViewed?.();
+        }
         setCallRecords(Array.isArray(payload?.records) ? payload.records : []);
         setHistorySummary((previous) => ({
           ...previous,
           ...payload?.summary,
-          incoming_unread_missed_count: 0,
+          ...(showsMissedCalls ? { incoming_unread_missed_count: 0 } : {}),
         }));
       } catch (err) {
         setHistoryError(getErrorMessage(err, 'Unable to load call records right now.'));
@@ -237,12 +253,12 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
         setHistoryLoading(false);
       }
     },
-    [isAuthenticated, user?.id, historyFilter]
+    [isAuthenticated, user?.id, historyFilter, onHistoryViewed]
   );
 
   useFocusEffect(
     useCallback(() => {
-      if (!isAuthenticated || !user?.id) return undefined;
+      if (!isAuthenticated || !user?.id || openHistoryRequest) return undefined;
       let active = true;
       callDirectoryService
         .getHistory({ filter: 'all', limit: 15 })
@@ -257,7 +273,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
       return () => {
         active = false;
       };
-    }, [isAuthenticated, user?.id])
+    }, [isAuthenticated, user?.id, openHistoryRequest])
   );
 
   useEffect(() => {
@@ -713,7 +729,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
 
   return (
     <>
-      <TouchableOpacity
+      {!hideTrigger && <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={meta.a11y}
         activeOpacity={0.85}
@@ -745,7 +761,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
             ]}
           />
         ) : null}
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       <Modal
         visible={open}

@@ -32,6 +32,9 @@ object IncomingCalls {
     } catch (_: Exception) { finished(false) }
   }
   private const val PREFS = "rentalhub_incoming_calls"
+  private const val SUMMARY_CHANNEL = "unread-activity"
+  private val SUMMARY_ID = "rentalhub-unread-summary".hashCode()
+  const val SUMMARY_ACTION = "com.rentalhubng.OPEN_UNREAD_ACTIVITY"
   private val worker = Executors.newSingleThreadExecutor()
   @Volatile private var active = false
   @Volatile private var activityResumed = false
@@ -64,6 +67,62 @@ object IncomingCalls {
     if (valid(c, data)) data else null
   } catch (_: Exception) { null }
   fun owns(c: Context, data: JSONObject) = data.optString("receiverId") == prefs(c).getString("user", "") && data.optString("receiverId").isNotEmpty()
+  @Synchronized fun configureUnreadSummary(c: Context, enabled: Boolean, template: String) {
+    prefs(c).edit().putBoolean("summary_enabled", enabled).putString("summary_template", template.take(600)).apply()
+    if (!enabled) manager(c).cancel(SUMMARY_ID)
+  }
+  @Synchronized fun updateUnreadSummary(c: Context, activity: JSONObject, bodyOverride: String? = null) {
+    val prefs = prefs(c)
+    if (prefs.getString("user", "").isNullOrEmpty()) return
+    val total = activity.optInt("total", -1)
+    if (total < 0) return
+    val stamp = activity.optLong("asOf", 0L)
+    if (stamp > 0L && stamp < prefs.getLong("summary_at", 0L)) return
+    if (stamp > 0L) prefs.edit().putLong("summary_at", stamp).apply()
+    if (total == 0 || !prefs.getBoolean("summary_enabled", false)) {
+      manager(c).cancel(SUMMARY_ID)
+      return
+    }
+    val missed = activity.optInt("missed", -1)
+    val messages = activity.optInt("messages", -1)
+    val updates = activity.optInt("updates", -1)
+    val template = prefs.getString("summary_template", "{missed} missed calls · {messages} unread messages · {updates} other updates") ?: ""
+    val body = bodyOverride?.takeIf { it.isNotBlank() } ?: if (missed >= 0 && messages >= 0 && updates >= 0 && missed.toLong() + messages + updates == total.toLong()) {
+      template.replace("{missed}", missed.toString()).replace("{messages}", messages.toString()).replace("{updates}", updates.toString())
+    } else "$total unread updates"
+    try {
+      val nm = manager(c)
+      if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(SUMMARY_CHANNEL) == null) {
+        nm.createNotificationChannel(NotificationChannel(SUMMARY_CHANNEL, "Unread activity", NotificationManager.IMPORTANCE_LOW).apply {
+          setShowBadge(true); setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        })
+      }
+      val intent = Intent(c, MainActivity::class.java).setAction(SUMMARY_ACTION)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      val pending = PendingIntent.getActivity(c, SUMMARY_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      val notification = NotificationCompat.Builder(c, SUMMARY_CHANNEL)
+        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Amana RentalHub NG").setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setNumber(total)
+        .setContentIntent(pending).setAutoCancel(false).setOngoing(false).setOnlyAlertOnce(true)
+        .setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .build()
+      nm.notify(SUMMARY_ID, notification)
+    } catch (_: Exception) {}
+  }
+  fun updateSummaryFromPush(c: Context, data: JSONObject) {
+    if (!owns(c, data)) return
+    data.optJSONObject("unreadActivity")?.let { updateUnreadSummary(c, it) }
+  }
+  @Synchronized fun recordSummaryTap(c: Context, intent: Intent?) {
+    if (intent?.action != SUMMARY_ACTION) return
+    val owner = prefs(c).getString("user", "") ?: ""
+    if (owner.isNotEmpty()) prefs(c).edit().putString("summary_tap_owner", owner).apply()
+  }
+  @Synchronized fun consumeSummaryTap(c: Context): Boolean {
+    val owner = prefs(c).getString("summary_tap_owner", "") ?: ""
+    prefs(c).edit().remove("summary_tap_owner").apply()
+    return owner.isNotEmpty() && owner == prefs(c).getString("user", "")
+  }
   private fun valid(c: Context, data: JSONObject): Boolean {
     val remaining = expiry(data) - System.currentTimeMillis()
     return owns(c, data) && validId(data.optString("callId")) && remaining in 1..90000 && data.optString("alertToken").isNotEmpty() && prefs(c).getLong("closed:${data.optString("callId")}", 0) < System.currentTimeMillis()
@@ -211,12 +270,14 @@ class RentalHubMessagingService : ExpoFirebaseMessagingService() {
   override fun handleIntent(intent: Intent) {
     val data = try { JSONObject(intent.getStringExtra("body") ?: "{}") } catch (_: Exception) { JSONObject() }
     if (data.has("receiverId") && !IncomingCalls.owns(this, data)) return
+    IncomingCalls.updateSummaryFromPush(this, data)
     super.handleIntent(intent)
   }
   override fun onMessageReceived(message: RemoteMessage) {
     android.util.Log.i("RentalHubCalls", "Push received priority=${message.priority} original=${message.originalPriority}")
     val data = try { JSONObject(message.data["body"] ?: "{}") } catch (_: Exception) { JSONObject() }
     if (data.has("receiverId") && !IncomingCalls.owns(this, data)) return
+    IncomingCalls.updateSummaryFromPush(this, data)
     if (data.optString("type") in listOf("incoming_call", "call_cancelled")) {
       IncomingCalls.receive(this, data)
       if (IncomingCalls.foreground(this) && data.optString("type") == "incoming_call") super.onMessageReceived(message)
@@ -302,6 +363,13 @@ class RentalHubIncomingCallsModule(context: ReactApplicationContext) : ReactCont
   @ReactMethod fun setForeground(active: Boolean) = IncomingCalls.setForeground(reactApplicationContext, active)
   @ReactMethod fun dismiss(callId: String) = IncomingCalls.close(reactApplicationContext, callId)
   @ReactMethod fun consumeAnswer(promise: Promise) = promise.resolve(IncomingCalls.consumeAnswer(reactApplicationContext))
+  @ReactMethod fun configureUnreadSummary(enabled: Boolean, template: String) = IncomingCalls.configureUnreadSummary(reactApplicationContext, enabled, template)
+  @ReactMethod fun updateUnreadSummary(total: Int, missed: Int, messages: Int, updates: Int, asOf: Double, body: String, promise: Promise) {
+    IncomingCalls.updateUnreadSummary(reactApplicationContext, JSONObject().put("total", total).put("missed", missed)
+      .put("messages", messages).put("updates", updates).put("asOf", asOf.toLong()), body)
+    promise.resolve(true)
+  }
+  @ReactMethod fun consumeUnreadSummaryTap(promise: Promise) = promise.resolve(IncomingCalls.consumeSummaryTap(reactApplicationContext))
   @ReactMethod fun getLockedAnswer(promise: Promise) {
     val activity = MainActivity.currentInstance()
     val id = IncomingCalls.lockedAnswer()

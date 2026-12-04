@@ -31047,6 +31047,16 @@
     "yo": "Dúró Pínpín",
     "ig": "Kwụsị ikekọrịta"
   },
+  "{missed} missed calls · {messages} unread messages · {updates} other updates": {
+    "en": "{missed} missed calls · {messages} unread messages · {updates} other updates",
+    "fr": "{missed} appels manqués · {messages} messages non lus · {updates} autres mises à jour",
+    "ar": "{missed} مكالمات فائتة · {messages} رسائل غير مقروءة · {updates} تحديثات أخرى",
+    "ru": "{missed} пропущенных звонков · {messages} непрочитанных сообщений · {updates} других обновлений",
+    "zh": "{missed} 个未接来电 · {messages} 条未读消息 · {updates} 条其他更新",
+    "ha": "Kiraye-kirayen da aka rasa {missed} · Saƙonnin da ba a karanta ba {messages} · Sauran sabuntawa {updates}",
+    "yo": "Ìpè tí a pàdánù {missed} · Ìfiranṣẹ́ tí a kò kà {messages} · Ìmúdójúìwọ̀n mìíràn {updates}",
+    "ig": "Oku a na-azaghị {missed} · Ozi a na-agụghị {messages} · Mmelite ndị ọzọ {updates}"
+  },
   "call on hold": {
     "en": "Call on hold",
     "fr": "Appel en attente",
