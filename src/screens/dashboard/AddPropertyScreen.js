@@ -1,7 +1,7 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {Image, Linking, Platform, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {Image, Linking, NativeModules, Platform, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
@@ -32,7 +32,10 @@ const DEFAULT_MAP_REGION = {
   latitudeDelta: 7,
   longitudeDelta: 7,
 };
-const ANDROID_MAPS_KEY_CONFIGURED = Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY);
+const validMapCoordinates = (latitude, longitude) =>
+  String(latitude).trim() !== '' && String(longitude).trim() !== '' &&
+  Number.isFinite(Number(latitude)) && Math.abs(Number(latitude)) <= 90 &&
+  Number.isFinite(Number(longitude)) && Math.abs(Number(longitude)) <= 180;
 
 const AddPropertyScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
@@ -49,6 +52,21 @@ const AddPropertyScreen = ({ navigation }) => {
   const [locationError, setLocationError] = useState('');
   const [locationAccuracy, setLocationAccuracy] = useState(null);
   const [mapRegion, setMapRegion] = useState(DEFAULT_MAP_REGION);
+  const [mapAvailable, setMapAvailable] = useState(Platform.OS === 'ios');
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const available = await NativeModules.RentalHubUpdate?.hasGoogleMapsKey?.();
+        if (active) setMapAvailable(available === true);
+      } catch {
+        // Keep GPS and manual coordinates available on older or unconfigured builds.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
   const locationRequestId = React.useRef(0);
   const [submissionKey] = useState(createSubmissionKey);
   const [images, setImages] = useState([]);
@@ -518,7 +536,13 @@ const AddPropertyScreen = ({ navigation }) => {
         placeholder={ui("Street and building details")}
       />
       <AppText style={styles.coordinateHint}>{ui("Use current location only when you are physically at the property. Confirm the pin is on the property; your home location is not used automatically.")}</AppText>
-      {Platform.OS !== 'android' || ANDROID_MAPS_KEY_CONFIGURED ? (
+      {mapAvailable && (
+        <TouchableOpacity accessibilityRole="button" onPress={() => setMapOpen((current) => !current)} style={styles.locationButton}>
+          <Icon name="map-outline" size={18} color={colors.white} />
+          <AppText style={styles.locationButtonText}>{mapOpen ? ui('Close location map') : ui('Open location map')}</AppText>
+        </TouchableOpacity>
+      )}
+      {mapAvailable && mapOpen ? (
         <MapView
           style={styles.propertyMap}
           region={mapRegion}
@@ -526,7 +550,7 @@ const AddPropertyScreen = ({ navigation }) => {
           onPress={(event) => setPropertyCoordinates(event.nativeEvent.coordinate)}
           accessibilityLabel={ui('Property location map')}
         >
-          {form.latitude && form.longitude ? (
+          {validMapCoordinates(form.latitude, form.longitude) ? (
             <Marker
               coordinate={{ latitude: Number(form.latitude), longitude: Number(form.longitude) }}
               draggable
@@ -535,11 +559,11 @@ const AddPropertyScreen = ({ navigation }) => {
             />
           ) : null}
         </MapView>
-      ) : (
+      ) : !mapAvailable ? (
         <AppText style={styles.locationError}>
           {ui('The Android map is not configured on this build. You can still use GPS and enter coordinates manually.')}
         </AppText>
-      )}
+      ) : null}
       <TouchableOpacity
         accessibilityRole="button"
         disabled={locationLoading}
@@ -615,7 +639,7 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
     </ScrollView>
 
-    <LivePropertyCapture
+    {captureOpen && <LivePropertyCapture
       visible={captureOpen}
       photos={images}
       onCapture={handleCapture}
@@ -624,7 +648,7 @@ const AddPropertyScreen = ({ navigation }) => {
       onRecordClip={handleRecordClip}
       onRemoveClip={handleRemoveClip}
       onClose={() => setCaptureOpen(false)}
-    />
+    />}
     <OptionPickerModal
       visible={statePickerOpen}
       title={ui("Select State")}

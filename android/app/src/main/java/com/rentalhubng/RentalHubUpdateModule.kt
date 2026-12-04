@@ -31,6 +31,19 @@ class RentalHubUpdateModule(private val reactContext: ReactApplicationContext) :
   override fun getName(): String = "RentalHubUpdate"
 
   @ReactMethod
+  fun hasGoogleMapsKey(promise: Promise) {
+    try {
+      val metadata = reactContext.packageManager.getApplicationInfo(
+        reactContext.packageName, android.content.pm.PackageManager.GET_META_DATA
+      ).metaData
+      val key = metadata?.getString("com.google.android.geo.API_KEY").orEmpty()
+      promise.resolve(key.isNotBlank())
+    } catch (_: Exception) {
+      promise.resolve(false)
+    }
+  }
+
+  @ReactMethod
   fun canInstallUnknownApps(promise: Promise) {
     try {
       val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

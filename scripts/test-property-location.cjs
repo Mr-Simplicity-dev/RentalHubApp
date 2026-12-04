@@ -1,6 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { requestPropertyLocation } = require('../src/utils/propertyLocation.cjs');
+
+test('listing entry defers native map and camera until requested, and checks Android manifest configuration', () => {
+  const read = (file) => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const screen = read('src/screens/dashboard/AddPropertyScreen.js');
+  assert.match(screen, /\[mapOpen, setMapOpen\] = useState\(false\)/);
+  assert.match(screen, /NativeModules\.RentalHubUpdate\?\.hasGoogleMapsKey\?\.\(\)/);
+  assert.match(screen, /\{mapAvailable && mapOpen \? \(\s*<MapView/);
+  assert.match(screen, /\{validMapCoordinates\(form.latitude, form.longitude\) \? \(/);
+  assert.match(screen, /\{captureOpen && <LivePropertyCapture/);
+  assert.match(read('android/app/src/main/AndroidManifest.xml'), /com.google.android.geo.API_KEY.*rentalHubMapsApiKey/);
+  assert.match(read('android/app/build.gradle'), /manifestPlaceholders\["rentalHubMapsApiKey"\]/);
+  assert.match(read('android/app/src/main/java/com/rentalhubng/RentalHubUpdateModule.kt'), /fun hasGoogleMapsKey[\s\S]*GET_META_DATA[\s\S]*promise.resolve\(key.isNotBlank\(\)\)/);
+});
 
 test('accepts a GPS fix and preserves its accuracy', async () => {
   const locationApi = {

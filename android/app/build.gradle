@@ -61,6 +61,17 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+// Native builds do not run Expo prebuild. Load the same public Maps key here.
+def mapsKey = providers.environmentVariable("EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY")
+    .orElse(providers.gradleProperty("EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY")).getOrElse("")
+if (!mapsKey.trim()) {
+    def dotenv = rootProject.file("../.env")
+    if (dotenv.exists()) {
+        def entry = dotenv.readLines().find { it.trim().startsWith("EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY=") }
+        if (entry) mapsKey = entry.substring(entry.indexOf('=') + 1).trim().replaceAll(/^['"]|['"]$/, "")
+    }
+}
+
 android {
     ndkVersion = rootProject.ext.ndkVersion
     buildToolsVersion = rootProject.ext.buildToolsVersion
@@ -73,6 +84,7 @@ android {
         targetSdkVersion = rootProject.ext.targetSdkVersion
         versionCode = 86
         versionName = "1.0.75"
+        manifestPlaceholders["rentalHubMapsApiKey"] = mapsKey.trim()
         buildConfigField "String", "PAYSTACK_PUBLIC_KEY", "\"pk_live_24159afdd489928d4e500cff2eafb7d08b0f0d3f\""
     }
     signingConfigs {
