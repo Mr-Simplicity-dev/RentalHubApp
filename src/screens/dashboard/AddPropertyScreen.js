@@ -44,6 +44,7 @@ const AddPropertyScreen = ({ navigation }) => {
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [lgaPickerOpen, setLgaPickerOpen] = useState(false);
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
+  const submitInProgress = React.useRef(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [locationAccuracy, setLocationAccuracy] = useState(null);
@@ -204,7 +205,34 @@ const AddPropertyScreen = ({ navigation }) => {
     setClipCaptureTokens((current) => current.filter((_, tokenIndex) => tokenIndex !== index));
   };
 
+  const retryOptionalClips = async () => {
+    if (!createdPropertyId || submitInProgress.current) return;
+    if (!clips.length) {
+      navigation.navigate('MyProperties');
+      return;
+    }
+    if (clipCaptureTokens.length !== clips.length) {
+      Toast.show({ type: 'error', text1: ui('Retake the clips'), text2: ui('Every clip must be captured live before uploading.') });
+      return;
+    }
+    submitInProgress.current = true;
+    setLoading(true);
+    try {
+      const response = await propertyService.uploadClips(createdPropertyId, clips, clipCaptureTokens, []);
+      if (response?.success === false) throw new Error(response.message || 'Optional clips could not be uploaded.');
+      Toast.show({ type: 'success', text1: ui('Listing submitted for review'), text2: ui('It will become public after approval.') });
+      navigation.navigate('MyProperties');
+    } catch (error) {
+      Toast.show({ type: 'error', text1: ui('Optional clips could not be uploaded.'), text2: getErrorMessage(error, ui('Retake any expired clips and retry.')) });
+    } finally {
+      submitInProgress.current = false;
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async () => {
+    if (submitInProgress.current) return;
+    if (createdPropertyId) return retryOptionalClips();
     if (
       !form.title.trim() ||
       !form.description.trim() ||
@@ -257,6 +285,11 @@ const AddPropertyScreen = ({ navigation }) => {
       Toast.show({ type: 'error', text1: ui("Enter valid map coordinates") });
       return;
     }
+    if (clips.length !== clipCaptureTokens.length) {
+      Toast.show({ type: 'error', text1: ui('Retake the clips'), text2: ui('Every clip must be captured live before uploading.') });
+      return;
+    }
+    submitInProgress.current = true;
     setLoading(true);
     try {
       const payload = {
@@ -287,7 +320,8 @@ const AddPropertyScreen = ({ navigation }) => {
         setCreatedPropertyId(createdId || null);
         if (createdId && clips.length && clipCaptureTokens.length === clips.length) {
           try {
-            await propertyService.uploadClips(createdId, clips, clipCaptureTokens, []);
+            const clipResponse = await propertyService.uploadClips(createdId, clips, clipCaptureTokens, []);
+            if (clipResponse?.success === false) throw new Error(clipResponse.message || 'Optional clips could not be uploaded.');
           } catch (error) {
             Toast.show({
               type: 'info',
@@ -318,6 +352,7 @@ const AddPropertyScreen = ({ navigation }) => {
         text2: getErrorMessage(error, ui("Could not create property")),
       });
     } finally {
+      submitInProgress.current = false;
       setLoading(false);
     }
   };
@@ -569,7 +604,7 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
 
       <Button
-        title={createdPropertyId ? ui("Retry optional clip upload") : ui("Submit for review")}
+        title={createdPropertyId ? (clips.length ? ui("Retry optional clip upload") : ui("Continue to My Properties")) : ui("Submit for review")}
         onPress={handleSubmit}
         loading={loading}
         size="lg"

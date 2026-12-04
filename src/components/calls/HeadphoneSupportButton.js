@@ -105,23 +105,30 @@ const getStatusBadgeStyle = (record) => {
   return { label: 'Failed', bg: '#f1f5f9', text: '#475569', border: '#e2e8f0' };
 };
 
-const ensureAndroidAudioPermission = async () => {
+const ensureAndroidCallPermissions = async (callType = 'audio') => {
   if (Platform.OS !== 'android') return true;
   try {
-    const granted = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    const permissions = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+    if (callType === 'video') permissions.push(PermissionsAndroid.PERMISSIONS.CAMERA);
+    const granted = await PermissionsAndroid.requestMultiple(
+      permissions,
       {
-        title: 'Microphone Permission',
-        message: 'RentalHub needs microphone access so you can place voice calls.',
+        title: callType === 'video' ? 'Camera and Microphone Permission' : 'Microphone Permission',
+        message: callType === 'video'
+          ? 'RentalHub needs camera and microphone access for this video call.'
+          : 'RentalHub needs microphone access so you can place voice calls.',
         buttonPositive: 'Allow',
         buttonNegative: 'Cancel',
       }
     );
-    if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+    const allowed = permissions.every((permission) => granted[permission] === PermissionsAndroid.RESULTS.GRANTED);
+    if (!allowed) {
       Toast.show({
         type: 'error',
-        text1: ui('Microphone required'),
-        text2: ui('Allow microphone permission in Settings to place voice calls.'),
+        text1: ui(callType === 'video' ? 'Camera and microphone required' : 'Microphone required'),
+        text2: ui(callType === 'video'
+          ? 'Allow camera and microphone permission in Settings to place video calls.'
+          : 'Allow microphone permission in Settings to place voice calls.'),
       });
       return false;
     }
@@ -338,7 +345,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
       });
       return;
     }
-    const allowed = await ensureAndroidAudioPermission();
+    const allowed = await ensureAndroidCallPermissions();
     if (!allowed) return;
     setCallingId('support');
     try {
@@ -369,7 +376,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
     }
   };
 
-  const handleDirectCall = async (contact) => {
+  const handleDirectCall = async (contact, callType = 'audio') => {
     if (!contact?.id) return;
     if (!connected) {
       Toast.show({
@@ -379,7 +386,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
       });
       return;
     }
-    const allowed = await ensureAndroidAudioPermission();
+    const allowed = await ensureAndroidCallPermissions(callType);
     if (!allowed) return;
     setCallingId(contact.id);
     try {
@@ -389,8 +396,8 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
       }
       await inviteCall({
         receiverId: contact.id,
-        callType: 'audio',
-        propertyTitle: `${contact.full_name || 'Direct Call'} (${contact.role_label || contact.user_type || ''})`,
+        callType,
+        propertyTitle: `${contact.full_name || 'Direct Call'} (${contact.role_label || contact.user_type || ''} · ${callType === 'video' ? 'Video' : 'Voice'} call)`,
       });
       setOpen(false);
     } catch (err) {
@@ -402,6 +409,34 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
     } finally {
       setCallingId(null);
     }
+  };
+
+  const renderDirectCallActions = (contact) => {
+    const isCalling = callingId === contact.id;
+    return (
+      <View style={styles.directCallActions}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          disabled={isCalling}
+          onPress={() => handleDirectCall(contact, 'audio')}
+          accessibilityLabel={`Voice call ${contact.full_name || 'staff member'}`}
+          style={[styles.callPill, isCalling && styles.disabledBtn]}
+        >
+          <Icon name="call" size={14} color={colors.white} />
+          <AppText style={styles.callPillText}>{isCalling ? ui('Calling…') : ui('Voice')}</AppText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          disabled={isCalling}
+          onPress={() => handleDirectCall(contact, 'video')}
+          accessibilityLabel={`Video call ${contact.full_name || 'staff member'}`}
+          style={[styles.videoCallPill, isCalling && styles.disabledBtn]}
+        >
+          <Icon name="videocam" size={14} color={colors.blue} />
+          <AppText style={styles.videoCallPillText}>{ui('Video')}</AppText>
+        </TouchableOpacity>
+      </View>
+    );
   };
 
   const bossContacts = contacts.filter((c) => c.relation === 'boss');
@@ -623,12 +658,10 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
 
   const renderDirectoryContact = ({ item }) => {
     const territory = formatTerritory(item);
-    const isCalling = callingId === item.id;
     const contactSubtitle = territory
       ? `${item.role_label || item.user_type} • ${territory}`
       : item.role_label || item.user_type;
     const presenceText = item.online ? ui('Online now') : ui('Offline');
-    const callBtnText = isCalling ? ui('Calling…') : ui('Call');
 
     return (
       <View style={styles.contactRow}>
@@ -666,15 +699,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
             {presenceText}
           </AppText>
         </View>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          disabled={isCalling}
-          onPress={() => handleDirectCall(item)}
-          style={[styles.callPill, isCalling && styles.disabledBtn]}
-        >
-          <Icon name="call" size={14} color={colors.white} />
-          <AppText style={styles.callPillText}>{callBtnText}</AppText>
-        </TouchableOpacity>
+        {renderDirectCallActions(item)}
       </View>
     );
   };
@@ -1092,11 +1117,9 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
                         ) : (
                           teammateContacts.map((member) => {
                             const territory = formatTerritory(member);
-                            const isCalling = callingId === member.id;
                             const memberMeta = territory
                               ? `${member.role_label || 'Marketing Agent'} • ${territory}`
                               : member.role_label || 'Marketing Agent';
-                            const callBtnLabel = isCalling ? 'Calling…' : 'Call';
                             return (
                               <View key={member.id} style={styles.bossRow}>
                                 <View
@@ -1113,15 +1136,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
                                     {memberMeta}
                                   </AppText>
                                 </View>
-                                <TouchableOpacity
-                                  activeOpacity={0.85}
-                                  disabled={isCalling}
-                                  onPress={() => handleDirectCall(member)}
-                                  style={[styles.teammateCallBtn, isCalling && styles.disabledBtn]}
-                                >
-                                  <Icon name="call" size={13} color={colors.white} />
-                                  <AppText style={styles.callPillText}>{callBtnLabel}</AppText>
-                                </TouchableOpacity>
+                                {renderDirectCallActions(member)}
                               </View>
                             );
                           })
@@ -1155,11 +1170,9 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
                         ) : (
                           bossContacts.map((boss) => {
                             const territory = formatTerritory(boss);
-                            const isCalling = callingId === boss.id;
                             const bossMeta = territory
                               ? `${boss.role_label} • ${territory}`
                               : boss.role_label;
-                            const callBtnLabel = isCalling ? 'Calling…' : 'Call';
                             return (
                               <View key={boss.id} style={styles.bossRow}>
                                 <View
@@ -1176,15 +1189,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style }) =>
                                     {bossMeta}
                                   </AppText>
                                 </View>
-                                <TouchableOpacity
-                                  activeOpacity={0.85}
-                                  disabled={isCalling}
-                                  onPress={() => handleDirectCall(boss)}
-                                  style={[styles.bossCallBtn, isCalling && styles.disabledBtn]}
-                                >
-                                  <Icon name="call" size={13} color={colors.white} />
-                                  <AppText style={styles.callPillText}>{callBtnLabel}</AppText>
-                                </TouchableOpacity>
+                                {renderDirectCallActions(boss)}
                               </View>
                             );
                           })
@@ -1831,6 +1836,26 @@ const styles = StyleSheet.create({
   },
   callPillText: {
     color: colors.white,
+    fontFamily: typography.semibold,
+    fontSize: typeScale.xs,
+  },
+  directCallActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  videoCallPill: {
+    alignItems: 'center',
+    backgroundColor: '#eff6ff',
+    borderColor: '#bfdbfe',
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  videoCallPillText: {
+    color: colors.blue,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
   },

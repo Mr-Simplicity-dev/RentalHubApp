@@ -62181,6 +62181,16 @@
     "yo": "PÈ WÍWỌ́LÉ",
     "ig": "OKU NA-ABỊA"
   },
+  "outgoing call": {
+    "en": "OUTGOING CALL",
+    "fr": "APPEL SORTANT",
+    "ar": "مكالمة صادرة",
+    "ru": "ИСХОДЯЩИЙ ЗВОНОК",
+    "zh": "正在呼叫",
+    "ha": "KIRAN FITA",
+    "yo": "PÈ ÌJÁDE",
+    "ig": "OKU NA-APỤ"
+  },
   "could not reject call": {
     "en": "Could not reject call",
     "fr": "Impossible de refuser l’appel",

@@ -94,3 +94,36 @@ test('the camera modal resets to photo mode when it closes and reopens', () => {
   assert.match(source, /if \(!visible\) \{[\s\S]*?setReady\(false\);[\s\S]*?setMode\('photo'\);/);
   assert.match(source, /cleanupCameraRecording\(\{[\s\S]*?recordingCancelledRef,[\s\S]*?\}\)/);
 });
+
+test('a saved property retries clips without creating another listing or requiring its old photos', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/screens/dashboard/AddPropertyScreen.js'), 'utf8');
+  const start = source.indexOf('  const retryOptionalClips = async');
+  const end = source.indexOf('\n  return (', start);
+  const uploaded = [], navigated = [], errors = [];
+  const context = {
+    createdPropertyId: 42,
+    clips: [{ uri: 'file:///clip.mp4' }],
+    clipCaptureTokens: ['clip-ticket'],
+    submitInProgress: { current: false },
+    setLoading: () => {}, ui: value => value,
+    Toast: { show: value => errors.push(value) },
+    getErrorMessage: error => error.message,
+    navigation: { navigate: route => navigated.push(route) },
+    propertyService: {
+      createProperty: async () => { throw new Error('A retry must not create another property'); },
+      uploadClips: async (...args) => { uploaded.push(args); return { success: true }; },
+    },
+  };
+  const vm = require('node:vm');
+  const submit = vm.runInNewContext(`${source.slice(start, end)}\nhandleSubmit`, context);
+  await submit();
+  assert.equal(uploaded.length, 1);
+  assert.equal(uploaded[0][0], 42);
+  assert.deepEqual(navigated, ['MyProperties']);
+  assert.equal(errors[0].type, 'success');
+  context.clips = [];
+  context.clipCaptureTokens = [];
+  await submit();
+  assert.equal(uploaded.length, 1);
+  assert.deepEqual(navigated, ['MyProperties', 'MyProperties']);
+});

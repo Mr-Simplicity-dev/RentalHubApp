@@ -35,6 +35,9 @@ object IncomingCalls {
   private val worker = Executors.newSingleThreadExecutor()
   @Volatile private var active = false
   @Volatile private var activityResumed = false
+  @Volatile private var lockedAnswerId: String? = null
+  fun lockedAnswer() = lockedAnswerId
+  fun clearLockedAnswer(id: String) { if (lockedAnswerId == id) lockedAnswerId = null }
   private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   private fun manager(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
   private fun identifier(id: String) = "call:$id".hashCode()
@@ -68,6 +71,7 @@ object IncomingCalls {
   @Synchronized fun setForeground(c: Context, active: Boolean) {
     this.active = active
     val data = current(c) ?: return
+    if (lockedAnswerId == data.optString("callId")) return
     if (foreground(c)) manager(c).cancel(identifier(data.optString("callId"))) else present(c, data)
   }
   fun receive(c: Context, data: JSONObject) {
@@ -102,7 +106,7 @@ object IncomingCalls {
   private fun present(c: Context, data: JSONObject): java.util.concurrent.Future<*> {
     return worker.submit {
       try {
-        if (!valid(c, data) || !request(data, false) || foreground(c) || current(c)?.optString("callId") != data.optString("callId")) return@submit
+        if (!valid(c, data) || lockedAnswerId == data.optString("callId") || !request(data, false) || foreground(c) || current(c)?.optString("callId") != data.optString("callId")) return@submit
         val sound = data.optString("sound").let { if (it in listOf("normal", "greeting", "silent")) it else "normal" }
         val channelId = "incoming-$sound-v2"
         val nm = manager(c)
@@ -142,7 +146,7 @@ object IncomingCalls {
         val built = notification.build()
         if (sound != "silent") built.flags = built.flags or Notification.FLAG_INSISTENT
         synchronized(this@IncomingCalls) {
-          if (valid(c, data) && !foreground(c)) {
+          if (valid(c, data) && lockedAnswerId != id && !foreground(c)) {
             if (Build.VERSION.SDK_INT < 26) {
               val alarm = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
               alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -178,6 +182,8 @@ object IncomingCalls {
     val data = current(c) ?: return
     if (data.optString("callId") != id || !valid(c, data)) return
     manager(c).cancel(identifier(id))
+    val keyguard = c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (keyguard.isKeyguardLocked) lockedAnswerId = id
     prefs(c).edit().putString("answer", data.toString()).apply()
     c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
   }
@@ -232,11 +238,7 @@ class IncomingCallActivity : Activity() {
     val remaining = IncomingCalls.expiry(data) - System.currentTimeMillis()
     if (remaining <= 0) { finish(); return }
     val id = data.optString("callId")
-    val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    fun accept() {
-      if (Build.VERSION.SDK_INT >= 26 && keyguard.isKeyguardLocked) keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() { override fun onDismissSucceeded() { IncomingCalls.answer(this@IncomingCallActivity, id); finish() } })
-      else { IncomingCalls.answer(this, id); finish() }
-    }
+    fun accept() { IncomingCalls.answer(this@IncomingCallActivity, id); finish() }
     val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(32, 32, 32, 32); setBackgroundColor(0xff071a3d.toInt()) }
     layout.addView(ImageView(this).apply {
       setImageResource(R.mipmap.ic_launcher)
@@ -244,7 +246,13 @@ class IncomingCallActivity : Activity() {
     }, LinearLayout.LayoutParams(96, 96).apply { gravity = Gravity.CENTER })
     layout.addView(TextView(this).apply { text = "Amana RentalHub NG"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(-1); setPadding(0, 16, 0, 8) })
     layout.addView(TextView(this).apply {
-      text = data.optString("callerName", "RentalHub caller")
+      text = "Incoming RentalHub call"
+      textSize = 16f
+      gravity = Gravity.CENTER
+      setTextColor(0xffCBD5E1.toInt())
+    })
+    layout.addView(TextView(this).apply {
+      text = data.optString("callerName", "RentalHub caller").take(120)
       textSize = 24f
       gravity = Gravity.CENTER
       setTextColor(-1)
@@ -282,6 +290,25 @@ class RentalHubIncomingCallsModule(context: ReactApplicationContext) : ReactCont
   @ReactMethod fun setForeground(active: Boolean) = IncomingCalls.setForeground(reactApplicationContext, active)
   @ReactMethod fun dismiss(callId: String) = IncomingCalls.close(reactApplicationContext, callId)
   @ReactMethod fun consumeAnswer(promise: Promise) = promise.resolve(IncomingCalls.consumeAnswer(reactApplicationContext))
+  @ReactMethod fun getLockedAnswer(promise: Promise) = promise.resolve(IncomingCalls.lockedAnswer())
+  @ReactMethod fun showLockedCall(id: String, promise: Promise) {
+    val activity = MainActivity.currentInstance()
+    if (activity == null) { promise.resolve(false); return }
+    activity.runOnUiThread {
+      if (IncomingCalls.lockedAnswer() != id) { promise.resolve(false); return@runOnUiThread }
+      activity.setCallAboveLock(true)
+      promise.resolve(true)
+    }
+  }
+  @ReactMethod fun finishLockedCall(id: String, promise: Promise) {
+    val activity = MainActivity.currentInstance()
+    if (activity == null) { promise.resolve(false); return }
+    activity.runOnUiThread {
+      activity.setCallAboveLock(false)
+      IncomingCalls.clearLockedAnswer(id)
+      promise.resolve(true)
+    }
+  }
   @ReactMethod fun canUseFullScreen(promise: Promise) {
     val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     promise.resolve(Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())

@@ -1,5 +1,7 @@
 package com.rentalhubng
 import android.os.Bundle
+import android.os.Build
+import android.view.WindowManager
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import expo.modules.ReactActivityDelegateWrapper
 import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
@@ -10,6 +12,19 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
+  companion object {
+    private var instance = java.lang.ref.WeakReference<MainActivity>(null)
+    fun currentInstance(): MainActivity? = instance.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+  }
+  fun setCallAboveLock(enabled: Boolean) {
+    if (Build.VERSION.SDK_INT >= 27) {
+      setShowWhenLocked(enabled)
+      setTurnScreenOn(enabled)
+    } else {
+      val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+      if (enabled) window.addFlags(flags) else window.clearFlags(flags)
+    }
+  }
 
   /**
    * Returns the name of the main component registered from JavaScript. This is used to schedule
@@ -18,6 +33,7 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "RentalHubMobile"
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    instance = java.lang.ref.WeakReference(this)
     installSplashScreen()
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     super.onCreate(savedInstanceState)

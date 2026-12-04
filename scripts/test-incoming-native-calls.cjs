@@ -116,3 +116,24 @@ test('unmounting the app clears the native foreground state so later calls can r
 });
 
 test('Android sleep and activity lifecycle decide foreground call presentation even if JavaScript is suspended',()=>{const native=fs.readFileSync(path.resolve(__dirname,'../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'),'utf8');assert.ok(native.includes('active && activityResumed && power.isInteractive && !keyguard.isKeyguardLocked'));assert.ok(native.includes('if (foreground(c)) manager(c).cancel'));const activity=fs.readFileSync(path.resolve(__dirname,'../android/app/src/main/java/com/rentalhubng/MainActivity.kt'),'utf8');const pause=activity.slice(activity.indexOf('override fun onPause()'));assert.ok(pause.indexOf('IncomingCalls.setActivityResumed(this, false)')<pause.indexOf('super.onPause()'));assert.ok(activity.includes('IncomingCalls.setActivityResumed(this, true)'));});
+
+test('locked answer keeps keyguard intact and exposes only the restricted call view', () => {
+  const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
+  const app = fs.readFileSync(path.resolve(__dirname, '../src/App.js'), 'utf8');
+  assert.ok(!native.includes('requestDismissKeyguard'));
+  assert.match(native, /if \(keyguard\.isKeyguardLocked\) lockedAnswerId = id/);
+  assert.match(native, /activity\.setCallAboveLock\(false\)\s+IncomingCalls\.clearLockedAnswer\(id\)/);
+  assert.match(app, /laidOutLockedId !== lockedCallId/);
+  const lockedBranch = app.slice(app.indexOf('if (lockedCallId) {'), app.indexOf('if (!lockModeReady'));
+  assert.match(lockedBranch, /<NativeCallOverlay lockedOnly/);
+  assert.doesNotMatch(lockedBranch, /AppNavigator|MfaCodeModal|NinCaptureModal/);
+});
+
+test('full-screen incoming call shows caller identity while notification preview stays private', () => {
+  const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
+  const screen = native.slice(native.indexOf('class IncomingCallActivity'), native.indexOf('class RentalHubIncomingCallsModule'));
+  assert.match(screen, /text = data\.optString\("callerName", "RentalHub caller"\)/);
+  assert.match(screen, /val callerDetail = data\.optString\("callerDetail"\)/);
+  assert.doesNotMatch(screen, /passport_photo_url|callerEmail|callerPhone/);
+  assert.match(native, /setVisibility\(NotificationCompat\.VISIBILITY_PRIVATE\)/);
+});

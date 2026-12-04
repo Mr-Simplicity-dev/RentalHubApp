@@ -139,7 +139,7 @@ const getStreamUrl = (stream) => {
   return stream._reactTag || null;
 };
 
-const NativeCallOverlay = () => {
+const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   useInterfaceLanguage();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -716,7 +716,13 @@ const NativeCallOverlay = () => {
       <View style={styles.identityAvatar}>
         {otherPartyAvatar(activeCall, 84)}
       </View>
-      <AppText style={styles.eyebrow}>{isClosing ? ui('Call ended') : ui('INCOMING CALL')}</AppText>
+      <AppText style={styles.eyebrow}>
+        {isClosing
+          ? ui('Call ended')
+          : isIncoming
+            ? ui('INCOMING CALL')
+            : ui('OUTGOING CALL')}
+      </AppText>
       <AppText style={styles.title}>
         {displayParticipants.length > 1 ? participantSummary : otherPartyName(activeCall)}
       </AppText>
@@ -764,6 +770,28 @@ const NativeCallOverlay = () => {
       )}
     </View>
   );
+
+  if (lockedOnly) {
+    return (
+      <View style={[styles.liveBackdrop, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+        {otherPartyAvatar(activeCall, 80, 'dark')}
+        <AppText style={{ color: colors.white, fontSize: 22, marginTop: 18 }}>{ui('Amana RentalHub NG')}</AppText>
+        <AppText style={{ color: colors.white, fontSize: 24, marginTop: 12, textAlign: 'center' }}>{otherPartyName(activeCall)}</AppText>
+        {otherPartyDetails(activeCall) ? <AppText style={{ color: '#CBD5E1', marginTop: 6, textAlign: 'center' }}>{otherPartyDetails(activeCall)}</AppText> : null}
+        <AppText style={{ color: colors.white, marginVertical: 16 }}>
+          {isClosing ? ui('Call ended') : isAccepted ? mediaStatusLabel(mediaState.status, mediaState.videoEnabled) : ui('Connecting…')}
+        </AppText>
+        {isAccepted ? (
+          <View style={styles.controlBar}>
+            {renderControl({ label: mediaState.microphoneEnabled ? ui('Mute') : ui('Unmute'), icon: 'mic-outline', onPress: toggleMicrophone })}
+            {renderControl({ label: ui('Audio output'), icon: 'volume-high-outline', onPress: () => setShowAudioRoutes(current => !current) })}
+            {renderControl({ label: ui('End'), icon: 'call', danger: true, onPress: () => void safeAction(hangUp, ui('Could not end call')) })}
+          </View>
+        ) : null}
+        {isAccepted && showAudioRoutes ? renderAudioRoutePanel() : null}
+      </View>
+    );
+  }
 
   return (
     <Modal transparent animationType="fade" visible statusBarTranslucent>

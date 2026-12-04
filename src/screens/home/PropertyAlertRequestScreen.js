@@ -17,6 +17,8 @@ import Button from '../../components/common/Button';
 import SelectField from '../../components/common/SelectField';
 import OptionPickerModal from '../../components/common/OptionPickerModal';
 import { propertyService } from '../../services/propertyService';
+import { storageService } from '../../services/storageService';
+import { AuthContext } from '../../context/AuthContext';
 import useNativePaystackCheckout from '../../hooks/useNativePaystackCheckout';
 import { hasPaystackCheckout } from '../../services/nativePaymentService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
@@ -44,6 +46,9 @@ const defaultPricing = {
 const PropertyAlertRequestScreen = ({ route, navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const {language}=useLanguage();
+  const { user } = React.useContext(AuthContext);
+  const pendingStorageKey = `property-request-pending:${user?.id || 'guest'}`;
+  const [pendingRestored, setPendingRestored] = useState(false);
   const paymentReference =
     route?.params?.alert_ref ||
     route?.params?.reference ||
@@ -51,6 +56,10 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
     '';
   const [loading, setLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [configReady, setConfigReady] = useState(false);
+  const configGeneration = React.useRef(0);
+  const submitting = React.useRef(false);
+  const completing = React.useRef(false);
   const [locationOptions, setLocationOptions] = useState([]);
   const [config, setConfig] = useState({
     payment_required: false,
@@ -101,12 +110,16 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
   };
 
   const loadAlertConfig = async () => {
+    const generation = ++configGeneration.current;
+    setConfigReady(false);
     try {
       const response = await propertyService.getPropertyAlertConfig({
         state_id: form.state_id || undefined,
         lga_name: form.lga_name || undefined,
       });
       const responseData = pickObject(response, ['data']) || {};
+      if (generation !== configGeneration.current) return;
+      if (typeof responseData.payment_required !== 'boolean') throw new Error('Request pricing unavailable');
       setConfig({
         payment_required: responseData.payment_required === true,
         amount: responseData.amount || 5000,
@@ -115,17 +128,28 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         location_complete: responseData.location_complete === true,
         rule_scope: responseData.rule_scope || 'base',
       });
+      setConfigReady(true);
     } catch (error) {
-      setConfig({
-        payment_required: false,
-        ...defaultPricing,
-      });
+      if (generation === configGeneration.current) setConfigReady(false);
     }
   };
 
   useEffect(() => {
     loadLocationOptions();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setPendingRestored(false);
+    storageService.getItem(pendingStorageKey).then(raw => {
+      if (!active || paymentReference) return;
+      try {
+        const saved = JSON.parse(raw || 'null');
+        if (saved?.reference) setPaymentState(saved);
+      } catch { /* Ignore malformed local data. */ }
+    }).finally(() => { if (active) setPendingRestored(true); });
+    return () => { active = false; };
+  }, [pendingStorageKey, paymentReference]);
 
   useEffect(() => {
     loadAlertConfig();
@@ -197,6 +221,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
   });
 
   const submitRequest = async () => {
+    if (submitting.current || paymentState.reference || !configReady || !pendingRestored) return;
     const validationError = validate();
     if (validationError) {
       Toast.show({
@@ -207,23 +232,26 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
       const response = await propertyService.requestPropertyAlert(buildPayload());
       const responseData = pickObject(response, ['data']) || {};
 
       if (responseData.authorization_url && responseData.reference) {
-        setPaymentState({
+        const pending = {
           reference: responseData.reference,
           authorizationUrl: responseData.authorization_url,
           transaction: responseData,
-        });
+        };
+        setPaymentState(pending);
+        await storageService.setItem(pendingStorageKey, JSON.stringify(pending));
         if (hasPaystackCheckout(responseData)) {
           openNativeCheckout({
             transaction: responseData,
             title: ui("Pay property request"),
             subtitle: ui("Complete your property alert request securely in the app."),
-            amountLabel: config.amount ? ui("₦{value0}", {value0: (Number(config.amount).toLocaleString())}) : '',
+            amountLabel: responseData.amount ? ui("₦{value0}", {value0: (Number(responseData.amount).toLocaleString())}) : '',
             onSuccess: (paymentResponse) =>
               completePaidRequest(paymentResponse?.reference || responseData.reference),
             onBrowserFallback: () => {
@@ -257,12 +285,14 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         text2: getErrorMessage(error, 'Could not submit notification request'),
       });
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
 
   const completePaidRequest = async (reference = paymentState.reference) => {
-    if (!reference) return;
+    if (!reference || completing.current) return;
+    completing.current = true;
 
     setPaymentLoading(true);
     try {
@@ -276,6 +306,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         authorizationUrl: '',
         transaction: null,
       });
+      await storageService.setItem(pendingStorageKey, '');
 
       Toast.show({
         type: 'success',
@@ -292,6 +323,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         text2: getErrorMessage(error, 'Could not complete notification request'),
       });
     } finally {
+      completing.current = false;
       setPaymentLoading(false);
     }
   };
@@ -307,7 +339,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         },
       title: ui("Complete property request"),
       subtitle: ui("Finish payment so we can submit your property alert request."),
-      amountLabel: config.amount ? ui("₦{value0}", {value0: (Number(config.amount).toLocaleString())}) : '',
+      amountLabel: paymentState.transaction?.amount ? ui("₦{value0}", {value0: (Number(paymentState.transaction.amount).toLocaleString())}) : '',
       onSuccess: (paymentResponse) =>
         completePaidRequest(paymentResponse?.reference || paymentState.reference),
       onBrowserFallback: () => {
@@ -361,12 +393,12 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
             {config.payment_required ? ui('Current request fee') : ui('Request status')}
           </AppText>
           <AppText style={styles.priceAmount}>
-            {config.payment_required
+            {!configReady ? ui('Request pricing unavailable') : config.payment_required
               ? ui("₦{value0}", {value0: (Number(config.amount || 0).toLocaleString())})
               : ui('No payment required')}
           </AppText>
           <AppText style={styles.priceMeta}>
-            {config.payment_required
+            {!configReady ? ui('Retry request pricing before submitting.') : config.payment_required
               ? ui('A one-time payment is required before the request is processed.')
               : ui('Requests currently go through immediately without payment.')}
           </AppText>
@@ -465,9 +497,11 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         />
         </View>
 
+        {!configReady && !paymentState.reference ? <Button title={ui('Retry request pricing')} onPress={loadAlertConfig} variant="outline" /> : null}
         <Button
-          title={config.payment_required ? ui("Proceed to Payment") : ui("Submit Request")}
+          title={!configReady ? ui('Request pricing unavailable') : config.payment_required ? ui("Proceed to Payment") : ui("Submit Request")}
           onPress={submitRequest}
+          disabled={!pendingRestored || !configReady || !!paymentState.reference || (config.payment_required && !config.location_complete)}
           loading={loading}
           size="lg"
           style={styles.submitButton}

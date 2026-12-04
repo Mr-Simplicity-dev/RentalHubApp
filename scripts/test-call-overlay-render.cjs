@@ -118,3 +118,22 @@ test('incoming call overlay uses the caller profile avatar when the call is not 
   assert.match(html, /avatar:John Tenant/);
   assert.match(html, /John Tenant/);
 });
+
+test('outgoing call overlay labels the person placing the call correctly', () => {
+  const Overlay = loadOverlay('android', undefined, {
+    callId: 'outgoing-call',
+    callType: 'audio',
+    direction: 'outgoing',
+    status: 'ringing',
+    receiver: {
+      id: 52,
+      full_name: 'John Tenant',
+      call_display_name: 'John Tenant',
+      call_display_detail: 'Tenant',
+      call_display_kind: 'person',
+    },
+  });
+  const html = renderToStaticMarkup(React.createElement(Overlay));
+  assert.match(html, /OUTGOING CALL/);
+  assert.doesNotMatch(html, /INCOMING CALL/);
+});

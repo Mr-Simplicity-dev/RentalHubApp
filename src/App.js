@@ -1,9 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { StatusBar } from 'react-native';
+import { StatusBar, NativeModules, View, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './context/AuthContext';
-import { RealtimeProvider } from './context/RealtimeContext';
+import { RealtimeProvider, RealtimeContext } from './context/RealtimeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { TourProvider } from './context/TourContext';
 import { LanguageProvider } from './context/LanguageContext';
@@ -35,6 +35,47 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     user,
   } = useContext(AuthContext);
   const [showSplash, setShowSplash] = useState(true);
+  const nativeCalls = NativeModules?.RentalHubIncomingCalls;
+  const { activeCall } = useContext(RealtimeContext || AuthContext) || {};
+  const [lockedCallId, setLockedCallId] = useState(null);
+  const [laidOutLockedId, setLaidOutLockedId] = useState(null);
+  const [answeredLockedId, setAnsweredLockedId] = useState(null);
+  const [lockModeReady, setLockModeReady] = useState(!nativeCalls?.getLockedAnswer);
+  useEffect(() => {
+    if (!nativeCalls?.getLockedAnswer) return undefined;
+    let mounted = true;
+    const check = async () => {
+      try {
+        const id = await nativeCalls.getLockedAnswer();
+        if (mounted) { setLockedCallId(id || null); setLockModeReady(true); }
+      } catch { /* Keep the dashboard hidden until the native guard responds. */ }
+    };
+    void check();
+    const timer = setInterval(check, 350);
+    return () => { mounted = false; clearInterval(timer); };
+  }, [nativeCalls]);
+
+  useEffect(() => {
+    if (!lockedCallId || laidOutLockedId !== lockedCallId || !nativeCalls?.showLockedCall) return undefined;
+    // The call-only tree has committed before allowing the Activity above keyguard.
+    let cancelled = false;
+    const show = () => { if (!cancelled) void nativeCalls.showLockedCall(lockedCallId).catch(() => {}); };
+    show();
+    const timer = setInterval(show, 1000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [lockedCallId, laidOutLockedId, nativeCalls]);
+
+  useEffect(() => {
+    if (!lockedCallId || !nativeCalls?.finishLockedCall) return undefined;
+    const matching = activeCall?.callId === lockedCallId;
+    if (matching && activeCall.status === 'accepted') {
+      setAnsweredLockedId(lockedCallId);
+      return undefined;
+    }
+    const delay = answeredLockedId === lockedCallId || (matching && activeCall.status !== 'ringing') || (!authLoading && !isAuthenticated) ? 0 : 55000;
+    const timer = setTimeout(() => { void nativeCalls.finishLockedCall(lockedCallId).catch(() => {}); }, delay);
+    return () => clearTimeout(timer);
+  }, [lockedCallId, answeredLockedId, activeCall?.callId, activeCall?.status, authLoading, isAuthenticated, nativeCalls]);
 
   useEffect(() => {
     if (!fontsReady) return undefined;
@@ -77,7 +118,16 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     user?.user_type,
   ]);
 
-  if (showSplash || authLoading || !fontsReady) {
+  if (lockedCallId) {
+    return (
+      <View key={lockedCallId} onLayout={() => setLaidOutLockedId(lockedCallId)} style={{ flex: 1, backgroundColor: '#071a3d', justifyContent: 'center' }}>
+        {isAuthenticated && activeCall?.callId === lockedCallId ? (
+          <NativeCallOverlay lockedOnly />
+        ) : <Text style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</Text>}
+      </View>
+    );
+  }
+  if (!lockModeReady || showSplash || authLoading || !fontsReady) {
     return <BrandSplash duration={APP_INTRO_DURATION_MS} fontsReady={fontsReady} showProgressPercent={false} />;
   }
 
