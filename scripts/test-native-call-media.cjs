@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { createNativeCallMediaController, INITIAL_STATE } = require('../src/utils/nativeCallMediaController.cjs');
 
 const createTrack = (kind, extra = {}) => ({
+  id: kind,
   kind,
   enabled: true,
   readyState: 'live',
@@ -45,7 +46,7 @@ const createHarness = (options = {}) => {
   const cameraTrack = createTrack('video', {
     _switchCamera() { calls.switch += 1; },
   });
-  const screenTrack = createTrack('video');
+  const screenTrack = createTrack('video', { id: 'screen' });
   const peer = {
     signalingState: 'stable',
     connectionState: 'new',
@@ -113,6 +114,7 @@ const createHarness = (options = {}) => {
     getState: async () => ({ route: 'earpiece', available: ['earpiece', 'speaker'], supported: true }),
     setRoute: async (route) => ({ route, available: ['earpiece', 'speaker', route], supported: true }),
     restore: async () => { calls.routeRestore += 1; },
+    setGuardTracks: (...ids) => { calls.guardTracks = ids; },
   };
   const controller = createNativeCallMediaController({
     mediaDevices,
@@ -131,6 +133,101 @@ const createHarness = (options = {}) => {
 };
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('a ringing phone call can be rejected without ending or muting a voice call', async () => {
+  const h = createHarness();
+  await h.controller.start({ callId: 'ring', callType: 'audio', direction: 'incoming' });
+  await h.controller.setInterruption('ringing');
+  assert.equal(h.controller.getState().onHold, false);
+  assert.equal(h.audioTrack.enabled, true);
+  await h.controller.setInterruption('idle');
+  assert.equal(h.controller.getPeer(), h.peer);
+  assert.equal(h.audioTrack.enabled, true);
+  await h.controller.stop();
+});
+
+test('a system call holds video and microphone and restores only the prior enabled settings', async () => {
+  const h = createHarness();
+  await h.controller.start({ callId: 'video-hold', callType: 'video', direction: 'incoming' });
+  const remoteAudio = createTrack('audio', { id: 'remote-audio' });
+  const remoteVideo = createTrack('video', { id: 'remote-video' });
+  h.peer.ontrack({ streams: [createStream([remoteAudio, remoteVideo])] });
+  h.controller.setMicrophoneEnabled(false);
+  await h.controller.setInterruption('held');
+  assert.equal(h.controller.getState().onHold, true);
+  assert.equal(h.audioTrack.enabled, false);
+  assert.equal(h.cameraTrack.enabled, false);
+  assert.equal(remoteAudio.enabled, false);
+  assert.equal(remoteVideo.enabled, false);
+  assert.equal(h.controller.getState().localVideoStream, null);
+  assert.equal(h.emitted.at(-1).payload.mode, 'hold');
+  await h.controller.setMicrophoneEnabled(true);
+  assert.equal(h.audioTrack.enabled, false);
+  assert.equal(await h.controller.retryResume(), false);
+  await h.controller.setInterruption('idle');
+  assert.equal(h.controller.getPeer(), h.peer);
+  assert.equal(h.controller.getState().onHold, false);
+  assert.equal(h.audioTrack.enabled, false);
+  assert.equal(h.cameraTrack.enabled, true);
+  assert.equal(remoteAudio.enabled, true);
+  assert.equal(remoteVideo.enabled, true);
+  assert.equal(h.emitted.at(-1).payload.mode, 'camera');
+  assert.deepEqual(h.calls.guardTracks, ['audio', 'video', '']);
+  await h.controller.stop();
+  assert.deepEqual(h.calls.guardTracks, ['', '', '']);
+});
+
+test('ringing ends screen sharing immediately, and a normal call never restarts screen sharing automatically', async () => {
+  const h = createHarness();
+  await h.controller.start({ callId: 'screen-hold', callType: 'audio', direction: 'incoming' });
+  await h.controller.startScreenShare();
+  assert.deepEqual(h.calls.guardTracks, ['audio', '', 'screen']);
+  const interrupted = h.controller.setInterruption('ringing');
+  assert.equal(h.screenTrack.enabled, false);
+  assert.equal(h.screenTrack.readyState, 'ended');
+  await interrupted;
+  assert.equal(h.controller.getState().screenSharing, false);
+  assert.equal(h.controller.getState().screenShareInterrupted, true);
+  await h.controller.setInterruption('held');
+  await h.controller.setInterruption('idle');
+  assert.equal(h.controller.getState().onHold, false);
+  assert.equal(h.audioTrack.enabled, true);
+  assert.equal(h.controller.getState().cameraEnabled, false);
+  assert.equal(h.controller.getState().screenSharing, false);
+  assert.equal(h.calls.displayMedia, 1);
+  assert.equal(h.peer.transceivers[0].sender.track, null);
+  await h.controller.stop();
+});
+
+test('an interruption cancels a pending screen picker and does not revive a call after hangup', async () => {
+  const h = createHarness({ pendingDisplayMedia: true });
+  await h.controller.start({ callId: 'pending-screen-hold', callType: 'audio', direction: 'incoming' });
+  const share = h.controller.startScreenShare();
+  await settle();
+  await h.controller.setInterruption('held');
+  h.resolveDisplay();
+  assert.equal(await share, false);
+  assert.equal(h.controller.getState().screenSharing, false);
+  await h.controller.stop();
+  assert.equal(await h.controller.setInterruption('idle'), false);
+  assert.equal(h.controller.getPeer(), null);
+});
+
+test('Android and iOS watch system call state and protect local capture without phone-number access', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const android = read('android/app/src/main/java/com/rentalhubng/RentalHubAudioRoutePackage.kt');
+  const ios = read('ios/RentalHubMobile/RentalHubAudioRoute.m');
+  assert.match(android, /AudioManager\.MODE_IN_CALL -> "held"/);
+  assert.match(android, /AudioManager\.MODE_RINGTONE -> "ringing"/);
+  assert.match(android, /mediaStreamTrackSetEnabled\(-1, guardedScreen, false\)/);
+  assert.doesNotMatch(android, /audio\.mode\s*=\s*AudioManager\.MODE_NORMAL/);
+  assert.match(ios, /CXCallObserverDelegate/);
+  assert.match(ios, /AVAudioSessionInterruptionNotification/);
+  assert.match(ios, /mediaStreamTrackSetEnabled:@\(-1\) :screen :NO/);
+  assert.doesNotMatch(read('android/app/src/main/AndroidManifest.xml'), /READ_PHONE_STATE|READ_CALL_LOG/);
+});
 
 test('A/B: audio calls start audio-only and video calls start with a video sender', async () => {
   for (const callType of ['audio', 'video', 'virtual_tour']) {

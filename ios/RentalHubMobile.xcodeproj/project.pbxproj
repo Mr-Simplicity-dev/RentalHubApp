@@ -27,6 +27,7 @@
 		A0BAAB71CAFE467EAA8D32EE /* RentalHubBroadcastExtension.appex in Copy Files */ = {isa = PBXBuildFile; fileRef = 6082A439DE3D4B8EA90190FB /* RentalHubBroadcastExtension.appex */; };
 		51EA79F557D3474DB68560EA /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9310276702E440DB839FF996 /* SampleHandler.swift */; };
 		22876EC1CF6749D589647E96 /* RentalHubAudioRoute.m in Sources */ = {isa = PBXBuildFile; fileRef = 60B4C660B8CB4C83A166C379 /* RentalHubAudioRoute.m */; };
+		CA1000000000000000000001 /* CallKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA1000000000000000000002 /* CallKit.framework */; };
 		BB0000000000000000000004 = {isa = PBXBuildFile; fileRef = BB0000000000000000000003; };
 /* End PBXBuildFile section */
 
@@ -79,6 +80,7 @@
 		67E38C9D3AB34239A79CF970 /* RentalHubAudioRoute.h */ = {isa = PBXFileReference; name = "RentalHubAudioRoute.h"; path = "RentalHubAudioRoute.h"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; explicitFileType = undefined; includeInIndex = 0; };
 		60B4C660B8CB4C83A166C379 /* RentalHubAudioRoute.m */ = {isa = PBXFileReference; name = "RentalHubAudioRoute.m"; path = "RentalHubAudioRoute.m"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; explicitFileType = undefined; includeInIndex = 0; };
 		BB0000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
+		CA1000000000000000000002 /* CallKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CallKit.framework; path = System/Library/Frameworks/CallKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +97,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-RentalHubMobile.a in Frameworks */,
+				CA1000000000000000000001 /* CallKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -146,6 +149,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
+				CA1000000000000000000002 /* CallKit.framework */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-RentalHubMobile.a */,
 				19F6CBCC0A4E27FBF8BF4A61 /* libPods-RentalHubMobile-RentalHubMobileTests.a */,
 			);

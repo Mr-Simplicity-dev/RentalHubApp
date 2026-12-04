@@ -31047,6 +31047,46 @@
     "yo": "Dúró Pínpín",
     "ig": "Kwụsị ikekọrịta"
   },
+  "call on hold": {
+    "en": "Call on hold",
+    "fr": "Appel en attente",
+    "ar": "المكالمة قيد الانتظار",
+    "ru": "Вызов на удержании",
+    "zh": "通话暂停",
+    "ha": "An dakatar da kira na ɗan lokaci",
+    "yo": "Ìpè wà ní ìdádúró",
+    "ig": "A kwụsịtụrụ oku"
+  },
+  "screen sharing stopped for privacy": {
+    "en": "Screen sharing stopped for privacy",
+    "fr": "Partage d’écran arrêté pour protéger votre vie privée",
+    "ar": "توقف مشاركة الشاشة لحماية خصوصيتك",
+    "ru": "Демонстрация экрана остановлена для защиты конфиденциальности",
+    "zh": "为保护隐私，已停止共享屏幕",
+    "ha": "An daina raba allo don kare sirrinka",
+    "yo": "A dá pínpín ojú-ìbojú dúró láti dáàbò bo àṣírí rẹ",
+    "ig": "A kwụsịrị ịkekọrịta ihuenyo iji chekwaa nzuzo gị"
+  },
+  "start sharing again when you are ready.": {
+    "en": "Start sharing again when you are ready.",
+    "fr": "Recommencez le partage lorsque vous êtes prêt.",
+    "ar": "ابدأ المشاركة مرة أخرى عندما تكون مستعداً.",
+    "ru": "Начните демонстрацию снова, когда будете готовы.",
+    "zh": "准备好后可重新共享。",
+    "ha": "Sake fara raba allo idan ka shirya.",
+    "yo": "Bẹ̀rẹ̀ sí í pín lẹ́ẹ̀kan sí i nígbà tí o bá ṣe tán.",
+    "ig": "Malite ịkekọrịta ọzọ mgbe ị dị njikere."
+  },
+  "retry call audio and video": {
+    "en": "Retry call audio and video",
+    "fr": "Réessayer l’audio et la vidéo de l’appel",
+    "ar": "إعادة محاولة صوت وفيديو المكالمة",
+    "ru": "Повторить подключение звука и видео",
+    "zh": "重试通话音频和视频",
+    "ha": "Sake gwada sauti da bidiyon kira",
+    "yo": "Tún ohùn àti fídíò ìpè gbìyànjú",
+    "ig": "Nwaa ụda na vidiyo oku ọzọ"
+  },
   "shared screen": {
     "en": "Shared screen",
     "fr": "Écran partagé",

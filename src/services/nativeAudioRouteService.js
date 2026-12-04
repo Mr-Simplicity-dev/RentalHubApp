@@ -1,8 +1,28 @@
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import { AppState, NativeEventEmitter, NativeModules } from 'react-native';
 
 const Native = NativeModules.RentalHubAudioRoute || null;
 const emitter = Native ? new NativeEventEmitter(Native) : null;
 export const AUDIO_ROUTE_EVENT = 'RentalHubAudioRouteChanged';
+export const CALL_INTERRUPTION_EVENT = 'RentalHubCallInterruption';
+export const setCallMediaTracks = (audioId, cameraId, screenId) => {
+  try { Native?.setCallMediaTracks?.(audioId || '', cameraId || '', screenId || ''); } catch (_error) {}
+};
+
+export const watchCallInterruptions = (handler) => {
+  if (!emitter || !Native?.watchCallInterruptions) return () => {};
+  let active = true;
+  const deliver = state => { if (active && ['idle', 'ringing', 'held'].includes(state)) handler(state); };
+  const subscription = emitter.addListener(CALL_INTERRUPTION_EVENT, deliver);
+  const refresh = () => Promise.resolve(Native.watchCallInterruptions(true)).then(deliver).catch(() => {});
+  refresh();
+  const foreground = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
+  return () => {
+    active = false;
+    subscription.remove();
+    foreground.remove();
+    Promise.resolve(Native.watchCallInterruptions(false)).catch(() => {});
+  };
+};
 
 export const isAudioRouteSupported = () => Boolean(Native?.setRoute);
 

@@ -22,7 +22,7 @@ import UserAvatar from '../common/UserAvatar';
 import BrandLogoMark from '../brand/BrandLogoMark';
 import SharedScreenViewer from './SharedScreenViewer';
 import { createNativeCallMedia } from '../../services/nativeCallMediaService';
-import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges } from '../../services/nativeAudioRouteService';
+import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges, watchCallInterruptions } from '../../services/nativeAudioRouteService';
 import { useRealtime } from '../../context/RealtimeContext';
 import { AuthContext } from '../../context/AuthContext';
 import { voiceMonitorService } from '../../services/voiceMonitorService';
@@ -179,6 +179,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     videoEnabled: false,
     screenSharing: false,
     screenSharePending: false,
+    onHold: false,
+    resumeFailed: false,
+    screenShareInterrupted: false,
     facingMode: 'user',
     audioRoute: 'unknown',
     audioRouteAvailable: [],
@@ -210,7 +213,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const callStatus = activeCall?.status;
   const callType = activeCall?.callType;
   const callDirection = activeCall?.direction;
-  const viewingSharedScreen = callStatus === 'accepted' && remoteMediaMode === 'screen' && !lockedOnly && !minimized;
+  const viewingSharedScreen = callStatus === 'accepted' && remoteMediaMode === 'screen' && !lockedOnly && !minimized && !mediaState.onHold;
   const sharedLandscape = viewingSharedScreen && width > height;
   useEffect(() => {
     if (!viewingSharedScreen) return undefined;
@@ -245,6 +248,11 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   }, [callId, callStatus, callType, callDirection, media, showMediaError]);
 
   useEffect(() => {
+    if (!callId || callStatus !== 'accepted') return undefined;
+    return watchCallInterruptions(state => { void media.setInterruption(state).catch(() => {}); });
+  }, [callId, callStatus, media]);
+
+  useEffect(() => {
     const unsubscribeOffer = subscribe('call:signal:offer', async ({ callId: signalCallId, description } = {}) => {
       const call = activeCallRef.current;
       if (!call || call.status !== 'accepted' || String(call.callId) !== String(signalCallId) || !description) return;
@@ -269,11 +277,15 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     });
 
     const unsubscribeMediaState = subscribe('call:signal:media-state', ({ callId: signalCallId, mode } = {}) => {
-      if (String(activeCallRef.current?.callId) === String(signalCallId) && ['camera', 'screen', 'off'].includes(mode)) {
+      if (String(activeCallRef.current?.callId) === String(signalCallId) && ['camera', 'screen', 'off', 'hold'].includes(mode)) {
         setRemoteMediaMode(mode);
       }
     });
+    const unsubscribeReconnect = subscribe('connect', () => {
+      if (activeCallRef.current?.status === 'accepted') void media.relayMediaState?.();
+    });
     return () => {
+      unsubscribeReconnect();
       unsubscribeMediaState();
       unsubscribeOffer();
       unsubscribeAnswer();
@@ -313,6 +325,10 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       text2: ui('Your device ended the screen share.'),
     });
   }, [mediaState.shareEndedBySystem]);
+  useEffect(() => {
+    if (!mediaState.screenShareInterrupted) return;
+    Toast.show({ type: 'info', text1: ui('Screen sharing stopped for privacy'), text2: ui('Start sharing again when you are ready.') });
+  }, [mediaState.screenShareInterrupted]);
 
   if (!activeCall) return null;
 
@@ -321,8 +337,10 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const isClosing = ENDED_STATUSES.includes(activeCall.status);
   const localUrl = getStreamUrl(mediaState.localVideoStream);
   const remoteUrl = getStreamUrl(mediaState.remoteStream);
-  const videoRequest = remoteMediaMode === 'camera' && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
-  const hasRemoteVideo = remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
+  const videoRequest = remoteMediaMode === 'camera' && !mediaState.onHold && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
+  const callOnHold = Boolean(mediaState.onHold || remoteMediaMode === 'hold');
+  const callStatusLabel = callOnHold ? ui('Call on hold') : mediaStatusLabel(mediaState.status, mediaState.videoEnabled);
+  const hasRemoteVideo = !callOnHold && remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',
   ));
   const participantColors = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444'];
@@ -342,10 +360,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   };
 
   const toggleMicrophone = () => {
+    if (mediaState.onHold) return;
     void media.setMicrophoneEnabled(!mediaState.microphoneEnabled);
   };
 
   const toggleVideo = () => {
+    if (mediaState.onHold) return;
     if (mediaState.screenSharing || mediaState.screenSharePending) {
       Toast.show({ type: 'info', text1: ui('Stop screen sharing first') });
       return;
@@ -365,6 +385,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   };
 
   const handleScreenShare = () => {
+    if (mediaState.onHold) return;
     if (mediaState.screenSharePending) {
       suppressShareToastRef.current = true;
       void media.cancelScreenShare();
@@ -603,11 +624,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
-            {mediaStatusLabel(mediaState.status, mediaState.videoEnabled)}
+            {callStatusLabel}
           </AppText>
           <TouchableOpacity
             accessibilityLabel={ui('Audio output')}
             accessibilityRole="button"
+            disabled={mediaState.onHold}
             onPress={() => {
               setShowAudioRoutes((current) => !current);
               setShowParticipants(false);
@@ -618,6 +640,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             <AppText style={styles.routeButtonText}>{routeLabel(mediaState.audioRoute)}</AppText>
           </TouchableOpacity>
         </View>
+        {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 12, alignSelf: 'center', backgroundColor: '#075985', borderRadius: 10 }}>
+          <AppText style={styles.shareBannerText}>{ui('Retry call audio and video')}</AppText>
+        </TouchableOpacity>}
 
         <View style={[styles.controlBar, sharedLandscape && styles.sharedLandscapeControlBar]}>
           {renderControl({
@@ -625,6 +650,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             icon: mediaState.microphoneEnabled ? 'mic-outline' : 'mic-off-outline',
             onPress: toggleMicrophone,
             active: mediaState.microphoneEnabled,
+            disabled: mediaState.onHold,
           })}
           {renderControl({
             label: mediaState.screenSharing
@@ -635,7 +661,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
               : mediaState.videoEnabled ? 'videocam-outline' : 'videocam-off-outline',
             onPress: mediaState.screenSharing ? handleScreenShare : toggleVideo,
             active: mediaState.videoEnabled || mediaState.screenSharing,
-            disabled: mediaState.screenSharePending,
+            disabled: mediaState.screenSharePending || mediaState.onHold,
           })}
           {mediaState.videoEnabled && !mediaState.screenSharing ? renderControl({
             label: ui('Flip'),
@@ -649,6 +675,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             icon: mediaState.screenSharePending ? 'close-circle-outline' : 'screen-share-outline',
             onPress: handleScreenShare,
             active: mediaState.screenSharing,
+            disabled: mediaState.onHold,
           })}
           {renderControl({
             label: ui('End'),
@@ -667,13 +694,13 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           <RTCView mirror={false} objectFit={remoteMediaMode === 'camera' ? 'cover' : 'contain'} streamURL={remoteUrl} style={styles.remoteVideo} />
         ) : (
           <View style={styles.remotePlaceholder}>
-            {remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
+            {callOnHold || remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
             <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
             {otherPartyDetails(activeCall) ? (
               <AppText style={styles.remoteIdentityDetail}>{otherPartyDetails(activeCall)}</AppText>
             ) : null}
             <AppText style={styles.remoteStatus}>
-              {remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
+              {callOnHold ? ui('Call on hold') : remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
                 ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
                 : ui('Connecting media…')}
             </AppText>
@@ -820,7 +847,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         <AppText style={{ color: colors.white, fontSize: 24, marginTop: 12, textAlign: 'center' }}>{otherPartyName(activeCall)}</AppText>
         {otherPartyDetails(activeCall) ? <AppText style={{ color: '#CBD5E1', marginTop: 6, textAlign: 'center' }}>{otherPartyDetails(activeCall)}</AppText> : null}
         <AppText style={{ color: colors.white, marginVertical: 16 }}>
-          {isClosing ? ui('Call ended') : isAccepted ? mediaStatusLabel(mediaState.status, mediaState.videoEnabled) : ui('Connecting…')}
+          {isClosing ? ui('Call ended') : isAccepted ? callStatusLabel : ui('Connecting…')}
         </AppText>
         {isIncoming ? (
           <View style={styles.controlBar}>
@@ -829,11 +856,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           </View>
         ) : isAccepted ? (
           <View style={styles.controlBar}>
-            {renderControl({ label: mediaState.microphoneEnabled ? ui('Mute') : ui('Unmute'), icon: 'mic-outline', onPress: toggleMicrophone })}
-            {renderControl({ label: ui('Audio output'), icon: 'volume-high-outline', onPress: () => setShowAudioRoutes(current => !current) })}
+            {renderControl({ label: mediaState.microphoneEnabled ? ui('Mute') : ui('Unmute'), icon: 'mic-outline', onPress: toggleMicrophone, disabled: mediaState.onHold })}
+            {renderControl({ label: ui('Audio output'), icon: 'volume-high-outline', onPress: () => setShowAudioRoutes(current => !current), disabled: mediaState.onHold })}
             {renderControl({ label: ui('End'), icon: 'call', danger: true, onPress: () => void safeAction(hangUp, ui('Could not end call')) })}
           </View>
         ) : null}
+        {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 16 }}><AppText style={{ color: colors.white }}>{ui('Retry call audio and video')}</AppText></TouchableOpacity>}
         {isAccepted && showAudioRoutes ? renderAudioRoutePanel() : null}
       </View>
     );
@@ -845,7 +873,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         style={{ position: 'absolute', top: insets.top + 8, right: 12, zIndex: 9999, elevation: 12,
           backgroundColor: '#075985', borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Icon name={mediaState.screenSharing ? 'desktop-outline' : 'call-outline'} size={20} color={colors.white} />
-        <AppText style={{ color: colors.white, fontWeight: '600' }}>{mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
+        <AppText style={{ color: colors.white, fontWeight: '600' }}>{callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
       </TouchableOpacity>
     );
   }

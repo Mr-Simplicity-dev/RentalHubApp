@@ -7,6 +7,9 @@ const INITIAL_STATE = {
   videoEnabled: false,
   screenSharing: false,
   screenSharePending: false,
+  onHold: false,
+  resumeFailed: false,
+  screenShareInterrupted: false,
   facingMode: 'user',
   audioRoute: 'unknown',
   audioRouteAvailable: [],
@@ -42,6 +45,7 @@ const createNativeCallMediaController = (deps = {}) => {
   let cameraStream = null;
   let screenStream = null;
   let audioTrack = null;
+  let audioSender = null;
   let cameraTrack = null;
   let screenTrack = null;
   let videoTransceiver = null;
@@ -55,11 +59,24 @@ const createNativeCallMediaController = (deps = {}) => {
   let screenRequestId = 0;
   let state = { ...INITIAL_STATE };
   let screenEndedHandler = null;
+  let phoneCallState = 'idle';
+  let savedMedia = null;
+  let interruptionChain = Promise.resolve();
+  let guardedTrackKey = '';
+
+  const syncGuardTracks = () => {
+    const ids = [audioTrack?.id || '', cameraTrack?.id || '', screenTrack?.id || ''];
+    const key = ids.join('|');
+    if (key === guardedTrackKey) return;
+    guardedTrackKey = key;
+    try { audioRoute?.setGuardTracks?.(...ids); } catch (_error) {}
+  };
 
   const publish = (patch = {}) => {
-    const previousMode = state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
+    syncGuardTracks();
+    const previousMode = state.onHold ? 'hold' : state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
     state = { ...state, ...patch };
-    const mode = state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
+    const mode = state.onHold ? 'hold' : state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
     if (!closed && call && mode !== previousMode) {
       Promise.resolve(emitSignal('call:signal:media-state', { callId: call.callId, mode })).catch(() => {});
     }
@@ -101,11 +118,11 @@ const createNativeCallMediaController = (deps = {}) => {
     return videoTransceiver;
   };
 
-  const negotiate = (candidate) => enqueue(async () => {
+  const negotiate = (candidate, { iceRestart = false } = {}) => enqueue(async () => {
     if (!current(candidate) || !peer || peer.signalingState === 'closed' || makingOffer) return;
     makingOffer = true;
     try {
-      const offer = await peer.createOffer();
+      const offer = await peer.createOffer(iceRestart ? { iceRestart: true } : undefined);
       if (!current(candidate)) return;
       await peer.setLocalDescription(offer);
       await emitSignal('call:signal:offer', {
@@ -190,9 +207,11 @@ const createNativeCallMediaController = (deps = {}) => {
       if (MediaStream && event.track) {
         if (!remoteStream) remoteStream = new MediaStream();
         if (!remoteStream.getTracks().some(track => track.id === event.track.id)) remoteStream.addTrack(event.track);
+        if (state.onHold) event.track.enabled = false;
         publish({ remoteStream });
       } else if (stream) {
         remoteStream = stream;
+        if (state.onHold) stream.getTracks?.().forEach(track => { track.enabled = false; });
         publish({ remoteStream });
       }
     };
@@ -223,6 +242,7 @@ const createNativeCallMediaController = (deps = {}) => {
     ignoreOffer = false;
     chain = Promise.resolve();
     audioTrack = null;
+    audioSender = null;
     cameraTrack = null;
     screenTrack = null;
     cameraStream = null;
@@ -230,6 +250,9 @@ const createNativeCallMediaController = (deps = {}) => {
     localStream = null;
     remoteStream = null;
     videoTransceiver = null;
+    savedMedia = null;
+    phoneCallState = 'idle';
+    interruptionChain = Promise.resolve();
     state = { ...INITIAL_STATE, audioRouteSupported: Boolean(audioRoute) };
     publish({ status: isVideoCall(targetCall.callType) ? 'requesting_camera' : 'requesting_microphone' });
 
@@ -262,11 +285,16 @@ const createNativeCallMediaController = (deps = {}) => {
         localStream = stream;
         audioTrack = stream.getAudioTracks?.()[0] || null;
         cameraTrack = stream.getVideoTracks?.()[0] || null;
+        if (state.onHold) {
+          if (audioTrack) audioTrack.enabled = false;
+          if (cameraTrack) cameraTrack.enabled = false;
+        }
+        syncGuardTracks();
         cameraStream = cameraTrack ? mediaStreamFromTrack(cameraTrack, 'video') : null;
 
         peer = new RTCPeerConnection({ iceServers });
         attachPeerHandlers(candidate, targetCall);
-        if (audioTrack) peer.addTrack(audioTrack, stream);
+        if (audioTrack) audioSender = peer.addTrack(audioTrack, stream);
         if (cameraTrack) {
           videoTransceiver = peer.addTransceiver('video', { direction: 'sendrecv', streams: [stream] });
           if (videoTransceiver.sender?.replaceTrack) {
@@ -274,13 +302,17 @@ const createNativeCallMediaController = (deps = {}) => {
           }
         }
         if (!current(candidate)) return null;
+        if (state.onHold) {
+          if (audioTrack) audioTrack.enabled = false;
+          if (cameraTrack) cameraTrack.enabled = false;
+        }
 
         publish({
           status: 'connecting',
-          microphoneEnabled: Boolean(audioTrack?.enabled),
-          cameraEnabled: Boolean(cameraTrack?.enabled),
-          videoEnabled: Boolean(cameraTrack),
-          localVideoStream: cameraStream,
+          microphoneEnabled: !state.onHold && Boolean(audioTrack?.enabled),
+          cameraEnabled: !state.onHold && Boolean(cameraTrack?.enabled),
+          videoEnabled: !state.onHold && Boolean(cameraTrack),
+          localVideoStream: state.onHold ? null : cameraStream,
           audioRouteSupported: Boolean(audioRoute),
         });
         if (audioRoute?.getState) void refreshRoute();
@@ -301,6 +333,7 @@ const createNativeCallMediaController = (deps = {}) => {
   };
 
   const setMicrophoneEnabled = (nextEnabled) => {
+    if (state.onHold) return false;
     const enabled = Boolean(nextEnabled);
     audioTrack?.enabled !== undefined && (audioTrack.enabled = enabled);
     publish({ microphoneEnabled: enabled });
@@ -310,7 +343,7 @@ const createNativeCallMediaController = (deps = {}) => {
   const setVideoEnabled = async (nextEnabled) => {
     const candidate = generation;
     const enabled = Boolean(nextEnabled);
-    if (!current(candidate) || state.screenSharing) return state.videoEnabled;
+    if (!current(candidate) || state.screenSharing || state.onHold || phoneCallState !== 'idle') return state.videoEnabled;
     if (!enabled) {
       if (!videoTransceiver) return false;
       stopTrack(cameraTrack);
@@ -326,7 +359,7 @@ const createNativeCallMediaController = (deps = {}) => {
     const transceiver = ensureVideoTransceiver(candidate);
     if (!transceiver) return false;
     const stream = await mediaDevices.getUserMedia({ audio: false, video: getVideoConstraints(state.facingMode, true) });
-    if (!current(candidate)) {
+    if (!current(candidate) || state.onHold || phoneCallState !== 'idle') {
       stopTracks(stream);
       return false;
     }
@@ -336,8 +369,16 @@ const createNativeCallMediaController = (deps = {}) => {
       throw new Error('Camera capture was not started.');
     }
     cameraTrack = track;
+    syncGuardTracks();
     cameraStream = mediaStreamFromTrack(track, 'video');
     await transceiver.sender?.replaceTrack?.(track);
+    if (!current(candidate) || state.onHold || phoneCallState !== 'idle') {
+      track.enabled = false;
+      stopTracks(stream);
+      if (transceiver.sender?.track === track) await transceiver.sender?.replaceTrack?.(null);
+      if (current(candidate) && cameraTrack === track) { cameraTrack = null; cameraStream = null; syncGuardTracks(); }
+      return false;
+    }
     if (transceiver.direction !== 'sendrecv') transceiver.direction = 'sendrecv';
     publish({ videoEnabled: true, cameraEnabled: true, localVideoStream: cameraStream });
     await negotiate(candidate);
@@ -346,7 +387,7 @@ const createNativeCallMediaController = (deps = {}) => {
 
   const switchCamera = async () => {
     const candidate = generation;
-    if (!current(candidate)) return;
+    if (!current(candidate) || state.onHold || phoneCallState !== 'idle') return;
     if (state.screenSharing) throw new Error('STOP_SHARING_FIRST');
     if (!cameraTrack) throw new Error('CAMERA_OFF');
     const nextFacing = state.facingMode === 'user' ? 'environment' : 'user';
@@ -375,7 +416,7 @@ const createNativeCallMediaController = (deps = {}) => {
     stopTracks(screenStream);
     screenTrack = null;
     screenStream = null;
-    const restoreCamera = Boolean(cameraTrack && state.cameraEnabled);
+    const restoreCamera = Boolean(cameraTrack && state.cameraEnabled && !state.onHold);
     const transceiver = videoTransceiver;
     if (transceiver) {
       await transceiver.sender?.replaceTrack?.(restoreCamera ? cameraTrack : null);
@@ -401,7 +442,7 @@ const createNativeCallMediaController = (deps = {}) => {
 
   const startScreenShare = async () => {
     const candidate = generation;
-    if (!current(candidate) || state.screenSharing) return state.screenSharing;
+    if (!current(candidate) || state.screenSharing || state.onHold || phoneCallState !== 'idle') return state.screenSharing;
     const requestId = ++screenRequestId;
     publish({ screenSharePending: true });
     try {
@@ -423,6 +464,7 @@ const createNativeCallMediaController = (deps = {}) => {
       }
       screenStream = stream;
       screenTrack = track;
+      syncGuardTracks();
       const transceiver = ensureVideoTransceiver(candidate);
       if (!transceiver) {
         stopTracks(stream);
@@ -433,9 +475,16 @@ const createNativeCallMediaController = (deps = {}) => {
       }
       const needsRenegotiation = !transceiver.sender?.track || transceiver.direction !== 'sendrecv' || !peer?.remoteDescription;
       await transceiver.sender?.replaceTrack?.(track);
+      if (!current(candidate) || requestId !== screenRequestId || phoneCallState !== 'idle' || state.onHold) {
+        track.enabled = false;
+        stopTracks(stream);
+        if (transceiver.sender?.track === track) await transceiver.sender?.replaceTrack?.(null);
+        return false;
+      }
       if (transceiver.direction !== 'sendrecv') transceiver.direction = 'sendrecv';
       publish({
         screenSharing: true,
+        screenShareInterrupted: false,
         screenSharePending: false,
         videoEnabled: true,
         cameraEnabled: Boolean(cameraTrack && state.cameraEnabled),
@@ -474,6 +523,96 @@ const createNativeCallMediaController = (deps = {}) => {
     return true;
   };
 
+  const setInterruption = (nextState) => {
+    if (!['idle', 'ringing', 'held'].includes(nextState) || closed || !call) return Promise.resolve(false);
+    const candidate = generation;
+    phoneCallState = nextState;
+
+    // Stop transmission immediately, before asynchronous sender changes or permission prompts.
+    if (nextState !== 'idle') {
+      if (screenTrack) screenTrack.enabled = false;
+      if (screenTrack || state.screenSharePending) {
+        screenRequestId += 1;
+        clearScreenEndedHandler();
+        stopTracks(screenStream);
+        screenTrack = null;
+        screenStream = null;
+        publish({ screenSharing: false, screenSharePending: false, screenShareInterrupted: true,
+          videoEnabled: Boolean(cameraTrack && state.cameraEnabled), localVideoStream: cameraStream });
+      }
+    }
+    if (nextState === 'held' && !state.onHold) {
+      savedMedia = {
+        microphone: state.microphoneEnabled,
+        camera: state.cameraEnabled || (state.status === 'requesting_camera' && isVideoCall(call.callType)),
+        route: state.audioRoute,
+      };
+      if (audioTrack) audioTrack.enabled = false;
+      if (cameraTrack) cameraTrack.enabled = false;
+      remoteStream?.getTracks?.().forEach(track => { track.enabled = false; });
+      publish({ onHold: true, resumeFailed: false, microphoneEnabled: false, cameraEnabled: false, videoEnabled: false, localVideoStream: null });
+    }
+    const operation = async () => {
+      if (!current(candidate)) return false;
+      try {
+        if (state.screenShareInterrupted && !state.screenSharing && videoTransceiver?.sender?.track !== cameraTrack) {
+          await videoTransceiver?.sender?.replaceTrack?.(cameraTrack || null);
+        }
+        if (phoneCallState !== 'idle' || !state.onHold || !savedMedia) return true;
+        const preferences = savedMedia;
+        if (startPromise) await startPromise;
+        if (!current(candidate) || phoneCallState !== 'idle') return false;
+        if (!audioTrack || audioTrack.readyState === 'ended') {
+          const stream = await mediaDevices.getUserMedia({ audio: getAudioConstraints(), video: false });
+          const track = stream.getAudioTracks?.()[0];
+          if (!current(candidate) || phoneCallState !== 'idle') { stopTracks(stream); return false; }
+          if (!track) throw new Error('Microphone unavailable');
+          track.enabled = false;
+          audioSender = audioSender || peer?.getSenders?.().find(sender => sender.track?.kind === 'audio');
+          if (!audioSender) throw new Error('Microphone sender unavailable');
+          audioTrack = track;
+          syncGuardTracks();
+          await audioSender.replaceTrack(track);
+        }
+        if (preferences.camera && (!cameraTrack || cameraTrack.readyState === 'ended')) {
+          const stream = await mediaDevices.getUserMedia({ audio: false, video: getVideoConstraints(state.facingMode, true) });
+          const track = stream.getVideoTracks?.()[0];
+          if (!current(candidate) || phoneCallState !== 'idle') { stopTracks(stream); return false; }
+          if (!track) throw new Error('Camera unavailable');
+          track.enabled = false;
+          cameraTrack = track;
+          syncGuardTracks();
+          cameraStream = mediaStreamFromTrack(track, 'video');
+          await ensureVideoTransceiver(candidate)?.sender?.replaceTrack?.(track);
+        }
+        if (!current(candidate) || phoneCallState !== 'idle') return false;
+        if (videoTransceiver) await videoTransceiver.sender?.replaceTrack?.(preferences.camera ? cameraTrack : null);
+        if (!current(candidate) || phoneCallState !== 'idle') return false;
+        if (audioTrack) audioTrack.enabled = preferences.microphone;
+        if (cameraTrack) cameraTrack.enabled = preferences.camera;
+        remoteStream?.getTracks?.().forEach(track => { track.enabled = true; });
+        savedMedia = null;
+        publish({ onHold: false, resumeFailed: false, microphoneEnabled: preferences.microphone,
+          cameraEnabled: preferences.camera, videoEnabled: preferences.camera, localVideoStream: preferences.camera ? cameraStream : null });
+        if (['failed', 'disconnected'].includes(peer?.connectionState) && peer.signalingState === 'stable') {
+          publish({ status: 'connecting' });
+          await negotiate(candidate, { iceRestart: true }).catch(() => {});
+        }
+        if (audioRoute?.setRoute && ['earpiece', 'speaker', 'bluetooth', 'wired'].includes(preferences.route)) {
+          try { await audioRoute.setRoute(preferences.route); } catch (_error) {}
+        }
+        void refreshRoute();
+        return true;
+      } catch (_error) {
+        if (current(candidate) && phoneCallState === 'idle') publish({ resumeFailed: true });
+        return false;
+      }
+    };
+    const pending = interruptionChain.then(operation, operation);
+    interruptionChain = pending.catch(() => {});
+    return pending;
+  };
+
   const refreshRoute = async () => {
     if (!audioRoute?.getState) return null;
     try {
@@ -492,6 +631,7 @@ const createNativeCallMediaController = (deps = {}) => {
   };
 
   const setAudioRoute = async (route) => {
+    if (state.onHold || phoneCallState !== 'idle') throw new Error('PHONE_CALL_ACTIVE');
     if (!audioRoute?.setRoute) throw new Error('AUDIO_ROUTE_UNSUPPORTED');
     const next = await audioRoute.setRoute(route);
     if (!current(generation)) return null;
@@ -518,6 +658,7 @@ const createNativeCallMediaController = (deps = {}) => {
     peer = null;
     startPromise = null;
     stopTracks(localStream);
+    if (audioTrack && !localStream?.getTracks?.().includes(audioTrack)) stopTrack(audioTrack);
     stopTracks(cameraStream);
     stopTracks(screenStream);
     if (remoteStream?.getTracks) remoteStream.getTracks().forEach((track) => {
@@ -527,8 +668,10 @@ const createNativeCallMediaController = (deps = {}) => {
     cameraStream = null;
     screenStream = null;
     audioTrack = null;
+    audioSender = null;
     cameraTrack = null;
     screenTrack = null;
+    syncGuardTracks();
     videoTransceiver = null;
     remoteStream = null;
     signalBuffer.clear();
@@ -536,6 +679,8 @@ const createNativeCallMediaController = (deps = {}) => {
     makingOffer = false;
     settingRemoteAnswer = false;
     call = null;
+    savedMedia = null;
+    phoneCallState = 'idle';
     state = { ...INITIAL_STATE, audioRouteSupported: Boolean(audioRoute) };
     onState({ ...state });
     if (audioRoute?.restore) {
@@ -545,6 +690,21 @@ const createNativeCallMediaController = (deps = {}) => {
 
   return {
     start,
+    setInterruption,
+    retryResume: () => phoneCallState === 'idle' ? setInterruption('idle') : Promise.resolve(false),
+    relayMediaState: async () => {
+      if (!call || closed) return Promise.resolve(false);
+      const candidate = generation;
+      const mode = state.onHold ? 'hold' : state.screenSharing ? 'screen' : state.cameraEnabled ? 'camera' : 'off';
+      try {
+        await emitSignal('call:signal:media-state', { callId: call.callId, mode });
+        if (current(candidate) && !state.onHold && ['failed', 'disconnected'].includes(peer?.connectionState)) {
+          if (peer.signalingState === 'have-local-offer') await peer.setLocalDescription({ type: 'rollback', sdp: '' });
+          if (current(candidate) && peer.signalingState === 'stable') await negotiate(candidate, { iceRestart: true });
+        }
+        return true;
+      } catch (_error) { return false; }
+    },
     handleOffer,
     handleAnswer,
     handleIce,

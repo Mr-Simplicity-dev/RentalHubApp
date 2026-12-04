@@ -9,6 +9,8 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.NativeModule
@@ -19,10 +21,48 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.facebook.react.uimanager.ViewManager
+import com.oney.WebRTCModule.WebRTCModule
 
 class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
   private var listening = false
+  private val interruptionHandler = Handler(Looper.getMainLooper())
+  private var watchingCalls = false
+  private var lastInterruption = "idle"
+  private var guardedAudio = ""
+  private var guardedCamera = ""
+  private var guardedScreen = ""
+  private fun protectMedia(state: String) {
+    if (state == "idle") return
+    try {
+      val rtc = reactApplicationContext.getNativeModule(WebRTCModule::class.java) ?: return
+      if (guardedScreen.isNotEmpty()) rtc.mediaStreamTrackSetEnabled(-1, guardedScreen, false)
+      if (state == "held") {
+        if (guardedAudio.isNotEmpty()) rtc.mediaStreamTrackSetEnabled(-1, guardedAudio, false)
+        if (guardedCamera.isNotEmpty()) rtc.mediaStreamTrackSetEnabled(-1, guardedCamera, false)
+      }
+    } catch (_: Exception) {}
+  }
+  private fun interruptionState(): String = when (audio.mode) {
+    AudioManager.MODE_IN_CALL -> "held"
+    AudioManager.MODE_RINGTONE -> "ringing"
+    else -> "idle"
+  }
+  private val interruptionPoll = object : Runnable {
+    override fun run() {
+      if (!watchingCalls) return
+      val state = interruptionState()
+      if (state != lastInterruption) {
+        lastInterruption = state
+        protectMedia(state)
+        try {
+          reactApplicationContext.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit("RentalHubCallInterruption", state)
+        } catch (_: Exception) {}
+      }
+      interruptionHandler.postDelayed(this, 250)
+    }
+  }
 
   private val audioDeviceCallback = object : AudioDeviceCallback() {
     override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
@@ -51,6 +91,31 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   override fun getName() = "RentalHubAudioRoute"
+
+  @ReactMethod fun addListener(eventName: String) {}
+  @ReactMethod fun removeListeners(count: Int) {}
+
+  @ReactMethod
+  fun watchCallInterruptions(enabled: Boolean, promise: Promise) {
+    interruptionHandler.post {
+      interruptionHandler.removeCallbacks(interruptionPoll)
+      watchingCalls = enabled
+      lastInterruption = interruptionState()
+      if (enabled) protectMedia(lastInterruption)
+      if (enabled) interruptionHandler.post(interruptionPoll)
+      promise.resolve(lastInterruption)
+    }
+  }
+
+  @ReactMethod
+  fun setCallMediaTracks(audioId: String, cameraId: String, screenId: String) {
+    interruptionHandler.post {
+      guardedAudio = audioId
+      guardedCamera = cameraId
+      guardedScreen = screenId
+      if (watchingCalls) protectMedia(interruptionState())
+    }
+  }
 
   @ReactMethod
   fun setSharedScreenOrientation(enabled: Boolean, promise: Promise) {
@@ -130,6 +195,10 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   @ReactMethod
   fun setRoute(route: String, promise: Promise) {
     try {
+      if (interruptionState() != "idle") {
+        promise.reject("PHONE_CALL_ACTIVE", "The phone call is using the audio output.")
+        return
+      }
       when (route) {
         "speaker" -> {
           try { audio.stopBluetoothSco() } catch (_: Exception) {}
@@ -165,10 +234,10 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   @ReactMethod
   fun restore(promise: Promise) {
     try {
+      if (interruptionState() != "idle") { promise.resolve(routeState()); return }
       audio.isSpeakerphoneOn = false
       audio.isBluetoothScoOn = false
       try { audio.stopBluetoothSco() } catch (_: Exception) {}
-      if (audio.mode == AudioManager.MODE_IN_CALL) audio.mode = AudioManager.MODE_NORMAL
       promise.resolve(routeState())
     } catch (error: Exception) {
       promise.reject("AUDIO_ROUTE_FAILED", error.message)
@@ -176,6 +245,8 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   override fun onCatalystInstanceDestroy() {
+    watchingCalls = false
+    interruptionHandler.removeCallbacks(interruptionPoll)
     try {
       if (listening) {
         audio.unregisterAudioDeviceCallback(audioDeviceCallback)

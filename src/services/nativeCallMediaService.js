@@ -1,7 +1,7 @@
 import { NativeModules, Platform, findNodeHandle } from 'react-native';
 import { createNativeCallMediaController } from '../utils/nativeCallMediaController.cjs';
 import { getAudioConstraints, getVideoConstraints, loadWebRtcIceServers } from '../config/webrtcConfig';
-import { getAudioRouteState, restoreAudioRoute, setAudioRoute } from './nativeAudioRouteService';
+import { getAudioRouteState, restoreAudioRoute, setAudioRoute, setCallMediaTracks } from './nativeAudioRouteService';
 
 let mediaDevices;
 let RTCIceCandidate;
@@ -43,6 +43,7 @@ export const createNativeCallMedia = ({ emitSignal, onState, pickerRef }) => cre
     getState: getAudioRouteState,
     setRoute: setAudioRoute,
     restore: restoreAudioRoute,
+    setGuardTracks: setCallMediaTracks,
   },
   onState,
 });

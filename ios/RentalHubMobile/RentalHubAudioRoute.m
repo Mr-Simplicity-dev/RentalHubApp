@@ -2,6 +2,23 @@
 
 #import <AVFoundation/AVAudioSession.h>
 #import <UIKit/UIKit.h>
+#import <CallKit/CallKit.h>
+#import <React/RCTBridge.h>
+
+@interface NSObject (RentalHubWebRTCGuard)
+- (void)mediaStreamTrackSetEnabled:(NSNumber *)pcId :(NSString *)trackId :(BOOL)enabled;
+@end
+
+@interface RentalHubAudioRoute () <CXCallObserverDelegate>
+@property(nonatomic, strong) CXCallObserver *phoneCallObserver;
+@property(nonatomic, assign) BOOL watchingCalls;
+@property(nonatomic, assign) BOOL audioInterrupted;
+@property(nonatomic, copy) NSString *lastInterruption;
+@property(nonatomic, copy) NSString *guardedAudio;
+@property(nonatomic, copy) NSString *guardedCamera;
+@property(nonatomic, copy) NSString *guardedScreen;
+- (void)protectMedia:(NSString *)state;
+@end
 
 static BOOL sharedScreenOrientation = NO;
 
@@ -49,7 +66,93 @@ RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
 
 - (NSArray<NSString *> *)supportedEvents
 {
-  return @[@"RentalHubAudioRouteChanged"];
+  return @[@"RentalHubAudioRouteChanged", @"RentalHubCallInterruption"];
+}
+
+- (NSString *)interruptionState
+{
+  BOOL ringing = NO;
+  CXCallObserver *observer = self.phoneCallObserver ?: [[CXCallObserver alloc] init];
+  for (CXCall *call in observer.calls) {
+    if (call.hasEnded) continue;
+    if (call.hasConnected || call.isOutgoing) return @"held";
+    ringing = YES;
+  }
+  if (self.audioInterrupted) return @"held";
+  return ringing ? @"ringing" : @"idle";
+}
+
+- (void)emitInterruption
+{
+  if (!self.watchingCalls) return;
+  NSString *state = [self interruptionState];
+  if (![state isEqualToString:self.lastInterruption]) {
+    self.lastInterruption = state;
+    [self protectMedia:state];
+    [self sendEventWithName:@"RentalHubCallInterruption" body:state];
+  }
+}
+
+- (void)protectMedia:(NSString *)state
+{
+  if ([state isEqualToString:@"idle"]) return;
+  id<RCTBridgeModule> rtc = [self.bridge moduleForName:@"WebRTCModule"];
+  if (!rtc || ![(NSObject *)rtc respondsToSelector:@selector(mediaStreamTrackSetEnabled:::)]) return;
+  dispatch_queue_t queue = [rtc methodQueue];
+  if (!queue) return;
+  NSString *screen = self.guardedScreen;
+  NSString *audio = self.guardedAudio;
+  NSString *camera = self.guardedCamera;
+  dispatch_async(queue, ^{
+    if (screen.length) [(NSObject *)rtc mediaStreamTrackSetEnabled:@(-1) :screen :NO];
+    if ([state isEqualToString:@"held"]) {
+      if (audio.length) [(NSObject *)rtc mediaStreamTrackSetEnabled:@(-1) :audio :NO];
+      if (camera.length) [(NSObject *)rtc mediaStreamTrackSetEnabled:@(-1) :camera :NO];
+    }
+  });
+}
+
+RCT_EXPORT_METHOD(setCallMediaTracks:(NSString *)audioId cameraId:(NSString *)cameraId screenId:(NSString *)screenId)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    self.guardedAudio = audioId;
+    self.guardedCamera = cameraId;
+    self.guardedScreen = screenId;
+    if (self.watchingCalls) [self protectMedia:[self interruptionState]];
+  });
+}
+
+- (void)callObserver:(CXCallObserver *)callObserver callChanged:(CXCall *)call
+{
+  [self emitInterruption];
+}
+
+- (void)handleAudioInterruption:(NSNotification *)notification
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    self.audioInterrupted = [notification.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan;
+    [self emitInterruption];
+  });
+}
+
+RCT_EXPORT_METHOD(watchCallInterruptions:(BOOL)enabled resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    self.watchingCalls = enabled;
+    if (enabled && !self.phoneCallObserver) {
+      self.phoneCallObserver = [[CXCallObserver alloc] init];
+      [self.phoneCallObserver setDelegate:self queue:dispatch_get_main_queue()];
+      [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(handleAudioInterruption:) name:AVAudioSessionInterruptionNotification object:nil];
+    } else if (!enabled) {
+      [self.phoneCallObserver setDelegate:nil queue:nil];
+      self.phoneCallObserver = nil;
+      self.audioInterrupted = NO;
+      [[NSNotificationCenter defaultCenter] removeObserver:self name:AVAudioSessionInterruptionNotification object:nil];
+    }
+    self.lastInterruption = [self interruptionState];
+    if (enabled) [self protectMedia:self.lastInterruption];
+    resolve(self.lastInterruption);
+  });
 }
 
 - (void)startObserving
@@ -125,6 +228,10 @@ RCT_EXPORT_METHOD(getState:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseR
 RCT_EXPORT_METHOD(setRoute:(NSString *)route resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{
+    if (![[self interruptionState] isEqualToString:@"idle"]) {
+      reject(@"PHONE_CALL_ACTIVE", @"The phone call is using the audio output.", nil);
+      return;
+    }
     AVAudioSession *session = AVAudioSession.sharedInstance;
     NSError *error = nil;
     AVAudioSessionCategoryOptions options = AVAudioSessionCategoryOptionAllowBluetooth |
@@ -162,6 +269,7 @@ RCT_EXPORT_METHOD(setRoute:(NSString *)route resolver:(RCTPromiseResolveBlock)re
 RCT_EXPORT_METHOD(restore:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{
+    if (![[self interruptionState] isEqualToString:@"idle"]) { resolve([self routeState]); return; }
     AVAudioSession *session = AVAudioSession.sharedInstance;
     NSError *error = nil;
     [session setCategory:AVAudioSessionCategoryPlayback
