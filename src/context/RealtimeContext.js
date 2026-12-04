@@ -24,6 +24,17 @@ export const RealtimeProvider = ({ children }) => {
   const [connected, setConnected] = useState(false);
   const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
   const [activeCall, setActiveCall] = useState(null);
+  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => setForeground(state === 'active'));
+    return () => listener.remove();
+  }, []);
+  useEffect(() => {
+    if (foreground && connected && activeCall?.direction === 'incoming' && activeCall?.status === 'ringing') {
+      socketRef.current?.emit('call:alert-presented', { callId: activeCall.callId });
+    }
+  }, [foreground, connected, activeCall?.callId, activeCall?.direction, activeCall?.status]);
 
   const emitWithAck = useCallback((eventName, payload = {}) =>
     new Promise((resolve, reject) => {
@@ -196,6 +207,10 @@ export const RealtimeProvider = ({ children }) => {
       socket.on('call:outgoing', (call = {}) => {
         if (!disposed) setActiveCall({ ...call, direction: 'outgoing' });
       });
+      socket.on('call:alert-presented', ({ callId } = {}) => {
+        if (!disposed) setActiveCall(current => current?.callId === callId && current.direction === 'outgoing' && current.status === 'ringing'
+          ? { ...current, receiverAlerted: true } : current);
+      });
       socket.on('call:accepted', (call = {}) => {
         recoveryGeneration++;
         dismissCall(call.callId);
@@ -309,14 +324,15 @@ export const RealtimeProvider = ({ children }) => {
       propertyTitle,
     });
     if (response?.call) {
-      setActiveCall({
+      setActiveCall(current => current?.callId === response.call.callId && current.status !== 'ringing' ? current : ({
         ...response.call,
         callType,
         ...(disputeId?{disputeId}:{}),
         propertyId:propertyId??response.call.propertyId,
         propertyTitle:propertyTitle||response.call.propertyTitle,
         direction: 'outgoing',
-      });
+        receiverAlerted: current?.callId === response.call.callId && current.receiverAlerted === true,
+      }));
     }
     return response;
   }, [emitWithAck]);
@@ -324,11 +340,12 @@ export const RealtimeProvider = ({ children }) => {
   const inviteSupportCall = useCallback(async () => {
     const response = await emitWithAck('call:support', {});
     if (response?.call) {
-      setActiveCall({
+      setActiveCall(current => current?.callId === response.call.callId && current.status !== 'ringing' ? current : ({
         ...response.call,
         callType: 'audio',
         direction: 'outgoing',
-      });
+        receiverAlerted: current?.callId === response.call.callId && current.receiverAlerted === true,
+      }));
     }
     return response;
   }, [emitWithAck]);

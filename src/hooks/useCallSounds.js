@@ -11,10 +11,10 @@ export default function useCallSounds(call) {
     return () => { listener.remove(); session.current.stop(); };
   }, []);
   useEffect(() => {
-    if (foreground && call?.status === 'ringing') {
+    if (foreground && call?.status === 'ringing' && (call.direction !== 'outgoing' || call.receiverAlerted)) {
       const expires = ringingExpiry(call);
       void session.current.start(call.callId + ':' + call.direction, call.direction, expires);
     } else session.current.stop();
     return () => session.current.stop();
-  }, [foreground, call?.callId, call?.status, call?.direction]);
+  }, [foreground, call?.callId, call?.status, call?.direction, call?.receiverAlerted]);
 }

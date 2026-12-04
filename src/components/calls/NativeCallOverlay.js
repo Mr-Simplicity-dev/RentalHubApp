@@ -786,7 +786,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       </View>
       <AppText style={styles.eyebrow}>
         {isClosing
-          ? ui('Call ended')
+          ? activeCall.status === 'missed'
+            ? activeCall.direction === 'outgoing' ? (activeCall.receiverAlerted ? ui('No answer') : ui('Receiver alert not confirmed')) : ui('Missed call')
+            : activeCall.status === 'rejected' ? ui('Call declined') : ui('Call ended')
           : isIncoming
             ? ui('INCOMING CALL')
             : ui('OUTGOING CALL')}
@@ -801,6 +803,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             ? ui('{value0} is requesting this session.', { value0: otherPartyName(activeCall) })
             : ui('With {value0}', { value0: otherPartyName(activeCall) }))}
       </AppText>
+      {!isIncoming && !isClosing && <AppText style={styles.subtitle}>{activeCall.receiverAlerted ? ui('Ringing…') : ui('Connecting…')}</AppText>}
       {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}
 
       {isIncoming ? (

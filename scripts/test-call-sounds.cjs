@@ -3,6 +3,15 @@ const {createCallSoundSession,ringingExpiry}=require('../src/utils/callSoundSess
 const policy={enabled:true,greetingEnabled:true,ringbackEnabled:true};
 const expires=()=>new Date(Date.now()+40000).toISOString();
 const timers={setTimeout:()=>1,clearTimeout:()=>{}};
+test('outgoing mobile calls wait for a confirmed receiver alert before playing ringback',()=>{
+ const hook=fs.readFileSync('src/hooks/useCallSounds.js','utf8');
+ const realtime=fs.readFileSync('src/context/RealtimeContext.js','utf8');
+ const native=fs.readFileSync('android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt','utf8');
+ assert.match(hook,/call.direction !== 'outgoing' \|\| call.receiverAlerted/);
+ assert.match(realtime,/foreground && connected && activeCall\?\.direction === 'incoming'/);
+ assert.match(realtime,/current\?\.callId === callId && current.direction === 'outgoing' && current.status === 'ringing'/);
+ assert.match(native,/nm.notify\(identifier\(id\), built\)[\s\S]*alertPosted = true[\s\S]*if \(alertPosted\).*request\(data, false, presented = true\)/);
+});
 test('one incoming call plays once and stops immediately when accepted',async()=>{
  let starts=0,stops=0;const session=createCallSoundSession({timers,loadSettings:async()=>({policy,effectiveSound:'greeting'}),play:async sound=>{assert.equal(sound,'greeting');starts++;return{stop:()=>stops++};}});
  await session.start('one','incoming',expires());await session.start('one','incoming',expires());assert.equal(starts,1);session.stop();session.stop();assert.equal(stops,1);

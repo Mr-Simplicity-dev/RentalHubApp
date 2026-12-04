@@ -149,18 +149,19 @@ object IncomingCalls {
     prefs(c).edit().putString("call", data.toString()).apply()
     if (!foreground(c)) try { present(c, data).get(9, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
   }
-  private fun request(data: JSONObject, decline: Boolean): Boolean {
-    val url = "https://rentalhub.com.ng/api/voice/calls/${data.optString("callId")}/notification-${if (decline) "decline" else "status"}"
+  private fun request(data: JSONObject, decline: Boolean, presented: Boolean = false): Boolean {
+    val action = if (presented) "presented" else if (decline) "decline" else "status"
+    val url = "https://rentalhub.com.ng/api/voice/calls/${data.optString("callId")}/notification-$action"
     val connection = URL(url).openConnection() as HttpURLConnection
     try {
       connection.connectTimeout = 4000; connection.readTimeout = 4000
       connection.instanceFollowRedirects = false
-      connection.requestMethod = if (decline) "POST" else "GET"
+      connection.requestMethod = if (decline || presented) "POST" else "GET"
       connection.setRequestProperty("Authorization", "Bearer ${data.optString("alertToken")}")
       connection.setRequestProperty("X-RentalHub-Client", "native")
       if (connection.responseCode != 200) { android.util.Log.w("RentalHubCalls", "Call check denied: HTTP ${connection.responseCode}"); return false }
       val result = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-      return result.optBoolean("success") && (decline || result.optBoolean("ringing"))
+      return result.optBoolean("success") && (decline || (if (presented) result.optBoolean("confirmed") else result.optBoolean("ringing")))
     } finally { connection.disconnect() }
   }
   private fun pending(c: Context, id: String, action: String, activity: Boolean): PendingIntent {
@@ -211,8 +212,11 @@ object IncomingCalls {
         if (Build.VERSION.SDK_INT < 26 && sound != "silent") notification.setSound(Uri.parse("android.resource://${c.packageName}/raw/call_$sound"))
         val built = notification.build()
         if (sound != "silent") built.flags = built.flags or Notification.FLAG_INSISTENT
+        var alertPosted = false
         synchronized(this@IncomingCalls) {
           if (valid(c, data) && lockedAnswerId != id && !foreground(c)) {
+            if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return@submit
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) return@submit
             if (Build.VERSION.SDK_INT < 26) {
               val alarm = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
               alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -220,8 +224,11 @@ object IncomingCalls {
                 pending(c, id, "expire", false))
             }
             nm.notify(identifier(id), built)
+            alertPosted = true
           }
         }
+        // Report presentation only after Android accepted the alert; never before.
+        if (alertPosted) runCatching { request(data, false, presented = true) }
       } catch (error: Exception) { android.util.Log.w("RentalHubCalls", "Call alert unavailable: ${error.javaClass.simpleName}") }
     }
   }

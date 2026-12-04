@@ -98,7 +98,7 @@ test('accepted, rejected, missed and ended events dismiss the matching native al
 });
 test('Android background delivery has private actions, bounded OS ringing and no ordinary-push replacement', () => {
   const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
-  for (const required of ['Notification.FLAG_INSISTENT', '.setTimeoutAfter(', 'FLAG_IMMUTABLE', 'setShowWhenLocked(true)', 'super.onMessageReceived(message)', 'notification-${if (decline)', 'requestMethod = if (decline)', 'owns(c, data)', 'closed:', 'VISIBILITY_PRIVATE', '.setShowBadge(false)', '.setNumber(0)']) assert.ok(native.includes(required), required);
+  for (const required of ['Notification.FLAG_INSISTENT', '.setTimeoutAfter(', 'FLAG_IMMUTABLE', 'setShowWhenLocked(true)', 'super.onMessageReceived(message)', 'notification-$action', 'if (presented) "presented" else if (decline) "decline" else "status"', 'requestMethod = if (decline || presented)', 'owns(c, data)', 'closed:', 'VISIBILITY_PRIVATE', '.setShowBadge(false)', '.setNumber(0)']) assert.ok(native.includes(required), required);
   assert.ok(!native.includes('setRingerMode')); assert.ok(!native.includes('setStreamVolume'));
   const service = native.slice(native.indexOf('override fun onMessageReceived'));
   const ownerGuard = service.indexOf('if (data.has("receiverId") && !IncomingCalls.owns(this, data)) return');
