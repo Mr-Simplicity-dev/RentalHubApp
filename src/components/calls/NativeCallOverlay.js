@@ -195,6 +195,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
   const [remoteMediaMode, setRemoteMediaMode] = useState(null);
   const [remoteVideoAccepted, setRemoteVideoAccepted] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  useEffect(() => { setMinimized(false); }, [activeCall?.callId]);
   useEffect(() => { setRemoteMediaMode(null); setRemoteVideoAccepted(false); }, [activeCall?.callId]);
   const [showParticipants, setShowParticipants] = useState(false);
   const [showAudioRoutes, setShowAudioRoutes] = useState(false);
@@ -612,6 +614,10 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       </View>
 
       <View style={styles.liveTopBar}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to app')} onPress={() => setMinimized(true)}
+          style={[styles.topButton, { marginRight: 10 }]}>
+          <Icon name="arrow-back" size={22} color={colors.white} />
+        </TouchableOpacity>
         <View style={styles.liveIdentity}>
           <View style={styles.liveBadge}>
             <View style={styles.liveDot} />
@@ -794,7 +800,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         <AppText style={{ color: colors.white, marginVertical: 16 }}>
           {isClosing ? ui('Call ended') : isAccepted ? mediaStatusLabel(mediaState.status, mediaState.videoEnabled) : ui('Connecting…')}
         </AppText>
-        {isAccepted ? (
+        {isIncoming ? (
+          <View style={styles.controlBar}>
+            {renderControl({ label: ui('Accept call'), icon: 'call-outline', onPress: () => void safeAction(() => acceptCall(activeCall.callId), ui('Could not accept call')) })}
+            {renderControl({ label: ui('Reject call'), icon: 'close', danger: true, onPress: () => void safeAction(() => rejectCall(activeCall.callId), ui('Could not reject call')) })}
+          </View>
+        ) : isAccepted ? (
           <View style={styles.controlBar}>
             {renderControl({ label: mediaState.microphoneEnabled ? ui('Mute') : ui('Unmute'), icon: 'mic-outline', onPress: toggleMicrophone })}
             {renderControl({ label: ui('Audio output'), icon: 'volume-high-outline', onPress: () => setShowAudioRoutes(current => !current) })}
@@ -806,8 +817,19 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     );
   }
 
+  if (isAccepted && minimized) {
+    return (
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to call')} onPress={() => setMinimized(false)}
+        style={{ position: 'absolute', top: insets.top + 8, right: 12, zIndex: 9999, elevation: 12,
+          backgroundColor: '#075985', borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Icon name={mediaState.screenSharing ? 'desktop-outline' : 'call-outline'} size={20} color={colors.white} />
+        <AppText style={{ color: colors.white, fontWeight: '600' }}>{mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
+      </TouchableOpacity>
+    );
+  }
+
   return (
-    <Modal transparent animationType="fade" visible statusBarTranslucent>
+    <Modal transparent animationType="fade" visible statusBarTranslucent onRequestClose={() => { if (isAccepted) setMinimized(true); }}>
       {Platform.OS === 'ios' && ScreenCapturePickerView ? (
         <View pointerEvents="none" style={styles.hiddenPicker}>
           <ScreenCapturePickerView ref={pickerRef} style={styles.hiddenPicker} />

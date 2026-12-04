@@ -14,10 +14,11 @@ const React = clientRequire('react');
 const { createRoot } = clientRequire('react-dom/client');
 const h = React.createElement;
 
-async function fixture({ authenticated = true, receiverId = 2, authLoading = false } = {}) {
+async function fixture({ authenticated = true, receiverId = 2, authLoading = false, firstLookupFails = false } = {}) {
   const AuthContext = React.createContext(null), events = new Map(), calls = [];
   const call = { callId: 'test-call', receiver: { id: receiverId }, status: 'ringing', expiresAt: new Date(Date.now() + 40000).toISOString() };
   let answer = JSON.stringify({ callId: call.callId, receiverId: '2', expiresAt: call.expiresAt }), appStateListener;
+  let failedLookup = false;
   const native = {
     configure: (...args) => calls.push(['configure', ...args]), setForeground: active => calls.push(['foreground', active]),
     dismiss: id => calls.push(['dismiss', id]), consumeAnswer: async () => { const value = answer; answer = null; calls.push(['consume']); return value; },
@@ -26,7 +27,10 @@ async function fixture({ authenticated = true, receiverId = 2, authLoading = fal
   const mocks = {
     react: React, 'react-native': { AppState: { currentState: 'background', addEventListener: (_, fn) => { appStateListener = fn; return { remove() {} }; } }, NativeModules: { RentalHubIncomingCalls: native } },
     'expo-notifications': { addNotificationReceivedListener: () => ({ remove() {} }), addNotificationResponseReceivedListener: () => ({ remove() {} }), getPresentedNotificationsAsync: async () => [] },
-    '../services/api': { __esModule: true, default: { get: async () => ({ data: { data: call } }) }, API_ORIGIN: 'https://example.test' },
+    '../services/api': { __esModule: true, default: { get: async url => {
+      if (firstLookupFails && !failedLookup && url.endsWith('/test-call')) { failedLookup = true; throw Error('temporary network failure'); }
+      return { data: { data: call } };
+    } }, API_ORIGIN: 'https://example.test' },
     'socket.io-client': { io: () => socket }, '../services/storageService': { storageService: { getToken: async () => 'test-token' } }, './AuthContext': { AuthContext },
   };
   const module = { exports: {} };
@@ -66,6 +70,15 @@ test('cold-start session restoration preserves a pending native Answer until the
   try {
     assert.equal(f.calls.some(item => item[0] === 'configure'), false);
     await f.restore(); await f.connect();
+    assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 1);
+  } finally { await f.close(); }
+});
+test('a temporary network failure does not discard the Answer pressed on a locked phone', async () => {
+  const f = await fixture({ firstLookupFails: true });
+  try {
+    await f.connect();
+    assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 0);
+    await f.foreground(true);
     assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 1);
   } finally { await f.close(); }
 });
@@ -124,9 +137,13 @@ test('locked answer keeps keyguard intact and exposes only the restricted call v
   assert.match(native, /if \(keyguard\.isKeyguardLocked\) lockedAnswerId = id/);
   assert.match(native, /activity\.setCallAboveLock\(false\)\s+IncomingCalls\.clearLockedAnswer\(id\)/);
   assert.match(app, /laidOutLockedId !== lockedCallId/);
-  const lockedBranch = app.slice(app.indexOf('if (lockedCallId) {'), app.indexOf('if (!lockModeReady'));
-  assert.match(lockedBranch, /<NativeCallOverlay lockedOnly/);
+  const lockedBranch = app.slice(app.indexOf('{lockedCallId ? ('), app.indexOf(') : !ready ? ('));
   assert.doesNotMatch(lockedBranch, /AppNavigator|MfaCodeModal|NinCaptureModal/);
+  assert.match(app, /<NativeCallOverlay key="active-call-overlay" lockedOnly=\{Boolean\(lockedCallId\)\}/);
+  const activity = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/MainActivity.kt'), 'utf8');
+  assert.ok(activity.indexOf('addView(cover') < activity.indexOf('setCallAboveLock(true)'));
+  assert.match(activity, /override fun onNewIntent[\s\S]*?protectLockedCall\(\)/);
+  assert.match(native, /activity\.setCallAboveLock\(true\)\s+activity\.removeLockedCallCover\(\)/);
 });
 
 test('full-screen incoming call shows caller identity while notification preview stays private', () => {

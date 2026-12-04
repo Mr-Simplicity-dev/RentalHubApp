@@ -31047,6 +31047,36 @@
     "yo": "Dúró Pínpín",
     "ig": "Kwụsị ikekọrịta"
   },
+  "return to app": {
+    "en": "Return to app",
+    "fr": "Retour à l’application",
+    "ar": "العودة إلى التطبيق",
+    "ru": "Вернуться в приложение",
+    "zh": "返回应用",
+    "ha": "Komawa manhaja",
+    "yo": "Padà sí àpù",
+    "ig": "Laghachi na ngwa"
+  },
+  "return to call": {
+    "en": "Return to call",
+    "fr": "Retour à l’appel",
+    "ar": "العودة إلى المكالمة",
+    "ru": "Вернуться к звонку",
+    "zh": "返回通话",
+    "ha": "Komawa kiran",
+    "yo": "Padà sí ìpè",
+    "ig": "Laghachi na oku"
+  },
+  "sharing screen · return to call": {
+    "en": "Sharing screen · Return to call",
+    "fr": "Partage d’écran · Retour à l’appel",
+    "ar": "مشاركة الشاشة · العودة إلى المكالمة",
+    "ru": "Демонстрация экрана · Вернуться к звонку",
+    "zh": "正在共享屏幕 · 返回通话",
+    "ha": "Ana raba allo · Komawa kiran",
+    "yo": "Pínpín ojú-iboju · Padà sí ìpè",
+    "ig": "Ịkekọrịta ihuenyo · Laghachi na oku"
+  },
   "share screen": {
     "en": "Share screen",
     "fr": "Partager l'écran",

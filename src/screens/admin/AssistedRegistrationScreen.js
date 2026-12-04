@@ -105,7 +105,7 @@ export default function AssistedRegistrationScreen() {
       expected_amount: pricing.amount,
       request_id: request.current
     });
-    setMessage('Account saved: ' + r.data.data.reference + '. Customer signs in with a phone code.');
+    setMessage('Account saved: ' + r.data.data.reference + '. Customer signs in with a phone code. Fingerprint enrollment can be completed later at the office using this reference.');
     setPhotoCustomer(r.data.data);
     setForm(empty);
     setPricing(null);
@@ -188,7 +188,7 @@ export default function AssistedRegistrationScreen() {
               await api.post('/assisted-registration/staff/' + encodeURIComponent(row.reference) + '/remittance');
               await refresh();
             })
-          }])} />}</View>)}</View><View style={styles.card}><AppText style={styles.heading}>{"Office fingerprint verification"}</AppText><AppText>{"Use Assisted account registration on the office Windows website for fingerprint enrollment and verification with the U.are.U 4500 reader. The SourceAFIS integration requires server setup. This USB reader is not connected through the Android or iOS app."}</AppText></View></ScrollView>{photoCustomer && <AssistedCustomerPhoto key={photoCustomer.reference} customer={photoCustomer} onClose={() => setPhotoCustomer(null)} onSaved={() => setMessage("Photo saved for " + photoCustomer.full_name)} />}<OptionPickerModal visible={Boolean(picker)} title={picker?.title} options={picker?.options || []} searchable onClose={() => setPicker(null)} onSelect={item => {
+          }])} />}</View>)}</View><View style={styles.card}><AppText style={styles.heading}>{"Office fingerprint verification"}</AppText><AppText>{"Register the customer here first. Fingerprint enrollment is optional and can be completed later at the office. After the customer verifies their phone, an authorised officer opens the same registration reference on the website, selects Office fingerprint verification, obtains consent and the customer approval code, then takes two scans with the U.are.U 4500 reader. Do not create another account."}</AppText></View></ScrollView>{photoCustomer && <AssistedCustomerPhoto key={photoCustomer.reference} customer={photoCustomer} onClose={() => setPhotoCustomer(null)} onSaved={() => setMessage("Photo saved for " + photoCustomer.full_name)} />}<OptionPickerModal visible={Boolean(picker)} title={picker?.title} options={picker?.options || []} searchable onClose={() => setPicker(null)} onSelect={item => {
       update(picker.key, item.value);
       setPicker(null);
     }} /></>;

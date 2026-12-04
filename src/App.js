@@ -118,31 +118,31 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     user?.user_type,
   ]);
 
-  if (lockedCallId) {
-    return (
-      <View key={lockedCallId} onLayout={() => setLaidOutLockedId(lockedCallId)} style={{ flex: 1, backgroundColor: '#071a3d', justifyContent: 'center' }}>
-        {isAuthenticated && activeCall?.callId === lockedCallId ? (
-          <NativeCallOverlay lockedOnly />
-        ) : <Text style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</Text>}
-      </View>
-    );
-  }
-  if (!lockModeReady || showSplash || authLoading || !fontsReady) {
-    return <BrandSplash duration={APP_INTRO_DURATION_MS} fontsReady={fontsReady} showProgressPercent={false} />;
-  }
-
+  const ready = lockModeReady && !showSplash && !authLoading && fontsReady;
+  const matchingLockedCall = Boolean(lockedCallId && activeCall?.callId === lockedCallId && isAuthenticated);
   return (
     <>
+      {lockedCallId ? (
+        <View key={lockedCallId} onLayout={() => setLaidOutLockedId(lockedCallId)}
+          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#071a3d', justifyContent: 'center' }}>
+          {!matchingLockedCall && <Text style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</Text>}
+        </View>
+      ) : !ready ? (
+        <BrandSplash duration={APP_INTRO_DURATION_MS} fontsReady={fontsReady} showProgressPercent={false} />
+      ) : (
+        <>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
       <NetworkStatusBanner />
       <AppNavigator />
-      {isAuthenticated ? <NativeCallOverlay /> : null}
       {isAuthenticated ? <AppUpdateIndicator /> : null}
       {isAuthenticated ? <NinCaptureModal /> : null}
       {isAuthenticated ? <MfaCodeModal /> : null}
       <TourNavigationBridge />
       <NativeTourManager />
       <Toast />
+        </>
+      )}
+      {isAuthenticated && (lockedCallId ? matchingLockedCall : lockModeReady && (ready || activeCall?.status === 'accepted')) ? <NativeCallOverlay key="active-call-overlay" lockedOnly={Boolean(lockedCallId)} /> : null}
     </>
   );
 };

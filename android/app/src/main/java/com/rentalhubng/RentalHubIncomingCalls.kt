@@ -170,6 +170,8 @@ object IncomingCalls {
     val edit = prefs(c).edit().putLong("closed:$id", System.currentTimeMillis() + 90000)
     for ((key, value) in prefs(c).all) if (key.startsWith("closed:") && value is Long && value < System.currentTimeMillis()) edit.remove(key)
     if (current(c)?.optString("callId") == id) edit.remove("call")
+    val answer = runCatching { JSONObject(prefs(c).getString("answer", "") ?: "") }.getOrNull()
+    if (answer?.optString("callId") == id) edit.remove("answer")
     edit.apply()
   }
   fun decline(c: Context, id: String, finished: () -> Unit) {
@@ -189,9 +191,12 @@ object IncomingCalls {
   }
   fun consumeAnswer(c: Context): String? {
     val raw = prefs(c).getString("answer", null) ?: return null
-    prefs(c).edit().remove("answer").apply()
-    val data = try { JSONObject(raw) } catch (_: Exception) { return null }
-    return if (valid(c, data)) JSONObject().put("callId", data.optString("callId")).put("receiverId", data.optString("receiverId")).put("expiresAt", data.optString("expiresAt")).toString() else null
+    val data = runCatching { JSONObject(raw) }.getOrNull()
+    if (data == null || !valid(c, data)) {
+      prefs(c).edit().remove("answer").apply()
+      return null
+    }
+    return JSONObject().put("callId", data.optString("callId")).put("receiverId", data.optString("receiverId")).put("expiresAt", data.optString("expiresAt")).toString()
   }
 }
 
@@ -290,13 +295,27 @@ class RentalHubIncomingCallsModule(context: ReactApplicationContext) : ReactCont
   @ReactMethod fun setForeground(active: Boolean) = IncomingCalls.setForeground(reactApplicationContext, active)
   @ReactMethod fun dismiss(callId: String) = IncomingCalls.close(reactApplicationContext, callId)
   @ReactMethod fun consumeAnswer(promise: Promise) = promise.resolve(IncomingCalls.consumeAnswer(reactApplicationContext))
-  @ReactMethod fun getLockedAnswer(promise: Promise) = promise.resolve(IncomingCalls.lockedAnswer())
+  @ReactMethod fun getLockedAnswer(promise: Promise) {
+    val activity = MainActivity.currentInstance()
+    val id = IncomingCalls.lockedAnswer()
+    if (activity == null || id == null) { promise.resolve(id); return }
+    activity.runOnUiThread {
+      val keyguard = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+      if (!keyguard.isKeyguardLocked && IncomingCalls.lockedAnswer() == id) {
+        activity.setCallAboveLock(false)
+        activity.removeLockedCallCover()
+        IncomingCalls.clearLockedAnswer(id)
+      }
+      promise.resolve(IncomingCalls.lockedAnswer())
+    }
+  }
   @ReactMethod fun showLockedCall(id: String, promise: Promise) {
     val activity = MainActivity.currentInstance()
     if (activity == null) { promise.resolve(false); return }
     activity.runOnUiThread {
       if (IncomingCalls.lockedAnswer() != id) { promise.resolve(false); return@runOnUiThread }
       activity.setCallAboveLock(true)
+      activity.removeLockedCallCover()
       promise.resolve(true)
     }
   }
@@ -304,8 +323,10 @@ class RentalHubIncomingCallsModule(context: ReactApplicationContext) : ReactCont
     val activity = MainActivity.currentInstance()
     if (activity == null) { promise.resolve(false); return }
     activity.runOnUiThread {
+      if (IncomingCalls.lockedAnswer() != id) { promise.resolve(false); return@runOnUiThread }
       activity.setCallAboveLock(false)
       IncomingCalls.clearLockedAnswer(id)
+      activity.removeLockedCallCover()
       promise.resolve(true)
     }
   }

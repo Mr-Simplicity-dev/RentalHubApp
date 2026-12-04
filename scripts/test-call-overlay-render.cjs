@@ -17,7 +17,7 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
     AppState: { currentState: 'active', addEventListener: () => ({ remove: noop }) },
     StyleSheet: { create: value => value, absoluteFillObject: {} },
     useWindowDimensions: () => ({ width: 390, height: 844 }),
-    ActivityIndicator: 'span', Modal: 'div', TouchableOpacity: 'button', View: 'div',
+    ActivityIndicator: 'span', Modal: ({ children }) => React.createElement('div', null, children), TouchableOpacity: ({ onPress, accessibilityLabel, children, disabled }) => React.createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel, disabled }, children), View: ({ children }) => React.createElement('div', null, children),
   };
   const auth = React.createContext({ user: { id: 123 } });
   function load(relative) {
@@ -41,7 +41,13 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
       if (name.endsWith('/services/callSoundService')) return { loadCallSounds: async () => ({}), playCallSound: async () => ({ stop: noop }) };
       if (name.endsWith('/context/AuthContext')) return { AuthContext: auth };
       if (name.endsWith('/context/RealtimeContext')) return { useRealtime: () => ({ activeCall, subscribe: () => noop }) };
-      if (name.endsWith('/services/nativeCallMediaService')) return { createNativeCallMedia: () => ({ stop: async () => {} }) };
+      if (name.endsWith('/services/nativeCallMediaService')) return { createNativeCallMedia: ({ onState }) => ({
+        start: async () => {
+          routes.starts = (routes.starts || 0) + 1;
+          if (routes.sharing) onState({ status: 'connected', microphoneEnabled: true, cameraEnabled: false, videoEnabled: true, screenSharing: true, screenSharePending: false, audioRouteAvailable: [], audioRoute: 'speaker' });
+        },
+        stop: async () => { routes.stops = (routes.stops || 0) + 1; },
+      }) };
       if (name.endsWith('/services/nativeAudioRouteService')) return load('src/services/nativeAudioRouteService.js');
       if (name.endsWith('/services/voiceMonitorService')) return { voiceMonitorService: { myCallRoomHistory: async () => ({ data: [] }) } };
       if (name.endsWith('/common/UserAvatar')) return ({ user }) => React.createElement('span', null, `avatar:${user?.full_name || ''}`);
@@ -136,4 +142,47 @@ test('outgoing call overlay labels the person placing the call correctly', () =>
   const html = renderToStaticMarkup(React.createElement(Overlay));
   assert.match(html, /OUTGOING CALL/);
   assert.doesNotMatch(html, /INCOMING CALL/);
+});
+
+for (const mode of ['audio', 'video', 'screen']) test(`an accepted ${mode} call can be minimized and restored without stopping or recreating its media`, async () => {
+  const { createRequire } = require('module');
+  const clientRequire = createRequire(path.resolve(__dirname, '../../client/package.json'));
+  const { JSDOM } = clientRequire('jsdom');
+  const dom = new JSDOM('<html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = require('react-dom/client');
+  const routes = { added: 0, removed: 0, sharing: mode === 'screen' };
+  const Overlay = loadOverlay('android', routes, { callId: 'live', status: 'accepted', direction: 'incoming', callType: mode === 'video' ? 'video' : 'audio', caller: { full_name: 'Tenant' } });
+  const host = document.createElement('div'), root = createRoot(host);
+  try {
+    await React.act(async () => root.render(React.createElement(Overlay)));
+    await React.act(async () => host.querySelector('[aria-label="Return to app"]').click());
+    assert.ok(host.querySelector('[aria-label="Return to call"]'));
+    if (mode === 'screen') assert.match(host.textContent, /Sharing screen · Return to call/);
+    assert.equal(routes.starts, 1);
+    assert.equal(routes.stops || 0, 0);
+    await React.act(async () => host.querySelector('[aria-label="Return to call"]').click());
+    assert.ok(host.querySelector('[aria-label="Return to app"]'));
+    assert.equal(routes.starts, 1);
+    assert.equal(routes.stops || 0, 0);
+  } finally { await React.act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('unlocking during an accepted call changes the view without reconnecting media', async () => {
+  const { createRequire } = require('module');
+  const { JSDOM } = createRequire(path.resolve(__dirname, '../../client/package.json'))('jsdom');
+  const dom = new JSDOM('<html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = require('react-dom/client');
+  const routes = { added: 0, removed: 0 };
+  const Overlay = loadOverlay('android', routes, { callId: 'locked', status: 'accepted', direction: 'incoming', callType: 'audio', caller: { full_name: 'Tenant' } });
+  const host = document.createElement('div'), root = createRoot(host);
+  try {
+    await React.act(async () => root.render(React.createElement(Overlay, { lockedOnly: true })));
+    assert.equal(host.querySelector('[aria-label="Return to app"]'), null);
+    await React.act(async () => root.render(React.createElement(Overlay, { lockedOnly: false })));
+    assert.ok(host.querySelector('[aria-label="Return to app"]'));
+    assert.equal(routes.starts, 1);
+    assert.equal(routes.stops || 0, 0);
+  } finally { await React.act(async () => root.unmount()); dom.window.close(); }
 });

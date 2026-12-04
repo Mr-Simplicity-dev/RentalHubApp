@@ -2,6 +2,12 @@ package com.rentalhubng
 import android.os.Bundle
 import android.os.Build
 import android.view.WindowManager
+import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import expo.modules.ReactActivityDelegateWrapper
 import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
@@ -12,6 +18,30 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
+  private var lockedCallCover: View? = null
+  private fun protectLockedCall() {
+    if (IncomingCalls.lockedAnswer() == null) return
+    if (lockedCallCover == null) {
+      val cover = FrameLayout(this).apply {
+        setBackgroundColor(0xff071a3d.toInt())
+        isClickable = true
+        isFocusable = true
+        addView(TextView(this@MainActivity).apply {
+          text = "Connecting RentalHub call…"
+          setTextColor(0xffffffff.toInt())
+          textSize = 18f
+          gravity = Gravity.CENTER
+        }, FrameLayout.LayoutParams(-1, -1))
+      }
+      (window.decorView as ViewGroup).addView(cover, FrameLayout.LayoutParams(-1, -1))
+      lockedCallCover = cover
+    }
+    setCallAboveLock(true)
+  }
+  fun removeLockedCallCover() {
+    lockedCallCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
+    lockedCallCover = null
+  }
   companion object {
     private var instance = java.lang.ref.WeakReference<MainActivity>(null)
     fun currentInstance(): MainActivity? = instance.get()?.takeUnless { it.isFinishing || it.isDestroyed }
@@ -37,6 +67,12 @@ class MainActivity : ReactActivity() {
     installSplashScreen()
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     super.onCreate(savedInstanceState)
+    protectLockedCall()
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    protectLockedCall()
+    super.onNewIntent(intent)
   }
 
   override fun onResume() {

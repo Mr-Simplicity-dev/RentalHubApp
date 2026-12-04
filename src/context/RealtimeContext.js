@@ -49,27 +49,48 @@ export const RealtimeProvider = ({ children }) => {
     let disposed = false;
     let recoveryGeneration = 0;
     let answering = false;
+    let pendingAnswer = null;
+    let answerTimer = null;
+    const terminalCalls = new Set();
     const nativeCalls = NativeModules.RentalHubIncomingCalls;
     nativeCalls?.configure(isAuthenticated && user?.id ? String(user.id) : '', AppState.currentState === 'active');
     const answerFromNotification = async () => {
       if (!isAuthenticated || !user?.id || disposed || answering || !socketRef.current?.connected || !nativeCalls) return;
       answering = true;
       try {
-        const raw = await nativeCalls.consumeAnswer();
-        if (!raw || disposed) return;
-        const chosen = JSON.parse(raw);
-        if (String(chosen.receiverId) !== String(user.id) || !(Date.parse(chosen.expiresAt) > Date.now())) return;
+        const raw = pendingAnswer ? null : await nativeCalls.consumeAnswer();
+        if (raw) pendingAnswer = JSON.parse(raw);
+        const chosen = pendingAnswer;
+        if (!chosen || disposed) return;
+        if (terminalCalls.has(chosen.callId)) { pendingAnswer = null; return; }
+        if (String(chosen.receiverId) !== String(user.id) || !(Date.parse(chosen.expiresAt) > Date.now())) { pendingAnswer = null; return; }
         const response = await api.get('/voice/calls/' + encodeURIComponent(chosen.callId));
         const call = response.data?.data;
-        if (disposed || call?.status !== 'ringing' || String(call.receiver?.id) !== String(user.id) || !(Date.parse(call.expiresAt) > Date.now())) return;
-        setActiveCall({ ...call, direction: 'incoming' });
-        await emitWithAck('call:accept', { callId: call.callId });
+        if (disposed || terminalCalls.has(chosen.callId)) { pendingAnswer = null; return; }
+        if (!['ringing', 'accepted'].includes(call?.status) || String(call.receiver?.id) !== String(user.id) || (call.status === 'ringing' && !(Date.parse(call.expiresAt) > Date.now()))) { pendingAnswer = null; return; }
+        if (call.status === 'ringing') {
+          setActiveCall({ ...call, direction: 'incoming' });
+          let ackTimer;
+          try {
+            await Promise.race([
+              emitWithAck('call:accept', { callId: call.callId }),
+              new Promise((_, reject) => { ackTimer = setTimeout(() => reject(new Error('Answer timed out')), 8000); }),
+            ]);
+          } finally { clearTimeout(ackTimer); }
+        }
         recoveryGeneration++;
-        if (!disposed) setActiveCall({ ...call, direction: 'incoming', status: 'accepted' });
+        if (!disposed && !terminalCalls.has(chosen.callId)) setActiveCall({ ...call, direction: 'incoming', status: 'accepted' });
         nativeCalls.dismiss(call.callId);
+        pendingAnswer = null;
       } catch { /* Keep a recovered call available for the normal Answer button if connection failed. */ }
       finally { answering = false; }
     };
+    const retryAnswer = () => {
+      if (disposed) return;
+      void answerFromNotification();
+      answerTimer = setTimeout(retryAnswer, 1000);
+    };
+    if (nativeCalls?.getLockedAnswer && isAuthenticated) retryAnswer();
     const recoverCall = async (callId) => {
       if (!isAuthenticated || !user?.id || disposed) return;
       const generation = recoveryGeneration;
@@ -181,18 +202,21 @@ export const RealtimeProvider = ({ children }) => {
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'accepted' }));
       });
       socket.on('call:rejected', (call = {}) => {
+        terminalCalls.add(call.callId);
         recoveryGeneration++;
         dismissCall(call.callId);
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'rejected' }));
         scheduleCallClear(1800, call.callId);
       });
       socket.on('call:missed', (call = {}) => {
+        terminalCalls.add(call.callId);
         recoveryGeneration++;
         dismissCall(call.callId);
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'missed' }));
         scheduleCallClear(1800, call.callId);
       });
       socket.on('call:ended', (call = {}) => {
+        terminalCalls.add(call.callId);
         recoveryGeneration++;
         dismissCall(call.callId);
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'ended' }));
@@ -218,6 +242,7 @@ export const RealtimeProvider = ({ children }) => {
     void connect();
     return () => {
       disposed = true;
+      clearTimeout(answerTimer);
       nativeCalls?.setForeground(false);
       receivedPush.remove();
       respondedPush.remove();
