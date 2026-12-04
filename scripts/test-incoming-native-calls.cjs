@@ -14,7 +14,7 @@ const React = clientRequire('react');
 const { createRoot } = clientRequire('react-dom/client');
 const h = React.createElement;
 
-async function fixture({ authenticated = true, receiverId = 2, authLoading = false, firstLookupFails = false } = {}) {
+async function fixture({ authenticated = true, receiverId = 2, authLoading = false, firstLookupFails = false, locked = false } = {}) {
   const AuthContext = React.createContext(null), events = new Map(), calls = [];
   const call = { callId: 'test-call', receiver: { id: receiverId }, status: 'ringing', expiresAt: new Date(Date.now() + 40000).toISOString() };
   let answer = JSON.stringify({ callId: call.callId, receiverId: '2', expiresAt: call.expiresAt }), appStateListener;
@@ -23,6 +23,7 @@ async function fixture({ authenticated = true, receiverId = 2, authLoading = fal
     configure: (...args) => calls.push(['configure', ...args]), setForeground: active => calls.push(['foreground', active]),
     dismiss: id => calls.push(['dismiss', id]), consumeAnswer: async () => { const value = answer; answer = null; calls.push(['consume']); return value; },
   };
+  if (locked) native.getLockedAnswer = async () => call.callId;
   const socket = { connected: false, on: (name, fn) => events.set(name, fn), off() {}, disconnect() {}, emit: (name, body, ack) => { calls.push(['emit', name, body]); ack?.({ success: true }); } };
   const mocks = {
     react: React, 'react-native': { AppState: { currentState: 'background', addEventListener: (_, fn) => { appStateListener = fn; return { remove() {} }; } }, NativeModules: { RentalHubIncomingCalls: native } },
@@ -79,6 +80,14 @@ test('a temporary network failure does not discard the Answer pressed on a locke
     await f.connect();
     assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 0);
     await f.foreground(true);
+    assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 1);
+  } finally { await f.close(); }
+});
+test('the locked phone retries accepting without an unlock or foreground transition', async () => {
+  const f = await fixture({ firstLookupFails: true, locked: true });
+  try {
+    await f.connect();
+    await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 1200)); });
     assert.equal(f.calls.filter(item => item[0] === 'emit' && item[1] === 'call:accept').length, 1);
   } finally { await f.close(); }
 });
@@ -143,6 +152,8 @@ test('locked answer keeps keyguard intact and exposes only the restricted call v
   const activity = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/MainActivity.kt'), 'utf8');
   assert.ok(activity.indexOf('addView(cover') < activity.indexOf('setCallAboveLock(true)'));
   assert.match(activity, /override fun onNewIntent[\s\S]*?protectLockedCall\(\)/);
+  assert.match(activity, /IncomingCalls\.restoreLockedAnswer\(this\)/);
+  assert.match(native, /fun restoreLockedAnswer[\s\S]*?keyguard\.isKeyguardLocked[\s\S]*?valid\(c, data\)/);
   assert.match(native, /activity\.setCallAboveLock\(true\)\s+activity\.removeLockedCallCover\(\)/);
 });
 

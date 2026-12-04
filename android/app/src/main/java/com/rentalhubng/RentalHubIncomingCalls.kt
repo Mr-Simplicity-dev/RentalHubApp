@@ -38,6 +38,13 @@ object IncomingCalls {
   @Volatile private var lockedAnswerId: String? = null
   fun lockedAnswer() = lockedAnswerId
   fun clearLockedAnswer(id: String) { if (lockedAnswerId == id) lockedAnswerId = null }
+  @Synchronized fun restoreLockedAnswer(c: Context) {
+    if (lockedAnswerId != null) return
+    val keyguard = c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (!keyguard.isKeyguardLocked) return
+    val data = runCatching { JSONObject(prefs(c).getString("answer", "") ?: "") }.getOrNull()
+    if (data != null && valid(c, data)) lockedAnswerId = data.optString("callId")
+  }
   private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   private fun manager(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
   private fun identifier(id: String) = "call:$id".hashCode()

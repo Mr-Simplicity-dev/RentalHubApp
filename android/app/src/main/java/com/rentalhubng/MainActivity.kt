@@ -20,6 +20,7 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 class MainActivity : ReactActivity() {
   private var lockedCallCover: View? = null
   private fun protectLockedCall() {
+    IncomingCalls.restoreLockedAnswer(this)
     if (IncomingCalls.lockedAnswer() == null) return
     if (lockedCallCover == null) {
       val cover = FrameLayout(this).apply {
