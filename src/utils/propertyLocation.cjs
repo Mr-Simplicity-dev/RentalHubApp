@@ -5,6 +5,11 @@ const requestPropertyLocation = async (locationApi, timeoutMs = 15000) => {
     error.code = permission.canAskAgain ? 'LOCATION_PERMISSION_DENIED' : 'LOCATION_PERMISSION_BLOCKED';
     throw error;
   }
+  if (typeof locationApi.hasServicesEnabledAsync === 'function' && !(await locationApi.hasServicesEnabledAsync())) {
+    const error = new Error('Turn on location services to use GPS.');
+    error.code = 'LOCATION_SERVICES_DISABLED';
+    throw error;
+  }
 
   let timeoutId;
   try {
@@ -22,9 +27,15 @@ const requestPropertyLocation = async (locationApi, timeoutMs = 15000) => {
       }),
     ]);
 
+    const { latitude, longitude } = position?.coords || {};
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+      const error = new Error('GPS returned an invalid location. Please retry or enter coordinates manually.');
+      error.code = 'LOCATION_INVALID';
+      throw error;
+    }
     return {
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
+      latitude,
+      longitude,
       accuracy: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
     };
   } finally {

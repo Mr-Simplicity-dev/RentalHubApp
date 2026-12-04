@@ -4,7 +4,6 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import Toast from 'react-native-toast-message';
-import * as Notifications from 'expo-notifications';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import SelectField from '../../components/common/SelectField';
@@ -17,7 +16,7 @@ import OperationNoteModal from '../../components/admin/OperationNoteModal';
 import { superAdminService } from '../../services/superAdminService';
 import { getIdentityRequirements } from '../../utils/identityReview.cjs';
 import { authService } from '../../services/authService';
-import { notificationService } from '../../services/notificationService';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { API_BASE_URL } from '../../services/api';
 import { storageService } from '../../services/storageService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
@@ -313,7 +312,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const [passportPreview, setPassportPreview] = useState(null);
   const [passportPhotoStatus, setPassportPhotoStatus] = useState('idle');
   const [passportPhotoRetry, setPassportPhotoRetry] = useState(0);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { total: unreadCount } = useUnreadActivity();
   const [properties, setProperties] = useState([]);
   const [reports, setReports] = useState([]);
   const [broadcasts, setBroadcasts] = useState([]);
@@ -434,26 +433,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
     return () => navigation.setOptions({ headerRight: undefined });
   }, [navigation, unreadCount, interfaceLanguage]);
 
-  const loadUnreadCount = async () => {
-    try {
-      const response = await notificationService.getUnreadActivity();
-      setUnreadCount(Number(response?.data?.total || 0));
-    } catch (error) {
-      // keep the previous count
-    }
-  };
-
-  useEffect(() => {
-    loadUnreadCount();
-    const focusSub = navigation.addListener('focus', loadUnreadCount);
-    const receivedSub = Notifications.addNotificationReceivedListener(() => {
-      loadUnreadCount();
-    });
-    return () => {
-      focusSub();
-      receivedSub.remove();
-    };
-  }, [navigation]);
   const [editingLawyerId, setEditingLawyerId] = useState(null);
   const [lawyerApplications, setLawyerApplications] = useState([]);
   const [showLawyerApplications, setShowLawyerApplications] = useState(false);

@@ -114,14 +114,15 @@ global.window = dom.window; global.document = dom.window.document; global.IS_REA
 const React = clientRequire('react'), { createRoot } = clientRequire('react-dom/client'), h = React.createElement;
 
 test('failed registration retries, refreshes a rotated token, and stops after logout', async () => {
-  const AuthContext = React.createContext(null), registrations = [], timers = new Map();
+  const AuthContext = React.createContext(null), RealtimeContext = React.createContext(null), registrations = [], timers = new Map(), events = new Map(), syncs = [];
+  const realtime = { connected: true, subscribe: (event, fn) => { events.set(event, fn); return () => events.delete(event); } };
   let timerId = 0, tokenListener, appListener, failures = 1;
   const mocks = {
     react: React, 'react-native': { AppState: { currentState: 'active', addEventListener: (_, fn) => { appListener = fn; return { remove() {} }; } }, Linking: {} },
     'expo-notifications': { addPushTokenListener: fn => { tokenListener = fn; return { remove() {} }; }, addNotificationResponseReceivedListener: () => ({ remove() {} }), addNotificationReceivedListener: () => ({ remove() {} }), getLastNotificationResponseAsync: async () => null },
-    '../services/notificationService': { notificationService: {} }, '../navigation/navigationRef': {}, '../context/AuthContext': { AuthContext }, './AuthContext': { AuthContext },
+    '../services/notificationService': { notificationService: {} }, '../navigation/navigationRef': {}, '../context/AuthContext': { AuthContext }, './AuthContext': { AuthContext }, './RealtimeContext': { RealtimeContext },
     '../services/pushNotificationService': { configureNotificationPresentation() {}, registerForPushNotifications: async options => { registrations.push(options); if (failures-- > 0) throw Error('network unavailable'); return { success: true }; } },
-    '../services/appBadgeService': { resetBadgeSession: async () => {}, syncAppIconBadge: async () => {}, subscribeBadgeSettings: () => () => {} },
+    '../services/appBadgeService': { resetBadgeSession: async () => {}, syncAppIconBadge: async reason => syncs.push(reason), subscribeBadgeSettings: () => () => {} },
   };
   const module = { exports: {} };
   vm.runInNewContext(compile('src/context/NotificationContext.js'), {
@@ -130,7 +131,7 @@ test('failed registration retries, refreshes a rotated token, and stops after lo
     setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: id => timers.delete(id),
   });
   const root = createRoot(document.createElement('div'));
-  const render = (signedIn, loading = false) => root.render(h(AuthContext.Provider, { value: { isAuthenticated: signedIn, user: signedIn ? { id: 2 } : null, loading } }, h(module.exports.NotificationProvider, null, 'App')));
+  const render = (signedIn, loading = false) => root.render(h(AuthContext.Provider, { value: { isAuthenticated: signedIn, user: signedIn ? { id: 2 } : null, loading } }, h(RealtimeContext.Provider,{value:realtime},h(module.exports.NotificationProvider, null, 'App'))));
   try {
     await React.act(async () => render(false, true)); assert.equal(registrations.length, 0);
     await React.act(async () => render(true)); assert.equal(registrations.length, 1); assert.equal(registrations[0].requestPermission, true);
@@ -138,7 +139,11 @@ test('failed registration retries, refreshes a rotated token, and stops after lo
     assert.equal(registrations.length, 2); assert.equal(registrations[1].requestPermission, false);
     await React.act(async () => tokenListener()); assert.equal(registrations.length, 3);
     await React.act(async () => appListener('active')); assert.equal(registrations.length, 3);
+    await React.act(async () => events.get('unread:changed')());
+    await React.act(async () => [...timers.values()].at(-1)());
+    assert.ok(syncs.includes('realtime_unread_change'));
     await React.act(async () => render(false));
+    assert.equal(events.size,0);
     await React.act(async () => tokenListener()); assert.equal(registrations.length, 3);
   } finally { await React.act(async () => root.unmount()); }
 });
@@ -148,7 +153,7 @@ test('a cold notification tap waits for navigation, falls back safely, and stops
   let next = 0;
   const mocks = {
     react: React, 'react-native': { Linking: { openURL: () => { throw Error('Unexpected external link'); } } },
-    'expo-notifications': {}, './AuthContext': { AuthContext: React.createContext(null) },
+    'expo-notifications': {}, './AuthContext': { AuthContext: React.createContext(null) }, './RealtimeContext': { RealtimeContext: React.createContext(null) },
     '../services/pushNotificationService': { configureNotificationPresentation() {} },
     '../services/notificationService': { notificationService: { markAsRead: async id => reads.push(id) } },
     '../services/appBadgeService': { syncAppIconBadge: async () => {} },

@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { notificationService } from '../../services/notificationService';
 import { syncAppIconBadge } from '../../services/appBadgeService';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { openNotificationDestination, openNotificationLink } from '../../navigation/navigationRef';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import { colors, radius, typography, typeScale } from '../../theme';
@@ -29,6 +30,7 @@ const notificationVisual = (type = '') => {
 };
 
 const NotificationsScreen = ({ navigation, route }) => {
+  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -176,11 +178,18 @@ const NotificationsScreen = ({ navigation, route }) => {
         data={items}
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
-          !loading && items.length ? (
+          <>
+          {unreadMessages > 0 && <TouchableOpacity accessibilityRole="button" onPress={() => openNotificationDestination({screen:'Messages'})} style={[styles.card, styles.cardUnread]}>
+            <View style={[styles.itemIcon, { backgroundColor: colors.surfaceBlue }]}><Icon name="mail-unread-outline" size={20} color={colors.blue} /></View>
+            <View style={styles.cardBody}><AppText style={styles.cardTitle}>{ui('Unread messages')}: {unreadMessages}</AppText><AppText style={styles.cardMessage}>{ui('Open your inbox to read your messages.')}</AppText></View>
+            <Icon name="chevron-forward" size={20} color={colors.blue} />
+          </TouchableOpacity>}
+          {!loading && items.length ? (
             <AppText style={styles.summary}>
               {unreadCount ? ui("{value0} unread update{value1}", {value0: (unreadCount), value1: (unreadCount === 1 ? '' : ui("s"))}) : ui("You’re all caught up")}
             </AppText>
-          ) : null
+          ) : null}
+          </>
         }
         ListEmptyComponent={
           loading ? (
@@ -193,7 +202,7 @@ const NotificationsScreen = ({ navigation, route }) => {
               <View style={styles.emptyIcon}>
                 <Icon name="notifications-off-outline" size={31} color={colors.blue} />
               </View>
-              <AppText style={styles.emptyTitle}>{ui("Quiet for now")}</AppText>
+              <AppText style={styles.emptyTitle}>{unreadMessages > 0 ? ui('No other updates') : ui("Quiet for now")}</AppText>
               <AppText style={styles.emptyText}>{ui("Important property, payment and account updates will appear here.")}</AppText>
             </View>
           )

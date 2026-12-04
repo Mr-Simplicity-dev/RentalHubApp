@@ -1,4 +1,5 @@
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
@@ -15,6 +16,7 @@ import {
 } from '../../components/dashboard/DashboardKit';
 
 const AgentDashboardScreen = ({ navigation }) => {
+  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const [profile, setProfile] = useState(null);
 
@@ -83,6 +85,7 @@ const AgentDashboardScreen = ({ navigation }) => {
         />
         <ActionRow
           title={ui("Messages & Disputes")}
+          badge={unreadMessages > 0 ? String(unreadMessages) : undefined}
           subtitle={ui("Handle routine coordination tasks")}
           icon="chatbubbles-outline"
           onPress={() => navigation.navigate('Messages')}

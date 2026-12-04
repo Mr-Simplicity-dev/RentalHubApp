@@ -1,6 +1,7 @@
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import React, { useContext, useMemo } from 'react';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
@@ -292,6 +293,7 @@ const makeProtectedFeatures = (
 };
 
 const NativeToolsScreen = ({ navigation }) => {
+  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const { user, isAuthenticated } = useContext(AuthContext);
 
@@ -514,7 +516,7 @@ const NativeToolsScreen = ({ navigation }) => {
         title={item.label}
         subtitle={nativeTarget ? 'Opens inside the mobile app' : 'Native route not available for this role'}
         icon={nativeTarget ? 'phone-portrait-outline' : 'lock-closed-outline'}
-        badge={nativeTarget ? 'Native' : 'Role gated'}
+        badge={item.path === '/messages' && nativeTarget ? (unreadMessages > 0 ? String(unreadMessages) : undefined) : nativeTarget ? 'Native' : 'Role gated'}
         onPress={() => openItem(item)}
       />
     );

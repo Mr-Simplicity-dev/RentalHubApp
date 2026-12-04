@@ -9,7 +9,11 @@ test('listing entry defers native map and camera until requested, and checks And
   const screen = read('src/screens/dashboard/AddPropertyScreen.js');
   assert.match(screen, /\[mapOpen, setMapOpen\] = useState\(false\)/);
   assert.match(screen, /NativeModules\.RentalHubUpdate\?\.hasGoogleMapsKey\?\.\(\)/);
-  assert.match(screen, /\{mapAvailable && mapOpen \? \(\s*<MapView/);
+  assert.match(screen, /\{mapAvailable && mapOpen \? \(\s*<View>\s*<MapView/);
+  assert.match(screen, /onMapLoaded=\{/);
+  assert.match(screen, /setMapTimedOut\(true\)/);
+  assert.match(screen, /animateToRegion\(mapRegion/);
+  assert.match(screen, /full_address: form.full_address.trim\(\) \|\| undefined/);
   assert.match(screen, /\{validMapCoordinates\(form.latitude, form.longitude\) \? \(/);
   assert.match(screen, /\{captureOpen && <LivePropertyCapture/);
   assert.match(read('android/app/src/main/AndroidManifest.xml'), /com.google.android.geo.API_KEY.*rentalHubMapsApiKey/);
@@ -56,4 +60,10 @@ test('a slow GPS request returns a clear timeout and can be retried', async () =
   await assert.rejects(requestPropertyLocation(locationApi, 1), {
     code: 'LOCATION_TIMEOUT',
   });
+});
+
+test('disabled location services and invalid GPS fixes cannot fill the listing', async () => {
+  const base = { requestForegroundPermissionsAsync: async () => ({status:'granted'}), Accuracy:{High:6} };
+  await assert.rejects(requestPropertyLocation({...base, hasServicesEnabledAsync:async()=>false}), {code:'LOCATION_SERVICES_DISABLED'});
+  await assert.rejects(requestPropertyLocation({...base, getCurrentPositionAsync:async()=>({coords:{latitude:999,longitude:9}})}), {code:'LOCATION_INVALID'});
 });

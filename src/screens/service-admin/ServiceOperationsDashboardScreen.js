@@ -197,6 +197,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                     },
                 {
                   label: "Messages",
+                  unreadBadge: 'messages',
                   icon: 'chatbubbles-outline',
                   onPress: () => navigation.navigate('Messages'),
                 },

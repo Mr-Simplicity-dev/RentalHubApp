@@ -12,7 +12,7 @@ import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButto
 import PropertyCard from '../../components/properties/PropertyCard';
 import { useTourTarget } from '../../components/tour/TourTarget';
 import { AuthContext } from '../../context/AuthContext';
-import { syncAppIconBadge } from '../../services/appBadgeService';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { propertyService } from '../../services/propertyService';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
@@ -45,7 +45,7 @@ const HomeScreen = ({ navigation }) => {
   const [showAllStates, setShowAllStates] = useState(false);
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [savingId, setSavingId] = useState(null);
-  const [unreadTotal, setUnreadTotal] = useState(0);
+  const { total: unreadTotal } = useUnreadActivity();
 
   const featuredCards = useMemo(() => featured.slice(0, 6), [featured, interfaceLanguage]);
   const firstName = String(user?.full_name || user?.name || '').trim().split(/\s+/)[0];
@@ -163,36 +163,6 @@ const HomeScreen = ({ navigation }) => {
       setSavingId(null);
     }
   };
-
-  // Keep the in-app badge in step with the icon badge while this screen is up.
-  useEffect(() => {
-    if (!isAuthenticated || !user?.id) {
-      setUnreadTotal(0);
-      return undefined;
-    }
-
-    let cancelled = false;
-    const refreshUnread = async () => {
-      try {
-        const counts = await syncAppIconBadge('home_refresh');
-        if (!cancelled && !counts?.stale) {
-          setUnreadTotal(Number(counts?.total || 0));
-        }
-      } catch {
-        // Leave the previous number in place on a transient failure.
-      }
-    };
-
-    refreshUnread();
-    const intervalId = setInterval(refreshUnread, 30000);
-    const unsubscribe = navigation.addListener('focus', refreshUnread);
-
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-      unsubscribe();
-    };
-  }, [isAuthenticated, user?.id, navigation]);
 
   const goToPropertyList = (params = {}) => {
     navigation.navigate('PropertyList', params);

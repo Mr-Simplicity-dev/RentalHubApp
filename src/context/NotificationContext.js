@@ -17,6 +17,7 @@ import {
   syncAppIconBadge,
 } from '../services/appBadgeService';
 import { AuthContext } from './AuthContext';
+import { RealtimeContext } from './RealtimeContext';
 
 export const NotificationContext = createContext(null);
 
@@ -51,6 +52,22 @@ export const openResponse = (response, { isActive = () => true, timers } = {}) =
 
 export const NotificationProvider = ({ children }) => {
   const { isAuthenticated, user, loading: authLoading } = useContext(AuthContext);
+  const realtime = useContext(RealtimeContext);
+  const subscribe = realtime?.subscribe;
+  const connected = realtime?.connected;
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?.id) return undefined;
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { void syncAppIconBadge('realtime_unread_change').catch(() => {}); }, 150);
+    };
+    void syncAppIconBadge('realtime_connected').catch(() => {});
+    const subscriptions = ['unread:changed', 'message:new', 'message:read', 'message:deleted', 'notification:new']
+      .map(event => subscribe?.(event, refresh));
+    return () => { clearTimeout(timer); subscriptions.forEach(unsubscribe => unsubscribe?.()); };
+  }, [authLoading, isAuthenticated, user?.id, subscribe, connected]);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {

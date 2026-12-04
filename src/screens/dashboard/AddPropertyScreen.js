@@ -12,6 +12,7 @@ import Button from '../../components/common/Button';
 import SelectField from '../../components/common/SelectField';
 import OptionPickerModal from '../../components/common/OptionPickerModal';
 import ListingAssistancePanel from '../../components/properties/ListingAssistancePanel';
+import PropertyVideoPlayer from '../../components/properties/PropertyVideoPlayer';
 import { AuthContext } from '../../context/AuthContext';
 import LivePropertyCapture, {
   MAX_PROPERTY_PHOTOS,
@@ -42,18 +43,33 @@ const AddPropertyScreen = ({ navigation }) => {
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [previewClip, setPreviewClip] = useState(null);
+  const [validationMessage, setValidationMessage] = useState('');
   const [locationOptions, setLocationOptions] = useState([]);
   const [locationOptionsError, setLocationOptionsError] = useState('');
   const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [lgaPickerOpen, setLgaPickerOpen] = useState(false);
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
   const submitInProgress = React.useRef(false);
+  const submissionAttempted = React.useRef(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [locationAccuracy, setLocationAccuracy] = useState(null);
   const [mapRegion, setMapRegion] = useState(DEFAULT_MAP_REGION);
   const [mapAvailable, setMapAvailable] = useState(Platform.OS === 'ios');
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapTimedOut, setMapTimedOut] = useState(false);
+  const [mapAttempt, setMapAttempt] = useState(0);
+  const mapRef = React.useRef(null);
+  useEffect(() => {
+    if (!mapOpen || mapLoaded) return undefined;
+    const timer = setTimeout(() => setMapTimedOut(true), 12000);
+    return () => clearTimeout(timer);
+  }, [mapOpen, mapLoaded, mapAttempt]);
+  useEffect(() => {
+    if (mapOpen && mapLoaded) mapRef.current?.animateToRegion(mapRegion, 350);
+  }, [mapOpen, mapLoaded, mapRegion]);
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
     let active = true;
@@ -132,6 +148,7 @@ const AddPropertyScreen = ({ navigation }) => {
   );
 
   const onChange = (key, value) => {
+    setValidationMessage('');
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -171,6 +188,8 @@ const AddPropertyScreen = ({ navigation }) => {
             ? ui('Location access is blocked. Enable it in app settings, or enter coordinates manually.')
             : error?.code === 'LOCATION_TIMEOUT'
               ? ui('Getting your location took too long. Retry or enter coordinates manually.')
+              : error?.code === 'LOCATION_SERVICES_DISABLED'
+                ? ui('Turn on location services to use GPS, or enter coordinates manually.')
               : error?.message || ui('Could not get your location. Retry or enter coordinates manually.');
         setLocationError(message);
       }
@@ -180,6 +199,9 @@ const AddPropertyScreen = ({ navigation }) => {
   };
 
   const handleManualCoordinateChange = (axis, value) => {
+    locationRequestId.current += 1;
+    setLocationLoading(false);
+    setLocationError('');
     const next = { ...form, [axis]: value };
     setForm(next);
     setLocationAccuracy(null);
@@ -219,6 +241,7 @@ const AddPropertyScreen = ({ navigation }) => {
   };
 
   const handleRemoveClip = (index) => {
+    setPreviewClip(null);
     setClips((current) => current.filter((_, itemIndex) => itemIndex !== index));
     setClipCaptureTokens((current) => current.filter((_, tokenIndex) => tokenIndex !== index));
   };
@@ -251,22 +274,25 @@ const AddPropertyScreen = ({ navigation }) => {
   const handleSubmit = async () => {
     if (submitInProgress.current) return;
     if (createdPropertyId) return retryOptionalClips();
-    if (
-      !form.title.trim() ||
-      !form.description.trim() ||
-      !form.state_id ||
-      !form.lga_name ||
-      !form.city.trim() ||
-      !form.area.trim() ||
-      !form.rent_amount ||
-      !form.latitude ||
-      !form.longitude
-    ) {
+    setValidationMessage('');
+    const missing = [
+      ['title', 'Property title'], ['description', 'Description'], ['state_id', 'State'],
+      ['lga_name', 'LGA'], ['city', 'City'], ['area', 'Area'],
+      ['rent_amount', 'Rent amount'], ['latitude', 'Latitude'], ['longitude', 'Longitude'],
+    ].filter(([key]) => !String(form[key] ?? '').trim()).map(([, label]) => ui(label));
+    if (missing.length) {
+      setValidationMessage(ui('Complete required fields') + ': ' + missing.join(', '));
       Toast.show({
         type: 'error',
         text1: ui("Complete required fields"),
-        text2: ui("Title, description, State, LGA, coordinates and rent are required."),
+        text2: missing.join(', '),
       });
+      return;
+    }
+    if (!Number.isFinite(Number(form.rent_amount)) || Number(form.rent_amount) <= 0 ||
+        !['bedrooms', 'bathrooms', 'parking_spaces'].every(key => Number.isInteger(Number(form[key])) && Number(form[key]) >= 0)) {
+      setValidationMessage(ui('Enter a positive rent amount and valid whole numbers for rooms and parking.'));
+      Toast.show({ type: 'error', text1: ui('Check rent and room counts'), text2: ui('Enter a positive rent amount and valid whole numbers for rooms and parking.') });
       return;
     }
 
@@ -290,6 +316,11 @@ const AddPropertyScreen = ({ navigation }) => {
       return;
     }
 
+    const expiredPhotos = images.map((photo, index) => photo.captureExpiresAt && photo.captureExpiresAt <= Date.now() ? index + 1 : null).filter(Boolean);
+    if (!submissionAttempted.current && expiredPhotos.length) {
+      Toast.show({ type: 'error', text1: ui('Live photo session expired'), text2: ui('Retake expired photos: {value0}', { value0: expiredPhotos.join(', ') }) });
+      return;
+    }
     const latitude = Number(form.latitude);
     const longitude = Number(form.longitude);
     if (
@@ -312,6 +343,7 @@ const AddPropertyScreen = ({ navigation }) => {
     try {
       const payload = {
         ...form,
+        full_address: form.full_address.trim() || undefined,
         submission_key: submissionKey,
         bedrooms: Number(form.bedrooms || 0),
         bathrooms: Number(form.bathrooms || 0),
@@ -332,6 +364,7 @@ const AddPropertyScreen = ({ navigation }) => {
         image_capture_source: 'live_camera',
         image_capture_tokens: JSON.stringify(imageCaptureTokens),
       };
+      submissionAttempted.current = true;
       const response = await propertyService.createProperty(payload);
       if (response.success) {
         const createdId = response.data?.id || response.data?.property?.id;
@@ -364,6 +397,7 @@ const AddPropertyScreen = ({ navigation }) => {
         });
       }
     } catch (error) {
+      if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') submissionAttempted.current = false;
       Toast.show({
         type: 'error',
         text1: ui("Creation failed"),
@@ -402,9 +436,10 @@ const AddPropertyScreen = ({ navigation }) => {
 
       <AppText style={styles.sectionLabel}>{ui("PROPERTY DETAILS")}</AppText>
       <View style={styles.card}>
-      <Input label={ui("Title")} value={form.title} onChangeText={(value) => onChange('title', value)} />
+      <AppText style={styles.coordinateHint}>{ui('Fields marked * are required.')}</AppText>
+      <Input label={ui("Title") + ' *'} value={form.title} onChangeText={(value) => onChange('title', value)} />
       <Input
-        label={ui("Description")}
+        label={ui("Description") + ' *'}
         value={form.description}
         onChangeText={(value) => onChange('description', value)}
         multiline
@@ -451,7 +486,7 @@ const AddPropertyScreen = ({ navigation }) => {
 
       <AppText style={styles.sectionLabel}>{ui("PROPERTY PHOTOS")}</AppText>
       <View style={styles.card}>
-        <AppText style={styles.fieldLabel}>{ui("Live photos")}</AppText>
+        <AppText style={styles.fieldLabel}>{ui("Live photos") + ' *'}</AppText>
         <AppText style={styles.photoHint}>{ui("Property photos must be captured live in the app. Gallery images are not accepted. Up to 8 photos. Add optional clips in photo/clip mode.")}</AppText>
 
         {images.length > 0 || clips.length > 0 ? (
@@ -459,6 +494,7 @@ const AddPropertyScreen = ({ navigation }) => {
             {images.map((photo, index) => (
               <View key={`${photo.uri}-${index}`} style={styles.photoItem}>
                 <Image source={{ uri: photo.uri }} style={styles.photoThumb} />
+                {photo.captureExpiresAt && photo.captureExpiresAt <= Date.now() ? <AppText style={styles.locationError}>{ui('Expired — retake')}</AppText> : null}
                 <TouchableOpacity
                   accessibilityLabel={ui("Remove photo {value0}", {value0: (index + 1)})}
                   onPress={() => handleRemovePhoto(index)}
@@ -469,9 +505,9 @@ const AddPropertyScreen = ({ navigation }) => {
             ))}
             {clips.map((clip, index) => (
               <View key={`${clip.uri}-${index}`} style={styles.clipItem}>
-                <View style={styles.clipIcon}>
+                <TouchableOpacity accessibilityLabel={ui('Preview clip {value0}', {value0: index + 1})} onPress={() => setPreviewClip(clip.uri)} style={styles.clipIcon}>
                   <Icon name="videocam" size={16} color={colors.white} />
-                </View>
+                </TouchableOpacity>
                 <AppText style={styles.clipLabel} numberOfLines={1}>{ui("Clip")}{index + 1}
                 </AppText>
                 <TouchableOpacity
@@ -484,10 +520,14 @@ const AddPropertyScreen = ({ navigation }) => {
             ))}
           </View>
         ) : null}
+        {previewClip && <View>
+          <PropertyVideoPlayer key={previewClip} uri={previewClip} title={ui('Preview recorded clip')} />
+          <Button title={ui('Close preview')} variant="outline" onPress={() => setPreviewClip(null)} />
+        </View>}
 
         <TouchableOpacity
           accessibilityLabel={ui("Open live camera")}
-          onPress={() => setCaptureOpen(true)}
+          onPress={() => { setPreviewClip(null); setCaptureOpen(true); }}
           disabled={images.length >= MAX_PROPERTY_PHOTOS && clips.length >= MAX_PROPERTY_CLIPS}
           style={[
             styles.captureButton,
@@ -508,14 +548,14 @@ const AddPropertyScreen = ({ navigation }) => {
         <AppText style={styles.locationError}>{locationOptionsError}</AppText>
       ) : null}
       <SelectField
-        label={ui("State")}
+        label={ui("State") + ' *'}
         value={form.state}
         placeholder={ui("Select State")}
         onPress={() => setStatePickerOpen(true)}
         disabled={!locationOptions.length}
       />
       <SelectField
-        label={ui("LGA")}
+        label={ui("LGA") + ' *'}
         value={form.lga_name}
         placeholder={ui("Select LGA")}
         onPress={() => setLgaPickerOpen(true)}
@@ -527,38 +567,57 @@ const AddPropertyScreen = ({ navigation }) => {
           initialLgaName={form.lga_name}
         />
       ) : null}
-      <Input label={ui("City")} value={form.city} onChangeText={(value) => onChange('city', value)} />
-      <Input label={ui("Area")} value={form.area} onChangeText={(value) => onChange('area', value)} />
+      <Input label={ui("City") + ' *'} value={form.city} onChangeText={(value) => onChange('city', value)} />
+      <Input label={ui("Area") + ' *'} value={form.area} onChangeText={(value) => onChange('area', value)} />
       <Input
-        label={ui("Full address")}
+        label={ui("Full address") + ' (' + ui('Optional') + ')'}
         value={form.full_address}
         onChangeText={(value) => onChange('full_address', value)}
         placeholder={ui("Street and building details")}
       />
       <AppText style={styles.coordinateHint}>{ui("Use current location only when you are physically at the property. Confirm the pin is on the property; your home location is not used automatically.")}</AppText>
       {mapAvailable && (
-        <TouchableOpacity accessibilityRole="button" onPress={() => setMapOpen((current) => !current)} style={styles.locationButton}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => {
+          setMapLoaded(false); setMapTimedOut(false); setMapOpen((current) => !current);
+        }} style={styles.locationButton}>
           <Icon name="map-outline" size={18} color={colors.white} />
           <AppText style={styles.locationButtonText}>{mapOpen ? ui('Close location map') : ui('Open location map')}</AppText>
         </TouchableOpacity>
       )}
       {mapAvailable && mapOpen ? (
+        <View>
         <MapView
+          key={mapAttempt}
+          ref={mapRef}
           style={styles.propertyMap}
-          region={mapRegion}
-          onRegionChangeComplete={setMapRegion}
-          onPress={(event) => setPropertyCoordinates(event.nativeEvent.coordinate)}
+          initialRegion={mapRegion}
+          onMapReady={() => { if (Platform.OS === 'ios') { setMapLoaded(true); setMapTimedOut(false); } }}
+          onMapLoaded={() => { setMapLoaded(true); setMapTimedOut(false); }}
+          onPress={(event) => {
+            locationRequestId.current += 1; setLocationLoading(false);
+            setPropertyCoordinates(event.nativeEvent.coordinate);
+          }}
           accessibilityLabel={ui('Property location map')}
         >
           {validMapCoordinates(form.latitude, form.longitude) ? (
             <Marker
               coordinate={{ latitude: Number(form.latitude), longitude: Number(form.longitude) }}
               draggable
-              onDragEnd={(event) => setPropertyCoordinates(event.nativeEvent.coordinate)}
+              onDragEnd={(event) => {
+                locationRequestId.current += 1; setLocationLoading(false);
+                setPropertyCoordinates(event.nativeEvent.coordinate);
+              }}
               title={ui('Property location')}
             />
           ) : null}
         </MapView>
+        {!mapLoaded && <AppText style={mapTimedOut ? styles.locationError : styles.coordinateHint}>
+          {mapTimedOut ? ui('Map could not load. GPS and manual coordinates still work.') : ui('Loading map…')}
+        </AppText>}
+        {mapTimedOut && <TouchableOpacity accessibilityRole="button" style={styles.locationButton} onPress={() => {
+          setMapTimedOut(false); setMapLoaded(false); setMapAttempt(value => value + 1);
+        }}><AppText style={styles.locationButtonText}>{ui('Retry map')}</AppText></TouchableOpacity>}
+        </View>
       ) : !mapAvailable ? (
         <AppText style={styles.locationError}>
           {ui('The Android map is not configured on this build. You can still use GPS and enter coordinates manually.')}
@@ -596,10 +655,10 @@ const AddPropertyScreen = ({ navigation }) => {
       ) : null}
       <View style={styles.numberRow}>
         <View style={styles.numberField}>
-          <Input label={ui("Latitude")} value={form.latitude} onChangeText={(value) => handleManualCoordinateChange('latitude', value)} keyboardType="decimal-pad" placeholder="6.5244" />
+          <Input label={ui("Latitude") + ' *'} value={form.latitude} onChangeText={(value) => handleManualCoordinateChange('latitude', value)} keyboardType="decimal-pad" placeholder="6.5244" />
         </View>
         <View style={styles.numberField}>
-          <Input label={ui("Longitude")} value={form.longitude} onChangeText={(value) => handleManualCoordinateChange('longitude', value)} keyboardType="decimal-pad" placeholder="3.3792" />
+          <Input label={ui("Longitude") + ' *'} value={form.longitude} onChangeText={(value) => handleManualCoordinateChange('longitude', value)} keyboardType="decimal-pad" placeholder="3.3792" />
         </View>
       </View>
       </View>
@@ -607,7 +666,7 @@ const AddPropertyScreen = ({ navigation }) => {
       <AppText style={styles.sectionLabel}>{ui("PRICING")}</AppText>
       <View style={styles.card}>
       <Input
-        label={ui("Rent Amount")}
+        label={ui("Rent Amount") + ' *'}
         value={form.rent_amount}
         onChangeText={(value) => onChange('rent_amount', value)}
         keyboardType="number-pad"
@@ -627,6 +686,7 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
       </View>
 
+      {!!validationMessage && <AppText accessibilityRole="alert" style={styles.locationError}>{validationMessage}</AppText>}
       <Button
         title={createdPropertyId ? (clips.length ? ui("Retry optional clip upload") : ui("Continue to My Properties")) : ui("Submit for review")}
         onPress={handleSubmit}

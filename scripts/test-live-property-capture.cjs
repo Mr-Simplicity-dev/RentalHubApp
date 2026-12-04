@@ -95,6 +95,16 @@ test('the camera modal resets to photo mode when it closes and reopens', () => {
   assert.match(source, /cleanupCameraRecording\(\{[\s\S]*?recordingCancelledRef,[\s\S]*?\}\)/);
 });
 
+test('photo-to-clip capture releases old preview, has a bounded retry and invites optional clips', () => {
+  const screen = fs.readFileSync(path.join(__dirname, '../src/components/properties/LivePropertyCapture.js'), 'utf8');
+  assert.match(screen, /setTimeout\(\(\) => setCameraMounted\(true\), 350\)/);
+  assert.match(screen, /setCameraMounted\(false\)/);
+  assert.match(screen, /Camera preview could not start\. Retry camera/);
+  assert.match(screen, /All eight photos captured/);
+  assert.match(screen, /Record optional clips/);
+  assert.match(screen, /captureExpiresAt/);
+});
+
 test('a saved property retries clips without creating another listing or requiring its old photos', async () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/screens/dashboard/AddPropertyScreen.js'), 'utf8');
   const start = source.indexOf('  const retryOptionalClips = async');

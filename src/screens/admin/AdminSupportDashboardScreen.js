@@ -17,6 +17,7 @@ import {
 } from '../../components/dashboard/DashboardKit';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 
 const LABELS = {
   lga: { get "eyebrow"() { return "LGA SUPPORT"; }, get "title"() { return "Local support desk"; } },
@@ -25,6 +26,7 @@ const LABELS = {
 };
 
 const AdminSupportDashboardScreen = ({ navigation, route }) => {
+  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = 'en';
   const { user } = useContext(AuthContext);
   const role = String(user?.user_type || '').trim().toLowerCase();
@@ -101,6 +103,7 @@ const AdminSupportDashboardScreen = ({ navigation, route }) => {
         />
         <ActionRow
           title={"Messages"}
+          badge={unreadMessages > 0 ? String(unreadMessages) : undefined}
           subtitle={"Open staff and customer conversations."}
           icon="chatbubbles-outline"
           onPress={() => navigation.navigate('Messages')}

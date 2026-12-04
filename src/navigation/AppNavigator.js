@@ -4,6 +4,7 @@ import AdminConductScreen from '../screens/shared/AdminConductScreen';
 import SupportLanguageScreen from '../screens/shared/SupportLanguageScreen';
 import { translateUi as ui } from '../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../i18n/useInterfaceLanguage';
+import useUnreadActivity from '../hooks/useUnreadActivity';
 import React, { useContext, useEffect } from 'react';
 import { AppState, BackHandler, Linking, Platform } from 'react-native';
 import BrandSplash from '../components/brand/BrandSplash';
@@ -520,7 +521,7 @@ const ServiceAdminRoot = () => {  return (<Stack.Navigator screenOptions={screen
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
-const MainTabs = () => { useInterfaceLanguage(); return (<Tab.Navigator
+const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useUnreadActivity(); return (<Tab.Navigator
     screenOptions={({ route }) => ({
       tabBarIcon: ({ focused, color, size }) => tabIcon(route.name, focused, color, size),
       tabBarActiveTintColor: colors.blue,
@@ -545,7 +546,7 @@ const MainTabs = () => { useInterfaceLanguage(); return (<Tab.Navigator
     <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: ui("Explore") }} />
     <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: ui("My Hub") }} />
     <Tab.Screen name="Applications" component={ApplicationsScreen} options={{ title: ui("Applications") }} />
-    <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages") }} />
+    <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages"), tabBarBadge: unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : undefined }} />
   </Tab.Navigator>); };
 
 const TenantRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator screenOptions={screenOptions}>

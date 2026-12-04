@@ -73,6 +73,18 @@ let refreshVersion = 0;
 let badgeQueue = Promise.resolve();
 let lastTrackedCountsSignature = null;
 let lastSummaryFailureAt = 0;
+const emptyUnreadActivity = Object.freeze({ total: 0, unreadMessages: 0, unreadNotifications: 0, unreadMissedCalls: 0, unreadOtherUpdates: 0 });
+let unreadActivity = emptyUnreadActivity;
+const unreadListeners = new Set();
+export const getUnreadActivitySnapshot = () => unreadActivity;
+export const subscribeUnreadActivity = listener => {
+  unreadListeners.add(listener);
+  return () => unreadListeners.delete(listener);
+};
+const publishUnreadActivity = counts => {
+  unreadActivity = counts;
+  unreadListeners.forEach(listener => listener());
+};
 const SUMMARY_FAILURE_TELEMETRY_COOLDOWN_MS = 15 * 60 * 1000;
 
 const ensureSummaryChannel = async () => {
@@ -90,6 +102,7 @@ export const resetBadgeSession = () => {
   sessionVersion += 1;
   lastTrackedCountsSignature = null;
   lastSummaryFailureAt = 0;
+  publishUnreadActivity(emptyUnreadActivity);
   return clearAppIconBadge();
 };
 export const setAppIconBadgeCount = (count, activity = null) => {
@@ -190,13 +203,14 @@ export const syncAppIconBadge = async (reason = 'manual') => {
   const refresh = ++refreshVersion;
   const settings = await getAppSettings();
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
-  if (settings.notificationBadges === false) {
-    await clearAppIconBadge();
-    return { total: 0, disabled: true };
-  }
-
   const counts = await fetchUnreadActivityCount();
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
+  // Disabling the launcher badge must not disable unread counts inside RentalHub.
+  publishUnreadActivity(counts);
+  if (settings.notificationBadges === false) {
+    await clearAppIconBadge();
+    return { ...counts, disabled: true };
+  }
   await setAppIconBadgeCount(counts.total, counts);
   const signature = [counts.total, counts.unreadMessages, counts.unreadNotifications].join(':');
   if (signature !== lastTrackedCountsSignature) {

@@ -4,6 +4,7 @@ import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButto
 import NotificationBell from '../../components/common/NotificationBell';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import {useTour} from '../../context/TourContext';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, RefreshControl, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -234,6 +235,7 @@ const getTenantSubscriptionValue = (stats = {}) => {
 };
 
 const DashboardScreen = ({ navigation }) => {
+  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const { user } = useContext(AuthContext);
   const {walkthroughVisible,steps:tourSteps,currentStep:tourStepIndex}=useTour();
@@ -928,7 +930,7 @@ const DashboardScreen = ({ navigation }) => {
             />
             <StatCard
               title={ui("Unread Messages")}
-              value={stats.unread_messages}
+              value={unreadMessages}
               icon="mail-unread-outline"
               tourTarget="tenant_messages"
               onPress={() => navigation.navigate('Messages')}
@@ -1009,7 +1011,7 @@ const DashboardScreen = ({ navigation }) => {
             />
             <StatCard
               title={ui("Unread Messages")}
-              value={stats.unread_messages}
+              value={unreadMessages}
               icon="mail-unread-outline"
               tourTarget="landlord_messages"
               onPress={() => navigation.navigate('Messages')}

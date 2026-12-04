@@ -1,12 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppText from './AppText';
 import { colors, typography } from '../../theme';
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
-import { notificationService } from '../../services/notificationService';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 
@@ -14,28 +13,7 @@ const NotificationBell = ({ variant = 'dark', style }) => {
   useInterfaceLanguage();
   const navigation = useNavigation();
   const { hitSlop } = useAccessibilityPreferences();
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const loadUnreadCount = useCallback(async () => {
-    try {
-      const response = await notificationService.getUnreadActivity();
-      setUnreadCount(Number(response?.data?.total || 0));
-    } catch (error) {
-      // Keep the last known count when the refresh fails.
-    }
-  }, []);
-
-  useEffect(() => {
-    loadUnreadCount();
-    const focusSub = navigation.addListener('focus', loadUnreadCount);
-    const receivedSub = Notifications.addNotificationReceivedListener(() => {
-      loadUnreadCount();
-    });
-    return () => {
-      focusSub();
-      receivedSub.remove();
-    };
-  }, [loadUnreadCount, navigation]);
+  const { total: unreadCount } = useUnreadActivity();
 
   return (
     <TouchableOpacity

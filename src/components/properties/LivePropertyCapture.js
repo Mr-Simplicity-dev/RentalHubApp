@@ -65,6 +65,10 @@ const LivePropertyCapture = ({
   const recordingRef = useRef(false);
   const [facing, setFacing] = useState('back');
   const [ready, setReady] = useState(false);
+  const [cameraMounted, setCameraMounted] = useState(false);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [switching, setSwitching] = useState(false);
+  const switchRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(false);
   const [mode, setMode] = useState('photo');
@@ -75,9 +79,30 @@ const LivePropertyCapture = ({
   const [pendingClip, setPendingClip] = useState(null);
   const clipTimerRef = useRef(null);
 
+  // Allow the old native camera session to release before starting the next one.
+  useEffect(() => {
+    if (!visible || !permission?.granted) return undefined;
+    const timer = setTimeout(() => setCameraMounted(true), 350);
+    return () => clearTimeout(timer);
+  }, [visible, permission?.granted, mode, facing, cameraAttempt]);
+
+  useEffect(() => {
+    if (!cameraMounted || ready) return undefined;
+    const timer = setTimeout(() => setCameraError(ui('Camera preview could not start. Retry camera.')), 10000);
+    return () => clearTimeout(timer);
+  }, [cameraMounted, ready, cameraAttempt]);
+
+  const restartCamera = useCallback(() => {
+    setReady(false);
+    setCameraMounted(false);
+    setCameraError('');
+    setCameraAttempt(value => value + 1);
+  }, []);
+
   useEffect(() => {
     if (!visible) {
       cameraPermissionPromptedRef.current = false;
+      setCameraMounted(false);
       const stopError = cleanupCameraRecording({
         clipTimerRef,
         recordingRef,
@@ -133,7 +158,7 @@ const LivePropertyCapture = ({
         setCameraError(ui('Could not verify the captured photo. It is preserved; retry verification or discard it.'));
         return false;
       }
-      onCapture?.(photo, token);
+      onCapture?.({ ...photo, captureExpiresAt: Date.now() + Number(session.data.expires_in_seconds || 600) * 1000 }, token);
       setPendingPhoto(null);
       return true;
     } catch (error) {
@@ -154,7 +179,7 @@ const LivePropertyCapture = ({
         setCameraError(ui('Could not verify the recorded clip. It is preserved; retry verification or discard it.'));
         return false;
       }
-      onRecordClip?.(clip, token);
+      onRecordClip?.({ ...clip, captureExpiresAt: Date.now() + Number(session.data.expires_in_seconds || 600) * 1000 }, token);
       setPendingClip(null);
       return true;
     } catch (error) {
@@ -268,6 +293,10 @@ const LivePropertyCapture = ({
   }, [recording]);
 
   const selectMode = useCallback(async (nextMode) => {
+    if (busy || recording || pendingPhoto || pendingClip || switchRef.current || mode === nextMode) return;
+    switchRef.current = true;
+    setSwitching(true);
+    try {
     const selection = await resolveCaptureModeSelection({
       currentMode: mode,
       nextMode,
@@ -287,10 +316,11 @@ const LivePropertyCapture = ({
       setCameraError(selection.error?.message || ui('Could not request microphone permission.'));
       return;
     }
-    if (selection.cameraNeedsRemount) setReady(false);
+    if (selection.cameraNeedsRemount) restartCamera();
     setCameraError('');
     setMode(selection.mode);
-  }, [mode, microphonePermission, requestMicrophonePermission]);
+    } finally { switchRef.current = false; setSwitching(false); }
+  }, [mode, microphonePermission, requestMicrophonePermission, busy, recording, pendingPhoto, pendingClip, restartCamera]);
 
   const openAppSettings = useCallback(async () => {
     try {
@@ -334,9 +364,9 @@ const LivePropertyCapture = ({
 
     return (
       <View style={styles.cameraWrap}>
-        <CameraView
+        {cameraMounted && <CameraView
           ref={cameraRef}
-          key={`${facing}-${mode}`}
+          key={`${facing}-${mode}-${cameraAttempt}`}
           style={StyleSheet.absoluteFill}
           facing={facing}
           mode={mode === 'clip' ? 'video' : 'picture'}
@@ -348,11 +378,13 @@ const LivePropertyCapture = ({
             setReady(false);
             setCameraError(event?.message || ui('Could not start the camera. Close other camera apps and retry.'));
           }}
-        />
+        />}
+        {!ready && !cameraError && <View style={[StyleSheet.absoluteFillObject, styles.centered]} pointerEvents="none"><AppText style={styles.centeredText}>{ui('Opening camera…')}</AppText></View>}
         {flash ? <View style={styles.flash} /> : null}
         {cameraError ? (
           <View style={styles.cameraError} accessibilityRole="alert">
             <AppText style={styles.errorText}>{cameraError}</AppText>
+            {!ready && !busy && !switching && <TouchableOpacity onPress={restartCamera}><AppText style={styles.errorAction}>{ui('Retry camera')}</AppText></TouchableOpacity>}
             {pendingPhoto ? (
               <View style={styles.errorActions}>
                 <TouchableOpacity onPress={() => verifyPendingPhoto(pendingPhoto)} disabled={busy}>
@@ -392,29 +424,34 @@ const LivePropertyCapture = ({
           <View style={styles.modePill}>
             <TouchableOpacity
               accessibilityLabel={ui("Photo mode")}
-              disabled={recording}
+              disabled={recording || busy || switching || Boolean(pendingClip || pendingPhoto)}
               onPress={() => selectMode('photo')}
               style={[styles.modeButton, mode === 'photo' && styles.modeButtonActive]}>
               <AppText style={[styles.modeText, mode === 'photo' && styles.modeTextActive]}>{ui("Photo")}</AppText>
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityLabel={ui("Clip mode")}
-              disabled={recording}
+              disabled={recording || busy || switching || Boolean(pendingClip || pendingPhoto)}
               onPress={() => selectMode('clip')}
               style={[styles.modeButton, mode === 'clip' && styles.modeButtonActive]}>
               <AppText style={[styles.modeText, mode === 'clip' && styles.modeTextActive]}>{ui("Clip")}</AppText>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            accessibilityLabel={ui("Switch camera")}
-            onPress={() => {
-              setReady(false);
-              setCameraError('');
-              setFacing((current) => (current === 'back' ? 'front' : 'back'));
-            }}
-            style={styles.topButton}>
-            <Icon name="camera-reverse-outline" size={22} color={colors.white} />
-          </TouchableOpacity>
+          <View style={styles.cameraTools}>
+            <TouchableOpacity accessibilityLabel={ui('Retry camera')} disabled={recording || busy || switching || Boolean(pendingClip || pendingPhoto)} onPress={restartCamera} style={styles.topButton}>
+              <Icon name="refresh-outline" size={20} color={colors.white} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityLabel={ui("Switch camera")}
+              disabled={recording || busy || switching || Boolean(pendingClip || pendingPhoto)}
+              onPress={() => {
+                restartCamera();
+                setFacing((current) => (current === 'back' ? 'front' : 'back'));
+              }}
+              style={styles.topButton}>
+              <Icon name="camera-reverse-outline" size={22} color={colors.white} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {mode === "photo" && canCaptureMore ? (
@@ -425,6 +462,12 @@ const LivePropertyCapture = ({
             <AppText style={styles.promptHint}>{currentShot.hint}</AppText>
           </View>
         ) : null}
+        {mode === 'photo' && !canCaptureMore && <View style={styles.promptCard}>
+          <AppText style={styles.promptTitle}>{ui('All eight photos captured')}</AppText>
+          <AppText style={styles.promptHint}>{ui('Record optional clips or return to review your listing.')}</AppText>
+          {canRecordMore && <Button title={ui('Record optional clips')} onPress={() => selectMode('clip')} disabled={busy || switching} />}
+          <Button title={ui('Finish capture')} onPress={onClose} variant="secondary" disabled={busy || switching} />
+        </View>}
 
         {mode === "clip" ? (
           <View style={styles.promptCard} pointerEvents="none">
@@ -567,6 +610,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 42,
   },
+  cameraTools: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   counterPill: {
     backgroundColor: 'rgba(0,0,0,0.45)',
     borderRadius: radius.pill,

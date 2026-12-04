@@ -10,7 +10,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -62,6 +62,7 @@ const MessagesScreen = ({ navigation, route }) => {
   const [typingUserId, setTypingUserId] = useState(null);
 
   const canCompose = ['admin', 'lga_admin', 'super_admin'].includes(user?.user_type);
+  const isActuallyViewingMessages = () => navigation.isFocused() && AppState.currentState === 'active';
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -88,8 +89,9 @@ const MessagesScreen = ({ navigation, route }) => {
   const loadConversation = async (userId, { refresh = false } = {}) => {
     refresh ? setRefreshing(true) : setThreadLoading(true);
     try {
-      const response = await messageService.getConversationWithUser(userId, { limit: 100 });
+      const response = await messageService.getConversationWithUser(userId, { limit: 100, mark_read: false });
       setMessages(pickList(response, ['data', 'messages']));
+      if (!isActuallyViewingMessages()) return;
       await messageService.markConversationAsRead(userId);
       void syncAppIconBadge('message_read').catch(() => {});
       setConversations((current) =>
@@ -126,13 +128,27 @@ const MessagesScreen = ({ navigation, route }) => {
   }, [user?.user_type]);
 
   useEffect(() => {
+    const refreshVisibleMessages = () => {
+      if (!isActuallyViewingMessages()) return;
+      const otherUserId = selectedRef.current?.other_user_id;
+      if (otherUserId) void loadConversation(otherUserId).catch(() => {});
+      void loadConversations().catch(() => {});
+    };
+    const removeFocus = navigation.addListener('focus', refreshVisibleMessages);
+    const appState = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshVisibleMessages();
+    });
+    return () => { removeFocus(); appState.remove(); };
+  }, [navigation, user?.id]);
+
+  useEffect(() => {
     const updateConversation = (message) => {
       const mine = Number(message.sender_id) === Number(user?.id);
       const otherUserId = mine ? message.receiver_id : message.sender_id;
       if (!otherUserId) return;
 
       const activeThread =
-        Number(selectedRef.current?.other_user_id) === Number(otherUserId);
+        isActuallyViewingMessages() && Number(selectedRef.current?.other_user_id) === Number(otherUserId);
       setConversations((current) => {
         const existing = current.find(
           (item) => Number(item.other_user_id) === Number(otherUserId)
@@ -192,7 +208,7 @@ const MessagesScreen = ({ navigation, route }) => {
       updateConversation(message);
       if (activeThread) {
         appendMessage(message);
-        if (!mine) {
+        if (!mine && isActuallyViewingMessages()) {
           void messageService
             .markConversationAsRead(otherUserId)
             .then(() => syncAppIconBadge('message_read'))
@@ -227,6 +243,13 @@ const MessagesScreen = ({ navigation, route }) => {
         void loadConversations().catch(() => {});
       }
     );
+    const unsubscribeUnread = subscribe('unread:changed', () => {
+      if (isActuallyViewingMessages()) {
+        const otherUserId = selectedRef.current?.other_user_id;
+        if (otherUserId) void loadConversation(otherUserId).catch(() => {});
+        void loadConversations().catch(() => {});
+      }
+    });
 
     const unsubscribeTyping = subscribe('message:typing', (payload = {}) => {
       if (
@@ -246,6 +269,7 @@ const MessagesScreen = ({ navigation, route }) => {
       unsubscribeNew();
       unsubscribeRead();
       unsubscribeDeleted();
+      unsubscribeUnread();
       unsubscribeTyping();
     };
   }, [subscribe, user?.id]);

@@ -15,12 +15,18 @@ vm.runInNewContext(code,{module:moduleObject,exports:moduleObject.exports,requir
 }});
 (async()=>{
  const api=moduleObject.exports;
+ let changes=0;const unsubscribe=api.subscribeUnreadActivity(()=>changes++);
  await api.syncAppIconBadge('login');assert.equal(calls.find(x=>x[0]==='summary')[1].content.badge,7);assert.equal(calls.at(-1)[1],7);
+ assert.equal(api.getUnreadActivitySnapshot().unreadMessages,2);
+ assert.equal(api.getUnreadActivitySnapshot().total,7);
  const summary=calls.find(x=>x[0]==='summary')[1];assert.equal(summary.content.sound,false);assert.equal(summary.content.data.badgeSummary,true);assert.equal(summary.identifier,'rentalhub-unread-summary');
  calls.length=0;await api.setAppIconBadgeCount(3);assert.equal(calls.find(x=>x[0]==='summary')[1].identifier,summary.identifier);
  calls.length=0;enabled=false;await api.syncAppIconBadge();assert.ok(!calls.some(x=>x[0]==='summary'));assert.equal(calls.at(-1)[1],0);
+ assert.equal(api.getUnreadActivitySnapshot().unreadMessages,2);assert.equal(api.getUnreadActivitySnapshot().total,7);
+ result={data:{total:5,unread_notifications:5,unread_messages:0}};await api.syncAppIconBadge('message_read');assert.equal(api.getUnreadActivitySnapshot().unreadMessages,0);
  enabled=true;permission=false;calls.length=0;await api.setAppIconBadgeCount(9);assert.ok(!calls.some(x=>x[0]==='summary'));
  permission=true;let resolve;result=new Promise(r=>{resolve=r;});const pending=api.syncAppIconBadge();await new Promise(r=>setImmediate(r));await api.resetBadgeSession();calls.length=0;resolve({data:{total:99}});assert.equal((await pending).stale,true);assert.equal(calls.length,0);
+ assert.equal(api.getUnreadActivitySnapshot().total,0);assert.ok(changes>=4);unsubscribe();
  result={data:{}};await assert.rejects(api.syncAppIconBadge(),/Unavailable|unavailable/);
  platform.OS='ios';calls.length=0;await api.setAppIconBadgeCount(4);assert.equal(calls.length,1);assert.equal(calls[0][1],4);
  const source=fs.readFileSync('src/screens/admin/SuperAdminDashboardScreen.js','utf8');assert.ok(source.includes('navigation.setOptions({ headerRight:'));assert.ok(!source.includes('headerRight={('));

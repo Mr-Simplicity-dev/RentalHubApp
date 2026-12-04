@@ -7,9 +7,12 @@ import { colors, typography, typeScale } from '../../theme';
 import { useTourTarget } from '../tour/TourTarget';
 import AppText from '../common/AppText';
 import { useTour } from '../../context/TourContext';
+import useUnreadActivity from '../../hooks/useUnreadActivity';
 
 const WorkspaceCard = ({ item, groupTitle }) => {
   useInterfaceLanguage();
+  const { unreadMessages } = useUnreadActivity();
+  const messageBadge = item.unreadBadge === 'messages' ? unreadMessages : 0;
   const tourTargetProps = useTourTarget(item.tourTarget, {
     label: item.label,
     onAction: item.onPress,
@@ -27,6 +30,7 @@ const WorkspaceCard = ({ item, groupTitle }) => {
       style={styles.card}
     >
       <Icon name={item.icon} size={20} color={item.tint || colors.blue} />
+      {messageBadge > 0 && <View style={styles.badge}><AppText style={styles.badgeText}>{messageBadge > 99 ? '99+' : messageBadge}</AppText></View>}
       <AppText style={styles.cardLabel} numberOfLines={2}>
         {item.label}
       </AppText>
@@ -143,6 +147,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
   },
+  badge: { position: 'absolute', right: 6, top: 5, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#dc2626', paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
 });
 
 export default WorkspaceBoard;
