@@ -1,5 +1,5 @@
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
-import React,{useCallback,useContext,useState} from 'react';
+import React,{useCallback,useContext,useRef,useState} from 'react';
 import {ActivityIndicator,Alert,Linking,StyleSheet,View} from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import {useFocusEffect} from '@react-navigation/native';
@@ -14,8 +14,13 @@ const value=n=>n===null||n===undefined?'Not available':String(n);
 export default function SeoToolsScreen({navigation}){
  useAdminNotificationHeader(navigation);
  const {user}=useContext(AuthContext),allowed=user?.user_type==='super_admin';
- const [section,setSection]=useState('Overview'),[data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[input,setInput]=useState(''),[result,setResult]=useState(null);
- const load=useCallback(async()=>{if(!allowed)return;setBusy(true);setError('');setData(null);const path={Overview:'',Search:'/search-console/performance',Keywords:'/keywords',Rankings:'/rankings',Opportunities:'/opportunities',History:'/search-console/syncs'}[section];if(path===undefined){setBusy(false);return;}try{const r=await api.get('/admin/seo'+path);setData(section==='Overview'?r.data:r.data.data);}catch(e){setError(getErrorMessage(e,'This SEO data is not available.'));}finally{setBusy(false);}},[allowed,section]);
+ const [section,setSection]=useState('Overview'),[dataState,setDataState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[input,setInput]=useState(''),[resultState,setResultState]=useState(null);
+ const generation=useRef(0),activeSection=useRef(section);activeSection.current=section;
+ const rawData=dataState?.section===section?dataState.value:null;
+ const data=['Keywords','Opportunities','History'].includes(section)?(Array.isArray(rawData)?rawData.filter(row=>row&&typeof row==='object'):[]):rawData;
+ const result=resultState?.section===section?resultState.value:null;
+ const setData=value=>setDataState({section,value}),setResult=value=>setResultState({section,value});
+ const load=useCallback(async()=>{if(!allowed)return;const request=++generation.current;setBusy(true);setError('');setData(null);const path={Overview:'',Search:'/search-console/performance',Keywords:'/keywords',Rankings:'/rankings',Opportunities:'/opportunities',History:'/search-console/syncs'}[section];if(path===undefined){setBusy(false);return;}try{const r=await api.get('/admin/seo'+path);if(request===generation.current&&activeSection.current===section)setData(section==='Overview'?(r.data.data??r.data):section==='Rankings'?(r.data.data??r.data):r.data.data);}catch(e){if(request===generation.current&&activeSection.current===section)setError(getErrorMessage(e,'This SEO data is not available.'));}finally{if(request===generation.current&&activeSection.current===section)setBusy(false);}},[allowed,section]);
  useFocusEffect(useCallback(()=>{setResult(null);load();},[load]));
  const run=async(path,body={})=>{if(!allowed)return;setBusy(true);setError('');try{const r=await api.post('/admin/seo'+path,body);setResult(r.data.data);return r.data.data;}catch(e){setError(getErrorMessage(e,'The request could not be completed.'));return null;}finally{setBusy(false);}};
  const button=(title,onPress)=><PremiumButton title={title} onPress={onPress} disabled={busy} style={styles.action}/>;
