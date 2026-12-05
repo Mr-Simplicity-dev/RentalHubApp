@@ -114,11 +114,13 @@ test('a saved property retries clips without creating another listing or requiri
     createdPropertyId: 42,
     clips: [{ uri: 'file:///clip.mp4' }],
     clipCaptureTokens: ['clip-ticket'],
+    missingMedia: [],
     submitInProgress: { current: false },
     setLoading: () => {}, ui: value => value,
     Toast: { show: value => errors.push(value) },
     getErrorMessage: error => error.message,
     navigation: { navigate: route => navigated.push(route) },
+    draft: { clear: async () => true },
     propertyService: {
       createProperty: async () => { throw new Error('A retry must not create another property'); },
       uploadClips: async (...args) => { uploaded.push(args); return { success: true }; },

@@ -1,7 +1,8 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {Image, Linking, NativeModules, Platform, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {Alert, Image, Linking, NativeModules, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, View} from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
@@ -12,6 +13,8 @@ import Button from '../../components/common/Button';
 import SelectField from '../../components/common/SelectField';
 import OptionPickerModal from '../../components/common/OptionPickerModal';
 import ListingAssistancePanel from '../../components/properties/ListingAssistancePanel';
+import PropertyFeaturesForm from '../../components/properties/PropertyFeaturesForm';
+import usePropertyDraft from '../../hooks/usePropertyDraft';
 import PropertyVideoPlayer from '../../components/properties/PropertyVideoPlayer';
 import { AuthContext } from '../../context/AuthContext';
 import LivePropertyCapture, {
@@ -27,6 +30,7 @@ import { colors, radius, shadows, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 const propertyTypes = ['apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room'];
 const createSubmissionKey = () => `mobile-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`;
+const INITIAL_FORM={ title:'',description:'',state:'',state_id:'',lga_name:'',city:'',area:'',full_address:'',latitude:'',longitude:'',property_type:'',bedrooms:'',bathrooms:'',parking_spaces:'',rent_amount:'',payment_frequency:'yearly',amenities:'',is_available:true };
 const DEFAULT_MAP_REGION = {
   latitude: 9.082,
   longitude: 8.6753,
@@ -85,7 +89,7 @@ const AddPropertyScreen = ({ navigation }) => {
     return () => { active = false; };
   }, []);
   const locationRequestId = React.useRef(0);
-  const [submissionKey] = useState(createSubmissionKey);
+  const [submissionKey,setSubmissionKey] = useState(createSubmissionKey);
   const [images, setImages] = useState([]);
   const [imageCaptureTokens, setImageCaptureTokens] = useState([]);
   const stagedTokens = React.useRef(new Set());
@@ -100,24 +104,17 @@ const AddPropertyScreen = ({ navigation }) => {
   }, [images.length, clips.length]);
   const captureDeadline = Math.min(...[...images, ...clips].map(item => item.captureExpiresAt || Infinity));
   const captureMinutesLeft = Math.max(0, Math.ceil((captureDeadline - captureClock) / 60000));
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    state: '',
-    state_id: '',
-    lga_name: '',
-    city: '',
-    area: '',
-    full_address: '',
-    latitude: '',
-    longitude: '',
-    property_type: 'apartment',
-    bedrooms: '1',
-    bathrooms: '1',
-    parking_spaces: '0',
-    rent_amount: '',
-    payment_frequency: 'yearly',
-  });
+  const [form,setForm]=useState(INITIAL_FORM);
+  const [structuredFeatures,setStructuredFeatures]=useState({});
+  const [video,setVideo]=useState(null);
+  const [missingMedia,setMissingMedia]=useState([]);
+  const captureDraftIds=React.useRef(new Map());
+  const mediaDraftId=token=>{if(!captureDraftIds.current.has(token))captureDraftIds.current.set(token,createSubmissionKey());return captureDraftIds.current.get(token);};
+  const snapshot=useMemo(()=>({submissionKey,form,structuredFeatures,submissionAttempted:submissionAttempted.current,createdPropertyId,media:[...images.map((file,i)=>({id:mediaDraftId(imageCaptureTokens[i]),kind:'photo',file,token:imageCaptureTokens[i],mimeType:file.type||'image/jpeg',name:file.fileName||'photo.jpg',expiresAt:file.captureExpiresAt||0,staged:stagedTokens.current.has(imageCaptureTokens[i])})),...clips.map((file,i)=>({id:mediaDraftId(clipCaptureTokens[i]),kind:'clip',file,token:clipCaptureTokens[i],mimeType:file.type||'video/mp4',name:file.fileName||'clip.mp4',expiresAt:file.captureExpiresAt||0})),...(video?[{id:video.draftId,kind:'video',file:video,mimeType:video.type||'video/mp4',name:video.fileName||'video.mp4'}]:[]),...missingMedia]}),[submissionKey,form,structuredFeatures,images,imageCaptureTokens,clips,clipCaptureTokens,video,missingMedia,uploadProgress,createdPropertyId,loading]);
+  const restoreDraft=d=>{captureDraftIds.current=new Map(d.media.filter(x=>x.token).map(x=>[x.token,x.id]));setForm({...INITIAL_FORM,...d.form,latitude:String(d.form.latitude??''),longitude:String(d.form.longitude??'')});setSubmissionKey(d.submissionKey);setStructuredFeatures(d.structuredFeatures||{});const photos=d.media.filter(x=>x.kind==='photo'&&x.file),movies=d.media.filter(x=>x.kind==='clip'&&x.file),other=d.media.find(x=>x.kind==='video'&&x.file);setImages(photos.map(x=>({...x.file,captureExpiresAt:x.expiresAt})));setImageCaptureTokens(photos.map(x=>x.token));setClips(movies.map(x=>({...x.file,captureExpiresAt:x.expiresAt})));setClipCaptureTokens(movies.map(x=>x.token));setVideo(other?{...other.file,draftId:other.id}:null);setMissingMedia(d.media.filter(x=>!x.file));stagedTokens.current=new Set(d.media.filter(x=>x.staged).map(x=>x.token));submissionAttempted.current=!!d.submissionAttempted;setCreatedPropertyId(d.createdPropertyId||null);if(validMapCoordinates(d.form.latitude,d.form.longitude))setMapRegion({latitude:Number(d.form.latitude),longitude:Number(d.form.longitude),latitudeDelta:.02,longitudeDelta:.02});};
+  const resetDraft=()=>{captureDraftIds.current.clear();setForm(INITIAL_FORM);setSubmissionKey(createSubmissionKey());setStructuredFeatures({});setImages([]);setClips([]);setImageCaptureTokens([]);setClipCaptureTokens([]);setVideo(null);setMissingMedia([]);setCreatedPropertyId(null);stagedTokens.current.clear();submissionAttempted.current=false;setMapRegion(DEFAULT_MAP_REGION);};
+  const draft=usePropertyDraft({user,snapshot,restore:restoreDraft,reset:resetDraft,initialForm:INITIAL_FORM,paused:loading});
+  const selectVideo=async()=>{try{const result=await DocumentPicker.getDocumentAsync({type:['video/mp4','video/webm','video/quicktime'],copyToCacheDirectory:true});if(!result.canceled&&result.assets?.[0]){const asset=result.assets[0];if(asset.size>25*1024*1024){Toast.show({type:'error',text1:ui('Choose a video smaller than 25 MB')});return;}setVideo({uri:asset.uri,type:asset.mimeType||'video/mp4',fileName:asset.name,draftId:createSubmissionKey()});}}catch(error){Toast.show({type:'error',text1:ui('Could not select video')});}};
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -259,7 +256,9 @@ const AddPropertyScreen = ({ navigation }) => {
 
   const retryOptionalClips = async () => {
     if (!createdPropertyId || submitInProgress.current) return;
+    if (missingMedia.some(item=>item.kind==='clip')) {Toast.show({type:'error',text1:ui('Remove or recover missing clips before continuing.')});return;}
     if (!clips.length) {
+      await draft.clear({submitted:true});
       navigation.navigate('MyProperties');
       return;
     }
@@ -273,6 +272,7 @@ const AddPropertyScreen = ({ navigation }) => {
       const response = await propertyService.uploadClips(createdPropertyId, clips, clipCaptureTokens, []);
       if (response?.success === false) throw new Error(response.message || 'Optional clips could not be uploaded.');
       Toast.show({ type: 'success', text1: ui('Listing submitted for review'), text2: ui('It will become public after approval.') });
+      await draft.clear({submitted:true});
       navigation.navigate('MyProperties');
     } catch (error) {
       Toast.show({ type: 'error', text1: ui('Optional clips could not be uploaded.'), text2: getErrorMessage(error, ui('Retake any expired clips and retry.')) });
@@ -285,11 +285,12 @@ const AddPropertyScreen = ({ navigation }) => {
   const handleSubmit = async () => {
     if (submitInProgress.current) return;
     if (createdPropertyId) return retryOptionalClips();
+    if (missingMedia.length) { Toast.show({type:'error',text1:ui('Some draft captures are missing. Remove or retake them before submitting.')});return; }
     setValidationMessage('');
     const missing = [
       ['title', 'Property title'], ['description', 'Description'], ['state_id', 'State'],
       ['lga_name', 'LGA'], ['city', 'City'], ['area', 'Area'],
-      ['rent_amount', 'Rent amount'], ['latitude', 'Latitude'], ['longitude', 'Longitude'],
+      ['property_type','Property type'], ['rent_amount', 'Rent amount'], ['latitude', 'Latitude'], ['longitude', 'Longitude'],
     ].filter(([key]) => !String(form[key] ?? '').trim()).map(([, label]) => ui(label));
     if (missing.length) {
       setValidationMessage(ui('Complete required fields') + ': ' + missing.join(', '));
@@ -359,15 +360,9 @@ const AddPropertyScreen = ({ navigation }) => {
         bedrooms: Number(form.bedrooms || 0),
         bathrooms: Number(form.bathrooms || 0),
         parking_spaces: Math.max(0, Math.floor(Number(form.parking_spaces || 0) || 0)),
-        structured_features: {
-          parking: {
-            available: Number(form.parking_spaces || 0) > 0,
-            details:
-              Number(form.parking_spaces || 0) > 0
-                ? { capacity: Math.floor(Number(form.parking_spaces || 0)) }
-                : {},
-          },
-        },
+        structured_features: structuredFeatures,
+        amenities: form.amenities.split(',').map(item=>item.trim()).filter(Boolean),
+        video,
         rent_amount: Number(form.rent_amount || 0),
         latitude,
         longitude,
@@ -418,6 +413,7 @@ const AddPropertyScreen = ({ navigation }) => {
           text1: ui("Listing submitted for review"),
           text2: ui("It will become public after approval."),
         });
+        await draft.clear({submitted:true});
         navigation.navigate('MyProperties');
       } else {
         Toast.show({
@@ -453,7 +449,7 @@ const AddPropertyScreen = ({ navigation }) => {
         </View>
         <View style={styles.headerSpacer} />
       </View>
-    <ScrollView
+    {!draft.ready ? <View style={styles.content}><AppText>{ui('Loading saved property draft…')}</AppText></View> : <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -465,7 +461,10 @@ const AddPropertyScreen = ({ navigation }) => {
         <AppText style={styles.title}>{ui("Create a verified listing")}</AppText>
         <AppText style={styles.subtitle}>{ui("Provide accurate property and map information for review.")}</AppText>
       </View>
+      <View style={styles.card}><AppText style={styles.fieldLabel}>{draft.restored?ui('Unfinished property listing restored'):ui('Your property draft')}</AppText><AppText style={styles.photoHint}>{ui(({synced:'Draft saved on device and server.',local:'Draft saved on device. Server sync will retry.',conflict:'Another device changed this draft. Your local copy is preserved. Reopen to review before syncing.', 'local-error':'Draft storage is unavailable. Do not close the form until you have submitted it.',empty:'Your work will be saved automatically.'})[draft.status]||'Your work will be saved automatically.')}</AppText><TouchableOpacity disabled={loading} accessibilityRole="button" onPress={()=>Alert.alert(ui('Start a new listing?'),ui('This removes the unfinished draft and its captures.'),[{text:ui('Cancel'),style:'cancel'},{text:ui('Start new listing'),style:'destructive',onPress:async()=>{if(!await draft.clear())Toast.show({type:'error',text1:ui('Could not remove draft. Check your connection and try again.')});}}])}><AppText style={styles.locationError}>{ui('Start a new listing')}</AppText></TouchableOpacity>{missingMedia.length>0&&<><AppText style={styles.locationError}>{ui('Some captures are not available on this device. Reopen on the original device to sync them or remove and retake them.')}</AppText><TouchableOpacity onPress={()=>Alert.alert(ui('Remove missing captures?'),ui('You can retake these captures.'),[{text:ui('Cancel')},{text:ui('Remove'),style:'destructive',onPress:()=>setMissingMedia([])}])}><AppText>{ui('Remove missing captures')}</AppText></TouchableOpacity></>}</View>
 
+      {draft.restored&&<Button title={ui('Continue editing')} onPress={draft.continueEditing} disabled={loading} />}
+      {draft.status==='conflict'&&<Button title={ui('Use server draft instead')} onPress={()=>Alert.alert(ui('Use server copy?'),ui('This replaces the unfinished copy on this device.'),[{text:ui('Cancel')},{text:ui('Use server copy'),style:'destructive',onPress:async()=>{if(!await draft.useServerCopy())Toast.show({type:'error',text1:ui('Could not load server draft')});}}])} disabled={loading} />}
       <AppText style={styles.sectionLabel}>{ui("PROPERTY DETAILS")}</AppText>
       <View style={styles.card}>
       <AppText style={styles.coordinateHint}>{ui('Fields marked * are required.')}</AppText>
@@ -516,6 +515,7 @@ const AddPropertyScreen = ({ navigation }) => {
       />
       </View>
 
+      <AppText style={styles.sectionLabel}>{ui('PROPERTY FEATURES')}</AppText><View style={styles.card}><Input label={ui('Amenities (comma separated)')} value={form.amenities} multiline onChangeText={value=>onChange('amenities',value)} /><PropertyFeaturesForm value={structuredFeatures} onChange={setStructuredFeatures} /><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><AppText style={styles.fieldLabel}>{ui('Available for rent')}</AppText><Switch accessibilityLabel={ui('Available for rent')} value={form.is_available===true} onValueChange={value=>onChange('is_available',value)} /></View></View>
       <AppText style={styles.sectionLabel}>{ui("PROPERTY PHOTOS")}</AppText>
       <View style={styles.card}>
         <AppText style={styles.fieldLabel}>{ui("Live photos") + ' *'}</AppText>
@@ -696,6 +696,7 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
       </View>
 
+      <View style={styles.card}><AppText style={styles.fieldLabel}>{ui('Optional property video')}</AppText><Button title={video?ui('Replace video'):ui('Choose video')} onPress={selectVideo} disabled={loading} /><AppText style={styles.photoHint}>{video?.fileName||ui('Optional prepared property video, up to 25 MB.')}</AppText>{video&&<TouchableOpacity onPress={()=>setVideo(null)}><AppText style={styles.locationError}>{ui('Remove video')}</AppText></TouchableOpacity>}</View>
       <AppText style={styles.sectionLabel}>{ui("PRICING")}</AppText>
       <View style={styles.card}>
       <Input
@@ -731,7 +732,7 @@ const AddPropertyScreen = ({ navigation }) => {
         <Icon name="shield-checkmark-outline" size={17} color={colors.success} />
         <AppText style={styles.reviewText}>{ui("RentalHub reviews listings before they become publicly available.")}</AppText>
       </View>
-    </ScrollView>
+    </ScrollView>}
 
     {captureOpen && <LivePropertyCapture
       visible={captureOpen}

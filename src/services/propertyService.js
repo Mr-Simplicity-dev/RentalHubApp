@@ -73,7 +73,7 @@ export const propertyService = {
     const data = new FormData();
     data.append('capture_token', token);
     data.append('photos', { uri: photo.uri || photo, type: photo.type || 'image/jpeg', name: photo.fileName || 'photo.jpg' });
-    return (await api.post('/properties/live-capture/photo', data)).data;
+    return (await api.post('/properties/live-capture/photo', data, {headers:{'Content-Type':'multipart/form-data'}})).data;
   },
 
   getSubmission: async (key) => (await api.get(`/properties/submissions/${encodeURIComponent(key)}`)).data,
