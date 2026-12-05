@@ -69,6 +69,15 @@ export const propertyService = {
     return response.data;
   },
 
+  stagePhoto: async (photo, token) => {
+    const data = new FormData();
+    data.append('capture_token', token);
+    data.append('photos', { uri: photo.uri || photo, type: photo.type || 'image/jpeg', name: photo.fileName || 'photo.jpg' });
+    return (await api.post('/properties/live-capture/photo', data)).data;
+  },
+
+  getSubmission: async (key) => (await api.get(`/properties/submissions/${encodeURIComponent(key)}`)).data,
+
   // Landlord property management
   createProperty: async (propertyData, config = {}) => {
     const formData = new FormData();
@@ -106,6 +115,15 @@ export const propertyService = {
   },
 
   uploadClips: async (propertyId, clips, captureTokens = [], shotKeys = []) => {
+    if (clips.length > 1) {
+      const results = [];
+      for (let i = 0; i < clips.length; i++) {
+        const result = await propertyService.uploadClips(propertyId, [clips[i]], [captureTokens[i]], shotKeys.length ? [shotKeys[i]] : []);
+        if (!result.success) return result;
+        results.push(...(Array.isArray(result.data) ? result.data : []));
+      }
+      return { success: true, data: results };
+    }
     const formData = new FormData();
     formData.append('image_capture_source', 'live_camera');
     formData.append('image_capture_tokens', JSON.stringify(captureTokens));

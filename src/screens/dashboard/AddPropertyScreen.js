@@ -88,8 +88,18 @@ const AddPropertyScreen = ({ navigation }) => {
   const [submissionKey] = useState(createSubmissionKey);
   const [images, setImages] = useState([]);
   const [imageCaptureTokens, setImageCaptureTokens] = useState([]);
+  const stagedTokens = React.useRef(new Set());
   const [clips, setClips] = useState([]);
   const [clipCaptureTokens, setClipCaptureTokens] = useState([]);
+  const [captureClock, setCaptureClock] = useState(Date.now());
+  useEffect(() => {
+    if (!images.length && !clips.length) return;
+    const timer = setInterval(() => setCaptureClock(Date.now()), 1000);
+    setCaptureClock(Date.now());
+    return () => clearInterval(timer);
+  }, [images.length, clips.length]);
+  const captureDeadline = Math.min(...[...images, ...clips].map(item => item.captureExpiresAt || Infinity));
+  const captureMinutesLeft = Math.max(0, Math.ceil((captureDeadline - captureClock) / 60000));
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -361,17 +371,30 @@ const AddPropertyScreen = ({ navigation }) => {
         rent_amount: Number(form.rent_amount || 0),
         latitude,
         longitude,
-        images,
+        staged_photos: true,
         image_capture_source: 'live_camera',
         image_capture_tokens: JSON.stringify(imageCaptureTokens),
       };
-      submissionAttempted.current = true;
       setUploadProgress(0);
-      const response = await propertyService.createProperty(payload, {
-        onUploadProgress: ({ loaded, total }) => {
-          if (total > 0) setUploadProgress(Math.min(100, Math.round(loaded / total * 100)));
-        },
-      });
+      let response = submissionAttempted.current ? await propertyService.getSubmission(submissionKey) : null;
+      if (!response?.data?.id) {
+        for (let i = 0; i < images.length; i++) {
+          const token = imageCaptureTokens[i];
+          if (!stagedTokens.current.has(token)) {
+            const staged = await propertyService.stagePhoto(images[i], token);
+            if (!staged?.success) throw new Error(staged?.message || 'Photo upload failed');
+            stagedTokens.current.add(token);
+          }
+          setUploadProgress(Math.round((i + 1) / images.length * 100));
+        }
+        submissionAttempted.current = true;
+        try { response = await propertyService.createProperty(payload); }
+        catch (error) {
+          if (error.response && ![408, 502, 504, 524].includes(error.response.status)) throw error;
+          response = await propertyService.getSubmission(submissionKey).catch(() => null);
+          if (!response?.data?.id) throw error;
+        }
+      }
       setUploadProgress(null);
       if (response.success) {
         const createdId = response.data?.id || response.data?.property?.id;
@@ -405,7 +428,7 @@ const AddPropertyScreen = ({ navigation }) => {
       }
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') submissionAttempted.current = false;
-      const uncertain = !error.response || [408, 502, 504].includes(error.response?.status);
+      const uncertain = !error.response || [408, 502, 504, 524].includes(error.response?.status);
       Toast.show({
         type: 'error',
         text1: uncertain ? ui('Could not confirm submission') : ui("Creation failed"),
@@ -497,6 +520,7 @@ const AddPropertyScreen = ({ navigation }) => {
       <View style={styles.card}>
         <AppText style={styles.fieldLabel}>{ui("Live photos") + ' *'}</AppText>
         <AppText style={styles.photoHint}>{ui("Property photos must be captured live in the app. Gallery images are not accepted. Up to 8 photos. Add optional clips in photo/clip mode.")}</AppText>
+        {Number.isFinite(captureDeadline) && !createdPropertyId && <AppText style={captureMinutesLeft <= 5 ? styles.locationError : styles.photoHint}>{captureMinutesLeft === 0 ? ui('Some captures have expired. Retake expired items.') : `${ui('Oldest capture expires in')} ${captureMinutesLeft} ${ui('minutes')}${captureMinutesLeft <= 5 ? ` — ${ui('Submit soon')}` : ''}`}</AppText>}
 
         {images.length > 0 || clips.length > 0 ? (
           <View style={styles.photoGrid}>
