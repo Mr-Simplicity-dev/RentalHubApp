@@ -1,14 +1,15 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useState } from 'react';
-import {Modal,
+import React, { useEffect, useRef, useState } from 'react';
+import {AppState, Modal,
   View,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
   Image,
+  Linking,
   ActivityIndicator,} from 'react-native';
-import { launchCamera } from 'react-native-image-picker';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import Icon from 'react-native-vector-icons/Ionicons';
 import Toast from 'react-native-toast-message';
 import Input from '../common/Input';
@@ -65,6 +66,16 @@ const ROOMS = [
 const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
   useInterfaceLanguage();
   const [stage, setStage] = useState('workflow');
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const cameraRef=useRef(null);
+  const cameraBusy=useRef(false);
+  const cameraGeneration=useRef(0);
+  const [openingCamera,setOpeningCamera]=useState(false);
+  const [cameraMounted,setCameraMounted]=useState(false);
+  const [cameraReady,setCameraReady]=useState(false);
+  const [cameraAttempt,setCameraAttempt]=useState(0);
+  const [cameraError,setCameraError]=useState('');
+  const [appActive,setAppActive]=useState(!['background','inactive'].includes(AppState.currentState));
   const [photo, setPhoto] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState('');
@@ -85,6 +96,12 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
   });
 
   const resetState = () => {
+    cameraGeneration.current+=1;
+    cameraBusy.current=false;
+    setOpeningCamera(false);
+    setCameraMounted(false);
+    setCameraReady(false);
+    setCameraError('');
     setStage('workflow');
     setPhoto(null);
     setAnalyzing(false);
@@ -111,6 +128,20 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
     onClose?.();
   };
 
+  useEffect(()=>{const subscription=AppState.addEventListener('change',state=>setAppActive(state==='active'));return()=>subscription.remove();},[]);
+  useEffect(()=>{
+    if(!visible || stage!=='camera' || !permission?.granted || !appActive){setCameraMounted(false);setCameraReady(false);return;}
+    setCameraMounted(false);setCameraReady(false);setCameraError('');
+    const mount=setTimeout(()=>setCameraMounted(true),300);
+    return()=>clearTimeout(mount);
+  },[visible,stage,permission?.granted,cameraAttempt,appActive]);
+  useEffect(()=>{
+    if(!visible||stage!=='camera'||!cameraMounted||cameraReady)return;
+    const timeout=setTimeout(()=>{setCameraError(ui('Camera did not start. Retry or close other camera apps.'));setCameraMounted(false);},12000);
+    return()=>clearTimeout(timeout);
+  },[visible,stage,cameraMounted,cameraReady,cameraAttempt]);
+  useEffect(()=>{if(!visible){cameraGeneration.current+=1;cameraBusy.current=false;setOpeningCamera(false);setCameraMounted(false);setCameraReady(false);}},[visible]);
+
   const applyAnalysis = (analysis) => {
     if (!analysis) return;
     setForm((prev) => ({
@@ -126,67 +157,52 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
   };
 
   const capturePhoto = async () => {
+    if(cameraBusy.current||analyzing||saving)return;
+    cameraBusy.current=true;
+    const generation=++cameraGeneration.current;
+    setOpeningCamera(true);setCameraError('');
     try {
-      const result = await launchCamera({
-        mediaType: 'photo',
-        quality: 0.85,
-        cameraType: 'back',
-        saveToPhotos: false,
-      });
-
-      if (result.didCancel || !result.assets?.[0]) return;
-
-      const asset = result.assets[0];
-      const captured = {
-        uri: asset.uri,
-        type: asset.type || 'image/jpeg',
-        fileName: asset.fileName || `damage-${Date.now()}.jpg`,
-      };
-
-      setPhoto(captured);
-      setStage('review');
-      setAnalyzing(true);
-      setAnalysisError('');
-      setAiResult(null);
-      setRetryAction(null);
-      setUploadProgress({ label: ui("Uploading photo for AI analysis"), percent: 0 });
-
-      try {
-        const response = await propertyService.analyzeDamagePhoto(captured, {
-          onUploadProgress: (event) => {
-            const total = event.total || asset.fileSize || 0;
-            const percent = total ? Math.round((event.loaded / total) * 100) : 0;
-            setUploadProgress({
-              label: ui("Uploading photo for AI analysis"),
-              percent: Math.min(percent, 100),
-            });
-          },
-        });
-        const analysis = response?.data?.ai_analysis;
-        if (analysis && !analysis.error) {
-          setAiResult(analysis);
-          applyAnalysis(analysis);
-        } else {
-          setAnalysisError('AI analysis unavailable. Complete the report manually.');
-        }
-      } catch (error) {
-        setAnalysisError('AI analysis failed. You can still complete the report manually.');
-        setRetryAction(() => () => analyzeExistingPhoto(captured));
-      } finally {
-        setAnalyzing(false);
-        setUploadProgress(null);
-      }
+      const current=await getPermission();
+      if(generation!==cameraGeneration.current)return;
+      const allowed=current?.granted?current:await requestPermission();
+      if(generation!==cameraGeneration.current)return;
+      if(!allowed?.granted){setCameraError(ui('Camera permission is required. Allow camera access in the app settings.'));return;}
+      setCameraAttempt(attempt=>attempt+1);setStage('camera');
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: ui("Camera error"),
-        text2: getErrorMessage(error, 'Could not open camera'),
-      });
-    }
+      if(generation===cameraGeneration.current)setCameraError(getErrorMessage(error,ui('Could not open camera')));
+    } finally {if(generation===cameraGeneration.current){cameraBusy.current=false;setOpeningCamera(false);}}
   };
+
+  const takeAssessmentPhoto=async()=>{
+    if(cameraBusy.current||!cameraReady||!cameraRef.current)return;
+    cameraBusy.current=true;const generation=cameraGeneration.current;setOpeningCamera(true);
+    let timeout;
+    try{
+      const shot=await Promise.race([cameraRef.current.takePictureAsync({quality:0.75,skipProcessing:false}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error(ui('Photo capture took too long. Retry the camera.'))),15000);})]);
+      if(generation!==cameraGeneration.current)return;
+      if(!shot?.uri)throw new Error(ui('Could not capture photo. Please try again.'));
+      const captured={uri:shot.uri,type:'image/jpeg',fileName:`damage-${Date.now()}.jpg`};
+      setPhoto(captured);setCameraMounted(false);setCameraReady(false);setStage('review');setAiResult(null);
+      await analyzeExistingPhoto(captured);
+    }catch(error){if(generation===cameraGeneration.current)setCameraError(getErrorMessage(error,ui('Could not capture photo. Please try again.')));}
+    finally{clearTimeout(timeout);if(generation===cameraGeneration.current){cameraBusy.current=false;setOpeningCamera(false);}}
+  };
+
+  const cancelCamera=()=>{
+    if(cameraBusy.current)return;
+    cameraGeneration.current+=1;setCameraMounted(false);setCameraReady(false);setCameraError('');setStage(photo?'review':'workflow');
+  };
+
+  const restartCamera=()=>{
+    if(cameraBusy.current)return;
+    setCameraMounted(false);setCameraReady(false);setCameraError('');setCameraAttempt(attempt=>attempt+1);
+  };
+
+  const openCameraSettings=()=>{Linking.openSettings().catch(()=>setCameraError(ui('Open app settings and allow camera access.')));};
 
   const analyzeExistingPhoto = async (targetPhoto = photo) => {
     if (!targetPhoto) return;
+    const generation=cameraGeneration.current;
     setAnalyzing(true);
     setAnalysisError('');
     setRetryAction(null);
@@ -194,6 +210,7 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
     try {
       const response = await propertyService.analyzeDamagePhoto(targetPhoto, {
         onUploadProgress: (event) => {
+          if(generation!==cameraGeneration.current)return;
           const total = event.total || 0;
           const percent = total ? Math.round((event.loaded / total) * 100) : 0;
           setUploadProgress({
@@ -202,19 +219,21 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
           });
         },
       });
+      if(generation!==cameraGeneration.current)return;
       const analysis = response?.data?.ai_analysis;
       if (analysis && !analysis.error) {
         setAiResult(analysis);
         applyAnalysis(analysis);
       } else {
         setAnalysisError('AI analysis unavailable. Complete the report manually.');
+        setRetryAction(() => () => analyzeExistingPhoto(targetPhoto));
       }
     } catch (error) {
+      if(generation!==cameraGeneration.current)return;
       setAnalysisError('AI analysis failed again. You can still save the report manually.');
       setRetryAction(() => () => analyzeExistingPhoto(targetPhoto));
     } finally {
-      setAnalyzing(false);
-      setUploadProgress(null);
+      if(generation===cameraGeneration.current){setAnalyzing(false);setUploadProgress(null);}
     }
   };
 
@@ -310,9 +329,12 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
             {stage === 'workflow' ? (
               <>
                 <AppText style={styles.lead}>{ui("Capture a clear photo of the issue. AI will suggest details you can review before saving.")}</AppText>
-                <Button title={ui("Open Camera")} onPress={capturePhoto} />
+                <Button title={ui("Open Camera")} onPress={capturePhoto} loading={openingCamera} />
               </>
             ) : null}
+
+            {!!cameraError&&<View style={styles.progressCard}><AppText accessibilityRole="alert" style={styles.warningText}>{cameraError}</AppText>{!permission?.granted&&<Button title={ui('Open app settings')} variant="secondary" onPress={openCameraSettings}/>}</View>}
+            {stage==='camera'&&<><AppText style={styles.lead}>{ui('Point the camera at the issue and take a clear photo.')}</AppText><View style={styles.cameraPreview}>{cameraMounted&&<CameraView key={cameraAttempt} ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" mode="picture" onCameraReady={()=>{setCameraReady(true);setCameraError('');}} onMountError={()=>{setCameraReady(false);setCameraMounted(false);setCameraError(ui('Could not start camera. Close other camera apps and retry.'));}}/>}{!cameraReady&&!cameraError&&<ActivityIndicator color="#fff"/>}</View>{cameraError?<Button title={ui('Retry camera')} onPress={restartCamera}/>:<Button title={ui('Capture photo')} disabled={!cameraReady} loading={openingCamera} onPress={takeAssessmentPhoto}/>}<Button title={ui('Back')} variant="secondary" disabled={openingCamera} onPress={cancelCamera}/></>}
 
             {stage === "review" ? (
               <>
@@ -412,8 +434,8 @@ const DamageReportCapture = ({ visible, propertyId, onClose, onSaved }) => {
                   numberOfLines={4}
                 />
 
-                <Button title={ui("Retake Photo")} variant="secondary" onPress={capturePhoto} />
-                <Button title={ui("Save Assessment")} onPress={saveReport} loading={saving} />
+                <Button title={ui("Retake Photo")} variant="secondary" onPress={capturePhoto} loading={openingCamera} disabled={analyzing||saving} />
+                <Button title={ui("Save Assessment")} onPress={saveReport} loading={saving} disabled={analyzing||openingCamera} />
               </>
             ) : null}
           </ScrollView>
@@ -462,6 +484,7 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 28, gap: 12 },
   lead: { color: '#475569', lineHeight: 20 },
   preview: { width: '100%', height: 220, borderRadius: 12, backgroundColor: '#e2e8f0' },
+  cameraPreview:{width:'100%',aspectRatio:3/4,maxHeight:420,borderRadius:12,overflow:'hidden',backgroundColor:'#0f172a',justifyContent:'center',alignItems:'center'},
   analyzingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   analyzingText: { color: '#0284c7', fontWeight: '600' },
   warningText: { color: '#b45309', fontSize: typeScale.xs, lineHeight: 18 },
