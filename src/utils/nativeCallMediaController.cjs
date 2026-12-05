@@ -261,6 +261,8 @@ const createNativeCallMediaController = (deps = {}) => {
         if (!mediaDevices || !RTCPeerConnection) throw new Error('Calling is unavailable in this app version.');
         const iceServers = await loadIceServers();
         if (!current(candidate)) return null;
+        try { await audioRoute?.prepareVoiceAudio?.(); } catch (_error) {}
+        if (!current(candidate)) return null;
 
         const videoCall = isVideoCall(targetCall.callType);
         const constraints = {
@@ -561,6 +563,8 @@ const createNativeCallMediaController = (deps = {}) => {
         if (phoneCallState !== 'idle' || !state.onHold || !savedMedia) return true;
         const preferences = savedMedia;
         if (startPromise) await startPromise;
+        if (!current(candidate) || phoneCallState !== 'idle') return false;
+        try { await audioRoute?.prepareVoiceAudio?.(); } catch (_error) {}
         if (!current(candidate) || phoneCallState !== 'idle') return false;
         if (!audioTrack || audioTrack.readyState === 'ended') {
           const stream = await mediaDevices.getUserMedia({ audio: getAudioConstraints(), video: false });

@@ -59,9 +59,21 @@ const MessagesScreen = ({ navigation, route }) => {
   const [threadLoading, setThreadLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [showRecipientPicker, setShowRecipientPicker] = useState(false);
+  const [recipientRoles, setRecipientRoles] = useState(null);
+  const [recipientRole, setRecipientRole] = useState('');
+  const [recipientSearch, setRecipientSearch] = useState('');
+  const [recipientStep, setRecipientStep] = useState('role');
+  const [recipientLoading, setRecipientLoading] = useState(false);
+  const recipientRequest = useRef(0);
   const [typingUserId, setTypingUserId] = useState(null);
 
-  const canCompose = ['admin', 'lga_admin', 'super_admin'].includes(user?.user_type);
+  const canCompose = recipientRoles !== null ? recipientRoles.length > 0 : ['admin', 'lga_admin', 'super_admin'].includes(user?.user_type);
+  const fallbackRoles = user?.user_type === 'super_admin' ? ['lga_admin','tenant','landlord'] :
+    ['admin','lga_admin'].includes(user?.user_type) ? ['tenant','landlord','super_admin'] : [];
+  const availableRoles = [{value:'',label:ui('All eligible roles')}, ...(recipientRoles || fallbackRoles.map(value=>({value,label:value.replace(/_/g,' ')})))];
+  const showNewConversation = () => {
+    setRecipientStep('role'); setRecipientRole(''); setRecipientSearch(''); setShowRecipientPicker(true);
+  };
   const isActuallyViewingMessages = () => navigation.isFocused() && AppState.currentState === 'active';
 
   useLayoutEffect(() => {
@@ -77,13 +89,17 @@ const MessagesScreen = ({ navigation, route }) => {
     setConversations(pickList(response, ['data', 'conversations']));
   };
 
-  const loadRecipients = async () => {
-    if (!canCompose) {
-      setRecipients([]);
-      return;
+  const loadRecipients = async (role = '', q = '') => {
+    const request = ++recipientRequest.current;
+    setRecipientLoading(true);
+    try {
+      const response = await messageService.getRecipients({role,q});
+      if (request !== recipientRequest.current) return;
+      setRecipients(pickList(response, ['data', 'recipients']));
+      if (Array.isArray(response?.recipient_roles)) setRecipientRoles(response.recipient_roles);
+    } finally {
+      if (request === recipientRequest.current) setRecipientLoading(false);
     }
-    const response = await messageService.getRecipients();
-    setRecipients(pickList(response, ['data', 'recipients']));
   };
 
   const loadConversation = async (userId, { refresh = false } = {}) => {
@@ -124,8 +140,15 @@ const MessagesScreen = ({ navigation, route }) => {
   };
 
   useEffect(() => {
+    setRecipientRoles(null);
     loadAll();
-  }, [user?.user_type]);
+    return () => { recipientRequest.current++; };
+  }, [user?.user_type, user?.id]);
+  useEffect(() => {
+    if (!showRecipientPicker || recipientStep !== 'person') return undefined;
+    const timer = setTimeout(() => { void loadRecipients(recipientRole, recipientSearch).catch(error => Toast.show({type:'error',text1:ui('Could not load recipients'),text2:getErrorMessage(error)})); }, 220);
+    return () => {clearTimeout(timer);recipientRequest.current++;};
+  }, [showRecipientPicker, recipientStep, recipientRole, recipientSearch]);
 
   useEffect(() => {
     const refreshVisibleMessages = () => {
@@ -644,7 +667,7 @@ const MessagesScreen = ({ navigation, route }) => {
         {canCompose ? (
           <TouchableOpacity
             accessibilityLabel={ui("Start a conversation")}
-            onPress={() => setShowRecipientPicker(true)}
+            onPress={showNewConversation}
             style={styles.newButton}>
             <Icon name="create-outline" size={21} color={colors.white} />
           </TouchableOpacity>
@@ -699,7 +722,7 @@ const MessagesScreen = ({ navigation, route }) => {
             </AppText>
             {canCompose && !query ? (
               <TouchableOpacity
-                onPress={() => setShowRecipientPicker(true)}
+                onPress={showNewConversation}
                 style={styles.startButton}>
                 <AppText style={styles.startButtonText}>{ui("New conversation")}</AppText>
                 <Icon name="arrow-forward" size={17} color={colors.white} />
@@ -763,17 +786,26 @@ const MessagesScreen = ({ navigation, route }) => {
       />
 
       <OptionPickerModal
-        emptyText="No eligible recipients are available"
+        emptyText={recipientLoading ? ui('Loading recipients…') : ui('No eligible recipients are available')}
         getOptionLabel={(item) =>
-          `${item.full_name || item.name || 'User'} · ${String(item.user_type || 'member').replace(/_/g, ' ')}`
+          recipientStep === 'role' || item.__header ? item.label : item.id === '__change_role' ? ui('Change recipient role') :
+          `${item.full_name || item.name || 'User'} · ${item.role_label || String(item.user_type || 'member').replace(/_/g, ' ')}`
         }
-        getOptionValue={(item) => item.id}
+        getOptionValue={(item) => recipientStep === 'role' ? item.value : item.id}
         onClose={() => setShowRecipientPicker(false)}
-        onSelect={startConversation}
-        options={recipients}
+        onSelect={item => {
+          if (recipientStep === 'role') { setRecipientRole(item.value); setRecipientSearch(''); setRecipients([]); setRecipientStep('person'); }
+          else if (item.id === '__change_role') { setRecipientSearch(''); setRecipientStep('role'); }
+          else startConversation(item);
+        }}
+        options={recipientStep === 'role' ? availableRoles : [{id:'__change_role'}, ...(!recipients.length ? [{id:'__status',__header:true,label:recipientLoading ? ui('Loading recipients…') : ui('No eligible recipients are available')}] : recipients)]}
+        closeOnSelect={false}
+        remoteSearch={recipientStep === 'person'}
+        onSearchChange={value => { if (recipientStep === 'person') {setRecipientSearch(value);setRecipients([]);} }}
+        searchResetKey={recipientStep}
         searchable
         searchPlaceholder={ui("Search eligible recipients")}
-        title={ui("New conversation")}
+        title={recipientStep === 'role' ? ui('Select recipient role') : ui("New conversation")}
         visible={showRecipientPicker}
       />
     </SafeAreaView>

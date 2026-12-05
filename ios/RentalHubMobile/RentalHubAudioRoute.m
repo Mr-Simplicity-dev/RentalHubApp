@@ -266,6 +266,20 @@ RCT_EXPORT_METHOD(setRoute:(NSString *)route resolver:(RCTPromiseResolveBlock)re
   });
 }
 
+RCT_EXPORT_METHOD(prepareVoiceAudio:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (![[self interruptionState] isEqualToString:@"idle"]) { resolve(@NO); return; }
+    AVAudioSession *session = AVAudioSession.sharedInstance;
+    NSError *error = nil;
+    [session setCategory:AVAudioSessionCategoryPlayAndRecord
+                    mode:AVAudioSessionModeVoiceChat
+                 options:AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP
+                   error:&error];
+    resolve(@(error == nil));
+  });
+}
+
 RCT_EXPORT_METHOD(restore:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{

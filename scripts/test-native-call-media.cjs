@@ -41,7 +41,7 @@ const createStream = (tracks = []) => ({
 const createHarness = (options = {}) => {
   const emitted = [];
   const states = [];
-  const calls = { userMedia: [], displayMedia: 0, picker: 0, switch: 0, routeRestore: 0 };
+  const calls = { userMedia: [], displayMedia: 0, picker: 0, switch: 0, routeRestore: 0, audioPreparations:0 };
   const audioTrack = createTrack('audio');
   const cameraTrack = createTrack('video', {
     _switchCamera() { calls.switch += 1; },
@@ -86,7 +86,7 @@ const createHarness = (options = {}) => {
   const pendingDisplay = new Promise((resolve) => { resolveDisplay = resolve; });
   const mediaDevices = {
     getUserMedia: async (constraints) => {
-      calls.userMedia.push({ constraints });
+      calls.userMedia.push({ constraints, audioPrepared: calls.audioPreparations });
       if (options.pendingInitialMedia && constraints.audio) {
         await pendingInitial;
         return createStream(constraints.video ? [audioTrack, cameraTrack] : [audioTrack]);
@@ -111,6 +111,7 @@ const createHarness = (options = {}) => {
     },
   };
   const audioRoute = {
+    prepareVoiceAudio: async () => { calls.audioPreparations++; return true; },
     getState: async () => ({ route: 'earpiece', available: ['earpiece', 'speaker'], supported: true }),
     setRoute: async (route) => ({ route, available: ['earpiece', 'speaker', route], supported: true }),
     restore: async () => { calls.routeRestore += 1; },
@@ -314,6 +315,7 @@ test('K: audio constraints are platform-specific and passed to native getUserMed
   assert.deepEqual(android.calls.userMedia[0].constraints.audio, {
     googEchoCancellation: true, googNoiseSuppression: true, googAutoGainControl: true,
   });
+  assert.equal(android.calls.userMedia[0].audioPrepared,1);
   const ios = createHarness();
   ios.controller = createNativeCallMediaController({
     mediaDevices: { getUserMedia: ios.calls.userMedia.push.bind([]), getDisplayMedia: async () => createStream([]) },
@@ -323,6 +325,22 @@ test('K: audio constraints are platform-specific and passed to native getUserMed
     getAudioConstraints: () => true,
   });
   assert.equal(ios.controller.getState().status, 'idle');
+});
+
+test('voice processing is prepared before both audio/video capture and again after phone interruptions', async () => {
+  for(const type of ['audio','video','virtual_tour']){
+    const h=createHarness();
+    await h.controller.start({callId:'processing-'+type,callType:type,direction:'outgoing'});
+    assert.equal(h.calls.userMedia[0].audioPrepared,1);
+    assert.equal(h.calls.userMedia[0].constraints.audio.googNoiseSuppression,true);
+    await h.controller.setInterruption('held');
+    await h.controller.setInterruption('idle');
+    assert.ok(h.calls.audioPreparations>=2);
+    await h.controller.stop();
+  }
+  const fs=require('fs');
+  assert.match(fs.readFileSync('android/app/src/main/java/com/rentalhubng/RentalHubAudioRoutePackage.kt','utf8'),/fun prepareVoiceAudio[\s\S]*MODE_IN_COMMUNICATION/);
+  assert.match(fs.readFileSync('ios/RentalHubMobile/RentalHubAudioRoute.m','utf8'),/prepareVoiceAudio[\s\S]*AVAudioSessionModeVoiceChat/);
 });
 
 test('L/M: route changes use the native module and hang-up restores the normal route', async () => {

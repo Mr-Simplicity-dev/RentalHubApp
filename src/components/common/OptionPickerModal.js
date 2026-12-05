@@ -17,6 +17,10 @@ const OptionPickerModal = ({
   searchable = false,
   searchPlaceholder = 'Search',
   emptyText = 'No options available',
+  closeOnSelect = true,
+  remoteSearch = false,
+  onSearchChange,
+  searchResetKey,
 }) => {
   const [query, setQuery] = useState('');
 
@@ -25,9 +29,10 @@ const OptionPickerModal = ({
       setQuery('');
     }
   }, [visible]);
+  useEffect(() => { setQuery(''); }, [searchResetKey]);
 
   const filteredOptions = useMemo(() => {
-    if (!searchable || !query.trim()) {
+    if (remoteSearch || !searchable || !query.trim()) {
       return options;
     }
 
@@ -37,7 +42,7 @@ const OptionPickerModal = ({
     return options.filter(
       (item) => !item?.__header && getOptionLabel(item).toLowerCase().includes(loweredQuery)
     );
-  }, [getOptionLabel, options, query, searchable]);
+  }, [getOptionLabel, options, query, searchable, remoteSearch]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -54,7 +59,7 @@ const OptionPickerModal = ({
             style={styles.searchInput}
             placeholder={searchPlaceholder}
             value={query}
-            onChangeText={setQuery}
+            onChangeText={value => { setQuery(value); onSearchChange?.(value); }}
             placeholderTextColor="#96A2B8"
           />
         ) : null}
@@ -79,7 +84,7 @@ const OptionPickerModal = ({
                 style={[styles.optionRow, active && styles.optionRowActive]}
                 onPress={() => {
                   onSelect(item);
-                  onClose();
+                  if (closeOnSelect) onClose();
                 }}
               >
                 <AppText style={[styles.optionText, active && styles.optionTextActive]}>

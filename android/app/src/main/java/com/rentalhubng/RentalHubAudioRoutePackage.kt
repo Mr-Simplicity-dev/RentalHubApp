@@ -26,6 +26,7 @@ import com.oney.WebRTCModule.WebRTCModule
 class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
   private var listening = false
+  private var previousVoiceMode: Int? = null
   private val interruptionHandler = Handler(Looper.getMainLooper())
   private var watchingCalls = false
   private var lastInterruption = "idle"
@@ -188,6 +189,18 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   @ReactMethod
+  fun prepareVoiceAudio(promise: Promise) {
+    try {
+      if (interruptionState() != "idle") { promise.resolve(false); return }
+      if (previousVoiceMode == null) previousVoiceMode = audio.mode
+      // Use Android's communication audio path, which supports voice echo/noise
+      // processing, rather than the normal media playback path.
+      audio.mode = AudioManager.MODE_IN_COMMUNICATION
+      promise.resolve(true)
+    } catch (_: Exception) { promise.resolve(false) }
+  }
+
+  @ReactMethod
   fun getState(promise: Promise) {
     promise.resolve(routeState(listening))
   }
@@ -238,6 +251,10 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
       audio.isSpeakerphoneOn = false
       audio.isBluetoothScoOn = false
       try { audio.stopBluetoothSco() } catch (_: Exception) {}
+      previousVoiceMode?.let { previous ->
+        if (audio.mode == AudioManager.MODE_IN_COMMUNICATION) audio.mode = previous
+      }
+      previousVoiceMode = null
       promise.resolve(routeState())
     } catch (error: Exception) {
       promise.reject("AUDIO_ROUTE_FAILED", error.message)
@@ -248,6 +265,10 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
     watchingCalls = false
     interruptionHandler.removeCallbacks(interruptionPoll)
     try {
+      previousVoiceMode?.let { previous ->
+        if (interruptionState() == "idle" && audio.mode == AudioManager.MODE_IN_COMMUNICATION) audio.mode = previous
+      }
+      previousVoiceMode = null
       if (listening) {
         audio.unregisterAudioDeviceCallback(audioDeviceCallback)
         reactApplicationContext.unregisterReceiver(scoReceiver)

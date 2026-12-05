@@ -20,6 +20,8 @@ export const loadWebRtcIceServers = async () => {
 export const isVideoEnabledCall = (callType) => ['video', 'virtual_tour'].includes(callType);
 
 export const getAudioConstraints = (platform = Platform.OS) => {
+  // iOS's WebRTC bridge creates its native audio track without JS constraints.
+  // The shared native audio route explicitly prepares VoiceChat processing.
   if (platform !== 'android') return true;
   return {
     googEchoCancellation: true,

@@ -25,6 +25,10 @@ export const watchCallInterruptions = (handler) => {
 };
 
 export const isAudioRouteSupported = () => Boolean(Native?.setRoute);
+export const prepareVoiceAudio = async () => {
+  if (!Native?.prepareVoiceAudio) return false;
+  try { return await Native.prepareVoiceAudio(); } catch (_error) { return false; }
+};
 
 export const subscribeAudioRouteChanges = (handler) => {
   if (!emitter || typeof handler !== 'function') return () => {};
@@ -66,6 +70,7 @@ export default {
   getAudioRouteState,
   isAudioRouteSupported,
   restoreAudioRoute,
+  prepareVoiceAudio,
   setAudioRoute,
   subscribeAudioRouteChanges,
 };
