@@ -27,6 +27,9 @@ export const fetchUnreadActivityCount = async () => {
   const activityResult = await Promise.allSettled([
     notificationService.getUnreadActivity(),
   ]);
+  if (activityResult[0].status === 'rejected' && activityResult[0].reason?.response?.status === 429) {
+    throw activityResult[0].reason;
+  }
 
   if (activityResult[0].status === 'fulfilled') {
     const data = activityResult[0].value?.data || {};

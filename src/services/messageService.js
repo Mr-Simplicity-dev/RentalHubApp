@@ -41,7 +41,7 @@ export const messageService = {
   },
 
   getUnreadCount: async () => {
-    const response = await api.get('/messages/unread/count');
+    const response = await api.get('/messages/unread/count', { suppressRateLimitNotice: true });
     return response.data;
   },
 

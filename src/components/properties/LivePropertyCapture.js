@@ -205,7 +205,7 @@ const LivePropertyCapture = ({
 
     setBusy(true);
     try {
-      const shot = await cameraRef.current.takePictureAsync({ quality: 0.9, skipProcessing: false });
+      const shot = await cameraRef.current.takePictureAsync({ quality: 0.7, skipProcessing: false });
       if (!shot?.uri) {
         setCameraError(ui('Could not capture the photo. Please try again.'));
         return;
@@ -370,6 +370,7 @@ const LivePropertyCapture = ({
           style={StyleSheet.absoluteFill}
           facing={facing}
           mode={mode === 'clip' ? 'video' : 'picture'}
+          videoQuality="720p"
           onCameraReady={() => {
             setReady(true);
             setCameraError('');

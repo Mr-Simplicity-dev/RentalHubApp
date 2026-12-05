@@ -42,6 +42,7 @@ const AddPropertyScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [previewClip, setPreviewClip] = useState(null);
   const [validationMessage, setValidationMessage] = useState('');
@@ -365,7 +366,13 @@ const AddPropertyScreen = ({ navigation }) => {
         image_capture_tokens: JSON.stringify(imageCaptureTokens),
       };
       submissionAttempted.current = true;
-      const response = await propertyService.createProperty(payload);
+      setUploadProgress(0);
+      const response = await propertyService.createProperty(payload, {
+        onUploadProgress: ({ loaded, total }) => {
+          if (total > 0) setUploadProgress(Math.min(100, Math.round(loaded / total * 100)));
+        },
+      });
+      setUploadProgress(null);
       if (response.success) {
         const createdId = response.data?.id || response.data?.property?.id;
         setCreatedPropertyId(createdId || null);
@@ -398,12 +405,14 @@ const AddPropertyScreen = ({ navigation }) => {
       }
     } catch (error) {
       if (error?.response?.data?.code === 'CAPTURE_SESSION_EXPIRED') submissionAttempted.current = false;
+      const uncertain = !error.response || [408, 502, 504].includes(error.response?.status);
       Toast.show({
         type: 'error',
-        text1: ui("Creation failed"),
-        text2: getErrorMessage(error, ui("Could not create property")),
+        text1: uncertain ? ui('Could not confirm submission') : ui("Creation failed"),
+        text2: uncertain ? ui('Keep this form open and retry. The same submission will not create a duplicate listing.') : getErrorMessage(error, ui("Could not create property")),
       });
     } finally {
+      setUploadProgress(null);
       submitInProgress.current = false;
       setLoading(false);
     }
@@ -687,6 +696,7 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
 
       {!!validationMessage && <AppText accessibilityRole="alert" style={styles.locationError}>{validationMessage}</AppText>}
+      {loading && uploadProgress !== null && <AppText accessibilityLiveRegion="polite" style={styles.fieldLabel}>{uploadProgress < 100 ? `${ui('Uploading photos…')} ${uploadProgress}%` : ui('Photos sent. Waiting for the server…')}</AppText>}
       <Button
         title={createdPropertyId ? (clips.length ? ui("Retry optional clip upload") : ui("Continue to My Properties")) : ui("Submit for review")}
         onPress={handleSubmit}

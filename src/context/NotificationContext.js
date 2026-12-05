@@ -100,16 +100,22 @@ export const NotificationProvider = ({ children }) => {
     void checkNativeSummaryTap();
     const summaryTapTimer = NativeModules?.RentalHubIncomingCalls?.consumeUnreadSummaryTap
       ? setInterval(() => { if (active && AppState.currentState === 'active') void checkNativeSummaryTap(); }, 750) : null;
-    let registering = false, refreshPending = false, attempts = 0, lastRegistered = 0, retryTimer;
+    let registering = false, refreshPending = false, attempts = 0, lastRegistered = 0, retryTimer, retryAfter = 0;
     const register = async (requestPermission = false) => {
-      if (!active || registering || (!requestPermission && Date.now() - lastRegistered < 60000)) return;
+      if (!active || registering || Date.now() < retryAfter || (!requestPermission && Date.now() - lastRegistered < 60000)) return;
       registering = true;
       try {
         const result = await registerForPushNotifications({ requestPermission });
         if (active && result?.success) { attempts = 0; lastRegistered = Date.now(); clearTimeout(retryTimer); }
       } catch (error) {
         console.warn('Push notification registration failed:', error.message);
-        if (active && attempts < 3) retryTimer = setTimeout(() => { void register(false); }, [3000, 10000, 30000][attempts++]);
+        if (error.response?.status === 429) {
+          const seconds = Number(error.response.headers?.['retry-after']);
+          const delay = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60000;
+          retryAfter = Date.now() + delay;
+          clearTimeout(retryTimer);
+          if (active) retryTimer = setTimeout(() => { void register(false); }, delay + 100);
+        } else if (active && attempts < 3) retryTimer = setTimeout(() => { void register(false); }, [3000, 10000, 30000][attempts++]);
       } finally {
         registering = false;
         if (active) void syncAppIconBadge('notification_permission_ready').catch(() => {});

@@ -8,7 +8,7 @@ export const notificationService = {
   },
 
   getUnreadCount: async () => {
-    const response = await api.get('/notifications/unread/count');
+    const response = await api.get('/notifications/unread/count', { suppressRateLimitNotice: true });
     return response.data;
   },
 
@@ -16,7 +16,7 @@ export const notificationService = {
   // owns this total so the phone badge, the app logo badge and the web badge
   // all agree.
   getUnreadActivity: async () => {
-    const response = await api.get('/notifications/unread/activity');
+    const response = await api.get('/notifications/unread/activity', { suppressRateLimitNotice: true });
     return response.data;
   },
 

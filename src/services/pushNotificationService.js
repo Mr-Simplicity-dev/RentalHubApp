@@ -112,7 +112,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
       .filter(Boolean)
       .join(':')
       .slice(0, 230) + (Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls ? ':incoming-v1' : ''),
-  });
+  }, { suppressRateLimitNotice: true });
   await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
   return { success: true, token };
 };
