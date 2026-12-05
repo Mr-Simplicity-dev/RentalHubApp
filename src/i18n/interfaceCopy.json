@@ -55350,6 +55350,16 @@
     "ig": "Wepu aha akụrụngwa a?",
     "ha": "Ba da lissafin wannan kadarar?"
   },
+  "the property will no longer appear in public search results. it will remain in my properties and be removed from tenants' saved lists.": {
+    "en": "The property will no longer appear in public search results. It will remain in My Properties and be removed from tenants' saved lists.",
+    "fr": "Le bien ne figurera plus dans les résultats publics. Il restera dans Mes biens et sera retiré des listes enregistrées des locataires.",
+    "ar": "لن يظهر العقار في نتائج البحث العامة. سيبقى في عقاراتي وسيُزال من قوائم المستأجرين المحفوظة.",
+    "ru": "Объект исчезнет из публичного поиска, останется в разделе «Мои объекты» и будет удалён из избранного арендаторов.",
+    "zh": "房源将不再出现在公开搜索中，但仍保留在我的房源中，并从租客的收藏列表中移除。",
+    "ha": "Dukiyar ba za ta bayyana a binciken jama'a ba. Za ta kasance a Dukiyoyina, kuma za a cire ta daga jerin da masu haya suka adana.",
+    "yo": "Ohun-ìní náà kò ní hàn nínú àwárí gbogbo ènìyàn mọ́. Yóò wà nínú Àwọn Ohun-ìní Mi, a ó sì yọ ọ́ kúrò nínú àkójọ àwọn ayálégbé.",
+    "ig": "Ụlọ ahụ agaghị apụta na nchọ ọha ọzọ. Ọ ga-anọ na Ụlọ M, a ga-ewepụkwa ya na ndepụta ndị mgbazinye chekwara."
+  },
   "the property will no longer appear in public search results.": {
     "en": "The property will no longer appear in public search results.",
     "ar": "لن تظهر الخاصية بعد الآن في نتائج البحث العامة.",

@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {ActivityIndicator,
   Alert,
   FlatList,
@@ -34,6 +34,7 @@ const MyPropertiesScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const actionBusy=useRef(false);
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('all');
   const [damagePropertyId, setDamagePropertyId] = useState(null);
@@ -65,7 +66,7 @@ const MyPropertiesScreen = ({ navigation }) => {
   }, []);
 
   const statusOf = (item) =>
-    !item.is_verified ? 'pending' : item.is_available ? 'available' : 'unavailable';
+    item.status==='rejected' ? 'rejected' : !item.is_verified ? 'pending' : item.is_available ? 'available' : 'unavailable';
 
   const visibleItems = useMemo(
     () => filter === 'all' ? items : items.filter((item) => statusOf(item) === filter),
@@ -73,17 +74,20 @@ const MyPropertiesScreen = ({ navigation }) => {
   );
 
   const updateAvailability = async (item) => {
+    if(actionBusy.current)return;
+    actionBusy.current=true;
     setBusyId(item.id);
     try {
-      await propertyService.toggleAvailability(item.id);
+      const response=await propertyService.toggleAvailability(item.id,!item.is_available);
+      if(!response?.success||typeof response.data?.is_available!=='boolean')throw new Error(response?.message||'Could not update availability');
       setItems((current) =>
         current.map((entry) =>
-          entry.id === item.id ? { ...entry, is_available: !entry.is_available } : entry
+          entry.id === item.id ? { ...entry, is_available: response.data.is_available } : entry
         )
       );
       Toast.show({
         type: 'success',
-        text1: item.is_available ? ui("Property marked unavailable") : ui("Property is now available"),
+        text1: response.data.is_available ? ui("Property is now available") : ui("Property marked unavailable"),
       });
     } catch (error) {
       Toast.show({
@@ -92,24 +96,29 @@ const MyPropertiesScreen = ({ navigation }) => {
         text2: getErrorMessage(error, ui("Please try again.")),
       });
     } finally {
+      actionBusy.current=false;
       setBusyId(null);
     }
   };
 
   const confirmUnlist = (item) => {
+    if(actionBusy.current)return;
     Alert.alert(
       ui("Unlist this property?"),
-      ui("The property will no longer appear in public search results."),
+      ui("The property will no longer appear in public search results. It will remain in My Properties and be removed from tenants' saved lists."),
       [
         { text: ui("Cancel"), style: 'cancel' },
         {
           text: ui("Unlist"),
           style: 'destructive',
           onPress: async () => {
+            if(actionBusy.current)return;
+            actionBusy.current=true;
             setBusyId(item.id);
             try {
-              await propertyService.unlistProperty(item.id);
-              setItems((current) => current.filter((entry) => entry.id !== item.id));
+              const response=await propertyService.unlistProperty(item.id);
+              if(!response?.success||response.data?.is_available!==false)throw new Error(response?.message||'Could not unlist property');
+              setItems((current) => current.map(entry=>entry.id===item.id?{...entry,is_available:false}:entry));
               Toast.show({ type: 'success', text1: ui("Property unlisted") });
             } catch (error) {
               Toast.show({
@@ -118,6 +127,7 @@ const MyPropertiesScreen = ({ navigation }) => {
                 text2: getErrorMessage(error, ui("Please try again.")),
               });
             } finally {
+              actionBusy.current=false;
               setBusyId(null);
             }
           },
@@ -172,7 +182,7 @@ const MyPropertiesScreen = ({ navigation }) => {
               </View>
             </View>
             <View style={styles.filterRow}>
-              {['all', 'available', 'pending', 'unavailable'].map((value) => (
+              {['all', 'available', 'pending', 'unavailable', 'rejected'].map((value) => (
                 <TouchableOpacity
                   key={value}
                   onPress={() => setFilter(value)}
@@ -229,7 +239,7 @@ const MyPropertiesScreen = ({ navigation }) => {
             item.photo_url ||
             item.photos?.[0]?.photo_url;
           const statusColor =
-            status === 'available' ? colors.success : status === 'pending' ? '#B46B00' : colors.muted;
+            status === 'available' ? colors.success : status === 'pending' ? '#B46B00' : status==='rejected'?colors.danger:colors.muted;
           const statusBg =
             status === 'available' ? '#EAF9F2' : status === 'pending' ? '#FFF6DD' : '#EEF1F5';
           return (
@@ -257,18 +267,19 @@ const MyPropertiesScreen = ({ navigation }) => {
               <TouchableOpacity accessibilityRole="button" onPress={() => setEditingProperty(item)} style={{padding:14,alignItems:'center',borderTopWidth:1,borderTopColor:colors.border}}><AppText style={styles.actionText}>{ui("Update property details")}</AppText>{item.update_request_status && <AppText>{ui(item.update_request_status)}</AppText>}</TouchableOpacity>
               <View style={styles.actions}>
                 <TouchableOpacity
-                  disabled={busyId === item.id || !item.is_verified}
+                  accessibilityRole="button"
+                  disabled={busyId !== null || !item.is_verified}
                   onPress={() => updateAvailability(item)}
                   style={styles.action}>
                   <Icon name={item.is_available ? 'pause-circle-outline' : 'play-circle-outline'} size={18} color={colors.blue} />
                   <AppText style={styles.actionText}>{item.is_available ? ui('Pause') : ui('Activate')}</AppText>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setDamagePropertyId(item.id)} style={styles.action}>
+                <TouchableOpacity accessibilityRole="button" disabled={busyId!==null} onPress={() => setDamagePropertyId(item.id)} style={styles.action}>
                   <Icon name="construct-outline" size={18} color={colors.blue} />
-                  <AppText style={styles.actionText}>{ui("Damage")}</AppText>
+                  <AppText style={styles.actionText}>{ui("Property Maintenance Assessment")}</AppText>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => confirmUnlist(item)} style={styles.action}>
-                  <Icon name="trash-outline" size={18} color={colors.danger} />
+                <TouchableOpacity accessibilityRole="button" disabled={busyId!==null} onPress={() => confirmUnlist(item)} style={styles.action}>
+                  <Icon name="eye-off-outline" size={18} color={colors.danger} />
                   <AppText style={styles.dangerText}>{ui("Unlist")}</AppText>
                 </TouchableOpacity>
               </View>
@@ -341,7 +352,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 42,
   },
-  filterRow: { flexDirection: 'row', gap: 7, marginBottom: 14 },
+  filterRow: { flexDirection: 'row', flexWrap:'wrap', gap: 7, marginBottom: 14 },
   filterChip: {
     backgroundColor: colors.white,
     borderColor: colors.border,
@@ -379,13 +390,15 @@ const styles = StyleSheet.create({
   action: {
     alignItems: 'center',
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: 5,
     justifyContent: 'center',
-    minHeight: 45,
+    minHeight: 72,
+    paddingHorizontal: 5,
+    paddingVertical: 9,
   },
-  actionText: { color: colors.blue, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
-  dangerText: { color: colors.danger, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
+  actionText: { color: colors.blue, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18,textAlign:'center',maxWidth:'100%' },
+  dangerText: { color: colors.danger, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18,textAlign:'center' },
   center: {
     alignItems: 'center',
     backgroundColor: colors.surface,

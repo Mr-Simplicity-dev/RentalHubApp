@@ -179,8 +179,8 @@ export const propertyService = {
     return response.data;
   },
 
-  toggleAvailability: async (id) => {
-    const response = await api.patch(`/properties/${id}/availability`);
+  toggleAvailability: async (id, isAvailable) => {
+    const response = await api.patch(`/properties/${id}/availability`, typeof isAvailable==='boolean'?{is_available:isAvailable}:{});
     return response.data;
   },
 
