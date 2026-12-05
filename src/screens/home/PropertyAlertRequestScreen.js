@@ -33,6 +33,7 @@ const propertyTypes = [
   { get "label"() { return ui("Bungalow"); }, value: 'bungalow' },
   { get "label"() { return ui("Flat"); }, value: 'flat' },
   { get "label"() { return ui("Room"); }, value: 'room' },
+  { get "label"() { return ui("Short let"); }, value: 'short_let' },
 ];
 
 const defaultPricing = {

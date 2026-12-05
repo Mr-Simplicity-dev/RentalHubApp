@@ -24,11 +24,12 @@ import LivePropertyCapture, {
 } from '../../components/properties/LivePropertyCapture';
 import { propertyService } from '../../services/propertyService';
 import { getErrorMessage } from '../../utils/http';
+import { normalizeRentInput, formatRentInput } from '../../utils/rentAmountInput';
 import { requestPropertyLocation } from '../../utils/propertyLocation.cjs';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
-const propertyTypes = ['apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room'];
+const propertyTypes = ['apartment', 'house', 'duplex', 'studio', 'bungalow', 'flat', 'room', 'short_let'];
 const createSubmissionKey = () => `mobile-${Date.now()}-${Math.random().toString(36).slice(2, 18)}`;
 const INITIAL_FORM={ title:'',description:'',state:'',state_id:'',lga_name:'',city:'',area:'',full_address:'',latitude:'',longitude:'',property_type:'',bedrooms:'',bathrooms:'',parking_spaces:'',rent_amount:'',payment_frequency:'yearly',amenities:'',is_available:true };
 const DEFAULT_MAP_REGION = {
@@ -484,7 +485,7 @@ const AddPropertyScreen = ({ navigation }) => {
             onPress={() => onChange('property_type', type)}
             style={[styles.chip, form.property_type === type && styles.chipActive]}>
             <AppText style={[styles.chipText, form.property_type === type && styles.chipTextActive]}>
-              {type.charAt(0).toUpperCase() + type.slice(1)}
+              {ui(type === 'short_let' ? 'Short let' : type.charAt(0).toUpperCase() + type.slice(1))}
             </AppText>
           </TouchableOpacity>
         ))}
@@ -700,10 +701,10 @@ const AddPropertyScreen = ({ navigation }) => {
       <AppText style={styles.sectionLabel}>{ui("PRICING")}</AppText>
       <View style={styles.card}>
       <Input
-        label={ui("Rent Amount") + ' *'}
-        value={form.rent_amount}
-        onChangeText={(value) => onChange('rent_amount', value)}
-        keyboardType="number-pad"
+        label={ui("Rent Amount") + ' (₦) *'}
+        value={formatRentInput(form.rent_amount)}
+        onChangeText={(value) => onChange('rent_amount', normalizeRentInput(value, form.rent_amount))}
+        keyboardType="decimal-pad"
       />
       <AppText style={styles.fieldLabel}>{ui("Payment frequency")}</AppText>
       <View style={styles.frequencyRow}>
