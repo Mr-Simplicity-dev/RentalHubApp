@@ -24,7 +24,7 @@ import LivePropertyCapture, {
 } from '../../components/properties/LivePropertyCapture';
 import { propertyService } from '../../services/propertyService';
 import { getErrorMessage } from '../../utils/http';
-import { normalizeRentInput, formatRentInput } from '../../utils/rentAmountInput';
+import { normalizeRentInput, formatRentInput, rentAmountInWords } from '../../utils/rentAmountInput';
 import { requestPropertyLocation } from '../../utils/propertyLocation.cjs';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
@@ -353,6 +353,7 @@ const AddPropertyScreen = ({ navigation }) => {
     }
     submitInProgress.current = true;
     setLoading(true);
+    let submissionPhase = 'photos';
     try {
       const payload = {
         ...form,
@@ -384,6 +385,7 @@ const AddPropertyScreen = ({ navigation }) => {
           setUploadProgress(Math.round((i + 1) / images.length * 100));
         }
         submissionAttempted.current = true;
+        submissionPhase = 'listing';
         try { response = await propertyService.createProperty(payload); }
         catch (error) {
           if (error.response && ![408, 502, 504, 524].includes(error.response.status)) throw error;
@@ -428,8 +430,8 @@ const AddPropertyScreen = ({ navigation }) => {
       const uncertain = !error.response || [408, 502, 504, 524].includes(error.response?.status);
       Toast.show({
         type: 'error',
-        text1: uncertain ? ui('Could not confirm submission') : ui("Creation failed"),
-        text2: uncertain ? ui('Keep this form open and retry. The same submission will not create a duplicate listing.') : getErrorMessage(error, ui("Could not create property")),
+        text1: uncertain && submissionPhase === 'photos' ? ui('Photo upload interrupted') : uncertain ? ui('Could not confirm submission') : ui("Creation failed"),
+        text2: uncertain && submissionPhase === 'photos' ? ui('Your draft is preserved. Retry the photo upload; completed photos will not be sent again.') : uncertain ? ui('Keep this form open and retry. The same submission will not create a duplicate listing.') : getErrorMessage(error, ui("Could not create property")),
       });
     } finally {
       setUploadProgress(null);
@@ -706,6 +708,7 @@ const AddPropertyScreen = ({ navigation }) => {
         onChangeText={(value) => onChange('rent_amount', normalizeRentInput(value, form.rent_amount))}
         keyboardType="decimal-pad"
       />
+      {!!rentAmountInWords(form.rent_amount) && <View style={{backgroundColor:colors.surface,borderRadius:radius.md,padding:12,marginBottom:12}}><AppText style={styles.fieldLabel}>{ui('Amount in words (English)')}</AppText><AppText accessibilityLiveRegion="polite" style={styles.photoHint}>{rentAmountInWords(form.rent_amount)}</AppText></View>}
       <AppText style={styles.fieldLabel}>{ui("Payment frequency")}</AppText>
       <View style={styles.frequencyRow}>
         {['monthly', 'yearly'].map((frequency) => (
