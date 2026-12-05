@@ -82,8 +82,8 @@ android {
         applicationId = "com.rentalhubng"
         minSdkVersion = rootProject.ext.minSdkVersion
         targetSdkVersion = rootProject.ext.targetSdkVersion
-        versionCode = 88
-        versionName = "1.0.77"
+        versionCode = 89
+        versionName = "1.0.78"
         manifestPlaceholders["rentalHubMapsApiKey"] = mapsKey.trim()
         buildConfigField "String", "PAYSTACK_PUBLIC_KEY", "\"pk_live_24159afdd489928d4e500cff2eafb7d08b0f0d3f\""
     }
