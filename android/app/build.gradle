@@ -111,7 +111,7 @@ android {
             signingConfig = hasReleaseSigning ? signingConfigs.release : null
 
             if (!hasReleaseSigning) {
-                throw new GradleException('Release signing not configured. Set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD in key.properties, gradle.properties, or environment variables.')
+                throw new org.gradle.api.GradleException('Release signing not configured. Set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD in key.properties, gradle.properties, or environment variables.')
             }
             minifyEnabled = enableProguardInReleaseBuilds
             proguardFiles = [getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"]
