@@ -127,7 +127,7 @@ export const NotificationProvider = ({ children }) => {
       if (registering) refreshPending = true;
       else { lastRegistered = 0; void register(false); }
     });
-    const refreshTimer = setInterval(() => { if (active && AppState.currentState === 'active') void syncAppIconBadge('foreground_poll').catch(() => {}); }, 30000);
+
 
     const responseSubscription =
       Notifications.addNotificationResponseReceivedListener(handleResponse);
@@ -159,7 +159,7 @@ export const NotificationProvider = ({ children }) => {
 
     return () => {
       active = false;
-      clearInterval(refreshTimer);
+
       clearInterval(summaryTapTimer);
       clearTimeout(retryTimer);
       tokenSubscription?.remove();
@@ -171,6 +171,25 @@ export const NotificationProvider = ({ children }) => {
       badgeSettingsSubscription();
     };
   }, [isAuthenticated, user?.id, authLoading]);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?.id) return undefined;
+    let active = true;
+    let timer;
+    const schedule = () => {
+      const base = connected ? 120000 : 30000;
+      const delay = base + Math.floor(Math.random() * 5000);
+      timer = setTimeout(async () => {
+        if (!active) return;
+        if (AppState.currentState === 'active') {
+          await syncAppIconBadge('foreground_poll').catch(() => {});
+        }
+        if (active) schedule();
+      }, delay);
+    };
+    schedule();
+    return () => { active = false; clearTimeout(timer); };
+  }, [authLoading, isAuthenticated, user?.id, connected]);
 
   return (
     <NotificationContext.Provider value={{}}>
