@@ -942,6 +942,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="StateAdminDashboard" component={StateAdminDashboardScreen} options={{ title: "State Admin" }} />
     <Stack.Screen name="StateAdminFinance" component={StateAdminFinanceScreen} options={{ title: "Commissions & Withdrawals" }} />
     <Stack.Screen name="StateAdminMigrations" component={StateAdminMigrationsScreen} options={{ title: "Property Approvals" }} />
+    <Stack.Screen name="AdminPropertyDetail" component={AdminPropertyDetailScreen} options={{ title: "Property Details" }} />
     {/* State admins had a narrower mobile surface than the web (which exposes users,
         transactions, oversight and calculator fees). Registered here so the dashboard
         board can reach them. */}

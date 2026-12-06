@@ -93,6 +93,7 @@ const WORKSPACE_GROUPS = [
     icon: 'home-outline',
     items: [
       { label: 'Properties', section: 'properties', icon: 'home-outline' },
+      { label: 'Property Approvals', route: 'AdminProperties', params: { pending: true }, icon: 'checkmark-circle-outline' },
       { label: 'Property Protection management', route: 'PropertyProtection', params: {view:'operations'}, icon: 'shield-checkmark-outline' },
       { label: 'Property Requests', section: 'property_requests', icon: 'document-text-outline' },
       { label: 'Moderation', section: 'moderation', icon: 'shield-outline' },
@@ -1833,6 +1834,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
             {item.city ? <AppText style={styles.meta}>City: {item.city}</AppText> : null}
             {item.price ? <AppText style={styles.meta}>Price: ₦{Number(item.price).toLocaleString()}</AppText> : null}
             <StatusBadge status={item.status || 'active'} />
+            <Button title='View property details' size='sm' onPress={() => navigation.navigate('AdminPropertyDetail', { id: item.id })} />
             <View style={styles.row}>
               <TouchableOpacity
                 onPress={() =>

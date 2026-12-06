@@ -1,8 +1,9 @@
 
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useCallback, useState } from 'react';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import Toast from 'react-native-toast-message';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   InfoRow,
   PremiumButton,
@@ -29,17 +30,17 @@ const getStatusColor = (status) => {
   return colors.warning;
 };
 
-const StateAdminMigrationsScreen = () => {
+const StateAdminMigrationsScreen = ({ navigation }) => {
 
   const { user } = useContext(AuthContext);
   const [migrations, setMigrations] = useState([]);
   const [activeTab, setActiveTab] = useState('pending');
   const [refreshing, setRefreshing] = useState(false);
-  const [actionId, setActionId] = useState(null);
+
 
   const stateId = user?.assigned_state || user?.state_id || user?.stateId;
 
-  const loadMigrations = async () => {
+  const loadMigrations = useCallback(async () => {
     if (!stateId) return;
     try {
       const response = await stateAdminService.getStatePropertyApprovals({
@@ -63,32 +64,9 @@ const StateAdminMigrationsScreen = () => {
     } finally {
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    loadMigrations();
   }, [stateId, activeTab]);
 
-  const handleAction = async (propertyId, action) => {
-    setActionId(`${propertyId}-${action}`);
-    try {
-      if (action === 'approve') {
-        await stateAdminService.approveProperty(propertyId);
-      } else {
-        await stateAdminService.rejectProperty(propertyId, { reason: 'Rejected by admin' });
-      }
-      Toast.show({ type: 'success', text1: `Property ${action ?? "{value0}"}d` });
-      loadMigrations();
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: "Failed",
-        text2: getErrorMessage(error, `Could not ${action} property`),
-      });
-    } finally {
-      setActionId(null);
-    }
-  };
+  useFocusEffect(useCallback(() => { loadMigrations(); }, [loadMigrations]));
 
   const header = (
     <>
@@ -146,25 +124,7 @@ const StateAdminMigrationsScreen = () => {
               value={[item.city, item.state_name].filter(Boolean).join(', ') || 'Not available'}
             />
 
-            {activeTab === "pending" ? (
-              <View style={styles.actions}>
-                <PremiumButton
-                  title={"Approve"}
-                  onPress={() => handleAction(item.id, 'approve')}
-                  loading={actionId === `${item.id}-approve`}
-                  icon="checkmark-circle-outline"
-                  style={styles.actionButton}
-                />
-                <PremiumButton
-                  title={"Reject"}
-                  variant="ghost"
-                  onPress={() => handleAction(item.id, 'reject')}
-                  loading={actionId === `${item.id}-reject`}
-                  icon="close-circle-outline"
-                  style={styles.actionButton}
-                />
-              </View>
-            ) : null}
+            <PremiumButton title="View property details" onPress={() => navigation.navigate("AdminPropertyDetail", { id: item.id })} />
           </PremiumCard>
         );
       }}

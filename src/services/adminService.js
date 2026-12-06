@@ -48,6 +48,11 @@ export const adminService = {
     return response.data;
   },
 
+  getPendingProperties: async () => {
+    const response = await api.get('/admin/properties/pending');
+    return response.data;
+  },
+
   getPropertyById: async (id) => {
     const response = await api.get(`/admin/properties/${id}`);
     return response.data;

@@ -1,6 +1,7 @@
 
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -16,15 +17,16 @@ import {
 import { colors, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
-const AdminPropertiesScreen = ({ navigation }) => {
+const AdminPropertiesScreen = ({ navigation, route }) => {
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const loadProperties = async () => {
+  const pending = route?.params?.pending === true;
+  const loadProperties = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminService.getProperties();
+      const response = await (pending ? adminService.getPendingProperties() : adminService.getProperties());
       setItems(pickList(response, ['data', 'properties']));
     } catch (error) {
       Toast.show({
@@ -35,11 +37,8 @@ const AdminPropertiesScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadProperties();
-  }, []);
+  }, [pending]);
+  useFocusEffect(useCallback(() => { loadProperties(); }, [loadProperties]));
 
   return (
     <PremiumListScreen
@@ -53,7 +52,7 @@ const AdminPropertiesScreen = ({ navigation }) => {
       header={
         <PremiumHero
           eyebrow={"Administration"}
-          title={"Properties"}
+          title={pending ? "Property Approvals" : "Properties"}
           subtitle={"Review property records, landlords and locations in a cleaner mobile view."}
           icon="business-outline"
           right={<StatusPill label={`${items.length ?? "{value0}"} records`} color={colors.blue} />}

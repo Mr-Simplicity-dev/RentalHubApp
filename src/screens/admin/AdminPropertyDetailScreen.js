@@ -1,7 +1,7 @@
 
 
 import React, { useEffect, useState } from 'react';
-import {Image, StyleSheet, View} from 'react-native';
+import {Alert, Image, StyleSheet, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import BrandImagePlaceholder from '../../components/common/BrandImagePlaceholder';
 import {
@@ -16,7 +16,7 @@ import {
   formatNaira,
 } from '../../components/common/PremiumLayout';
 import { adminService } from '../../services/adminService';
-import { getErrorMessage, pickObject } from '../../utils/http';
+import { buildUploadUrl, getErrorMessage, pickObject } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
@@ -104,7 +104,7 @@ const AdminPropertyDetailScreen = ({ route }) => {
   }
 
   const cover = property.primary_photo || property.photos?.[0]?.photo_url;
-  const status = property.approval_status || property.status || 'pending';
+  const status = property.approval_status || (property.is_verified ? 'approved' : property.status || 'pending');
 
   return (
     <PremiumScreen>
@@ -120,7 +120,7 @@ const AdminPropertyDetailScreen = ({ route }) => {
 
       <PremiumCard style={styles.mediaCard}>
         {cover ? (
-          <Image source={{ uri: cover }} style={styles.image} />
+          <Image source={{ uri: buildUploadUrl(cover) }} style={styles.image} />
         ) : (
           <BrandImagePlaceholder style={styles.image} title={"Property media pending"} />
         )}
@@ -131,6 +131,14 @@ const AdminPropertyDetailScreen = ({ route }) => {
         </View>
       </PremiumCard>
 
+      {(property.photos || []).length > 1 && (
+        <PremiumCard>
+          <AppText style={styles.actionTitle}>Property photos</AppText>
+          {(property.photos || []).map((photo, index) => (
+            <Image key={index} source={{ uri: buildUploadUrl(photo.photo_url) }} style={styles.image} />
+          ))}
+        </PremiumCard>
+      )}
       <PremiumSectionTitle title={"Owner information"} />
       <PremiumCard>
         <InfoRow icon="person-outline" label={"Name"} value={property.landlord_name || property.owner_name || 'N/A'} />
@@ -154,6 +162,11 @@ const AdminPropertyDetailScreen = ({ route }) => {
         <InfoRow icon="eye-outline" label={"Views"} value={property.view_count ?? property.views ?? 0} />
       </PremiumCard>
 
+      <PremiumCard>
+        <InfoRow icon="location-outline" label="Address" value={property.full_address || property.area || 'Not provided'} />
+        <InfoRow icon="list-outline" label="Amenities" value={Array.isArray(property.amenities) ? property.amenities.join(', ') : 'Not provided'} />
+        <InfoRow icon="map-outline" label="Coordinates" value={property.latitude != null && property.longitude != null ? `${property.latitude}, ${property.longitude}` : 'Not provided'} />
+      </PremiumCard>
       <PremiumSectionTitle title={"Description"} />
       <PremiumCard>
         <AppText style={styles.description}>{property.description || "No description provided."}</AppText>
@@ -165,7 +178,7 @@ const AdminPropertyDetailScreen = ({ route }) => {
           <View style={styles.actions}>
             <PremiumButton
               title={"Approve"}
-              onPress={handleApprove}
+              onPress={() => Alert.alert('Approve property?', 'Confirm that you have reviewed the property before approving it.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Approve', onPress: handleApprove }])}
               loading={actionLoading}
               icon="checkmark-circle-outline"
               style={styles.actionButton}
@@ -173,7 +186,7 @@ const AdminPropertyDetailScreen = ({ route }) => {
             <PremiumButton
               title={"Reject"}
               variant="ghost"
-              onPress={handleReject}
+              onPress={() => Alert.alert('Reject property?', 'The landlord will be informed that the property was not approved.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reject', style: 'destructive', onPress: handleReject }])}
               loading={actionLoading}
               icon="close-circle-outline"
               style={styles.actionButton}
