@@ -16,8 +16,11 @@ import BrandImagePlaceholder from '../../components/common/BrandImagePlaceholder
 import DamageReportCapture from '../../components/properties/DamageReportCapture';
 import PropertyUpdateModal from '../../components/properties/PropertyUpdateModal';
 import ListingAssistancePanel from '../../components/properties/ListingAssistancePanel';
+import FeaturePropertyModal from '../../components/properties/FeaturePropertyModal';
+import BankTransferCheckout from '../../components/BankTransferCheckout';
 import { AuthContext } from '../../context/AuthContext';
 import { propertyService } from '../../services/propertyService';
+import { paymentService } from '../../services/paymentService';
 import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 
@@ -39,6 +42,9 @@ const MyPropertiesScreen = ({ navigation }) => {
   const [filter, setFilter] = useState('all');
   const [damagePropertyId, setDamagePropertyId] = useState(null);
   const [editingProperty, setEditingProperty] = useState(null);
+  const [featuredPlan, setFeaturedPlan] = useState(null);
+  const [featureProperty, setFeatureProperty] = useState(null);
+  const [listingTransfer, setListingTransfer] = useState(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -64,6 +70,26 @@ const MyPropertiesScreen = ({ navigation }) => {
   useEffect(() => {
     loadProperties();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    paymentService.getListingPlans()
+      .then((response) => {
+        if (!active) return;
+        const plans = Array.isArray(response?.data) ? response.data : [];
+        setFeaturedPlan(plans.find((plan) => plan.id === 'featured_listing_30') || null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isFeatured = (item) => {
+    if (item?.featured_active === true) return true;
+    if (!item?.featured) return false;
+    return !item.featured_until || new Date(item.featured_until) > new Date();
+  };
 
   const statusOf = (item) =>
     item.status==='rejected' ? 'rejected' : !item.is_verified ? 'pending' : item.is_available ? 'available' : 'unavailable';
@@ -255,6 +281,12 @@ const MyPropertiesScreen = ({ navigation }) => {
                 <View style={[styles.statusPill, { backgroundColor: statusBg }]}>
                   <AppText style={[styles.statusText, { color: statusColor }]}>{status}</AppText>
                 </View>
+                {isFeatured(item) ? (
+                  <View style={styles.featuredPill}>
+                    <Icon name="star" size={12} color={colors.white} />
+                    <AppText style={styles.featuredText}>{ui("Featured")}</AppText>
+                  </View>
+                ) : null}
                 <View style={styles.cardBody}>
                   <AppText style={styles.cardTitle}>{item.title || ui('Rental property')}</AppText>
                   <AppText style={styles.cardMeta}>
@@ -264,6 +296,20 @@ const MyPropertiesScreen = ({ navigation }) => {
                   <AppText style={styles.price}>₦{Number(item.rent_amount || 0).toLocaleString()}</AppText>
                 </View>
               </TouchableOpacity>
+              {user?.user_type === 'landlord' ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => setFeatureProperty(item)}
+                  style={[styles.featureAction, isFeatured(item) && styles.featureActionActive]}>
+                  <Icon name="star-outline" size={18} color={colors.gold} />
+                  <AppText style={styles.featureActionText}>
+                    {isFeatured(item)
+                      ? ui("Extend featured placement")
+                      : ui("Feature for ₦{value0}", { value0: Number(featuredPlan?.price || 10000).toLocaleString() })}
+                  </AppText>
+                  <Icon name="chevron-forward" size={17} color={colors.gold} />
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity accessibilityRole="button" onPress={() => setEditingProperty(item)} style={{padding:14,alignItems:'center',borderTopWidth:1,borderTopColor:colors.border}}><AppText style={styles.actionText}>{ui("Update property details")}</AppText>{item.update_request_status && <AppText>{ui(item.update_request_status)}</AppText>}</TouchableOpacity>
               <View style={styles.actions}>
                 <TouchableOpacity
@@ -290,6 +336,26 @@ const MyPropertiesScreen = ({ navigation }) => {
       />
 
       {editingProperty && <PropertyUpdateModal property={editingProperty} onClose={() => {setEditingProperty(null);loadProperties({refresh:true});}} />}
+      <FeaturePropertyModal
+        visible={Boolean(featureProperty)}
+        property={featureProperty}
+        plan={featuredPlan}
+        onClose={() => setFeatureProperty(null)}
+        onBankTransfer={setListingTransfer}
+        onUpdated={() => loadProperties({ refresh: true })}
+      />
+      <BankTransferCheckout
+        visible={Boolean(listingTransfer)}
+        mode="listing"
+        amount={listingTransfer?.amount}
+        reference={listingTransfer?.reference}
+        accounts={listingTransfer?.accounts}
+        onClose={() => setListingTransfer(null)}
+        onSubmitted={() => {
+          setListingTransfer(null);
+          loadProperties({ refresh: true });
+        }}
+      />
       <DamageReportCapture
         onClose={() => setDamagePropertyId(null)}
         onSaved={() => loadProperties({ refresh: true })}
@@ -382,6 +448,32 @@ const styles = StyleSheet.create({
     top: 12,
   },
   statusText: { fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18, textTransform: 'uppercase' },
+  featuredPill: {
+    alignItems: 'center',
+    backgroundColor: '#B45309',
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    position: 'absolute',
+    right: 12,
+    top: 12,
+  },
+  featuredText: { color: colors.white, fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18, textTransform: 'uppercase' },
+  featureAction: {
+    alignItems: 'center',
+    backgroundColor: '#FFFAEB',
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  featureActionActive: { backgroundColor: '#FFF3C4' },
+  featureActionText: { color: '#92400E', flex: 1, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18, textAlign: 'center' },
   cardBody: { padding: 14 },
   cardTitle: { color: colors.ink, fontFamily: typography.bold, fontSize: typeScale.base, lineHeight: 24 },
   cardMeta: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18, marginTop: 4 },

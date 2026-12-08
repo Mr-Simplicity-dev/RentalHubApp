@@ -58,6 +58,11 @@ export const adminService = {
     return response.data;
   },
 
+  rebuildPropertyTour: async (id) => {
+    const response = await api.post(`/admin/properties/${id}/rebuild-tour`);
+    return response.data;
+  },
+
   approveProperty: async (id) => {
     const response = await api.patch(`/admin/properties/${id}/approve`);
     return response.data;

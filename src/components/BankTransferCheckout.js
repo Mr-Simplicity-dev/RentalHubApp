@@ -182,6 +182,8 @@ export default function BankTransferCheckout({
         ? await bankTransferService.submitWalletProof({ ...payload, amount: Number(amount) })
         : mode === 'agent_access'
           ? await bankTransferService.submitAgentAccessProof(payload)
+        : mode === 'listing'
+          ? await bankTransferService.submitListingProof(payload)
         : await bankTransferService.submitRegistrationProof(payload);
       if (response?.success) {
         setSubmitted(true);
@@ -252,7 +254,9 @@ export default function BankTransferCheckout({
               <AppText style={styles.pendingText}>
                 {mode === 'agent_access'
                   ? ui("Your transfer proof was submitted. An admin will review it and your listing-assistance request will be sent for assignment after approval.")
-                  : ui("Your transfer screenshot was submitted. An admin will review it and your account/wallet will be updated once confirmed.")}
+                  : mode === 'listing'
+                    ? ui("Your transfer proof was submitted. A super admin will confirm it and the featured badge will appear after approval.")
+                    : ui("Your transfer screenshot was submitted. An admin will review it and your account/wallet will be updated once confirmed.")}
               </AppText>
               {reference ? <AppText style={styles.refText}>{ui("Reference: ")}{reference}</AppText> : null}
               <Button title={ui("Close")} onPress={handleClose} style={styles.cta} />

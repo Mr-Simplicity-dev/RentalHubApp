@@ -21,6 +21,7 @@ import { colors, radius, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
 import PropertyUpdateModal from '../../components/properties/PropertyUpdateModal';
+import PropertyVideoPlayer from '../../components/properties/PropertyVideoPlayer';
 const getStatusColor = (status) => {
   if (status === 'approved' || status === 'active') return colors.success;
   if (status === 'rejected' || status === 'inactive') return colors.danger;
@@ -34,6 +35,7 @@ const AdminPropertyDetailScreen = ({ route }) => {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [updateReview, setUpdateReview] = useState(false);
+  const [tourRebuilding, setTourRebuilding] = useState(false);
 
   useEffect(() => {
     if (propertyId) loadProperty();
@@ -89,6 +91,27 @@ const AdminPropertyDetailScreen = ({ route }) => {
     }
   };
 
+  const handleRebuildTour = async () => {
+    setTourRebuilding(true);
+    try {
+      await adminService.rebuildPropertyTour(propertyId);
+      Toast.show({
+        type: 'success',
+        text1: 'Tour rebuild queued',
+        text2: 'Refresh after the background job finishes.',
+      });
+      await loadProperty();
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Could not queue tour rebuild',
+        text2: getErrorMessage(error, 'Please try again.'),
+      });
+    } finally {
+      setTourRebuilding(false);
+    }
+  };
+
   if (loading) {
     return <PremiumCenter loading title={"Loading property details"} />;
   }
@@ -105,6 +128,14 @@ const AdminPropertyDetailScreen = ({ route }) => {
 
   const cover = property.primary_photo || property.photos?.[0]?.photo_url;
   const status = property.approval_status || (property.is_verified ? 'approved' : property.status || 'pending');
+  const clips = Array.isArray(property.clips) ? property.clips : [];
+  const tourStatus = property.tour_job?.status;
+  const tourMessage =
+    tourStatus === 'pending' || tourStatus === 'processing'
+      ? 'The automatic tour video is still being prepared.'
+      : tourStatus === 'failed'
+        ? 'The automatic tour video could not be generated.'
+        : 'No automatic tour video has been generated yet.';
 
   return (
     <PremiumScreen>
@@ -139,6 +170,42 @@ const AdminPropertyDetailScreen = ({ route }) => {
           ))}
         </PremiumCard>
       )}
+
+      <PremiumCard>
+        <AppText style={styles.actionTitle}>Property tour</AppText>
+        {property.video_url ? (
+          <PropertyVideoPlayer uri={buildUploadUrl(property.video_url)} title="Automatic tour video" />
+        ) : (
+          <AppText style={styles.helperText}>{tourMessage}</AppText>
+        )}
+        {tourStatus === 'failed' && property.tour_job?.last_error ? (
+          <AppText style={styles.helperWarning}>{property.tour_job.last_error}</AppText>
+        ) : null}
+        {clips.length > 0 ? (
+          <>
+            <AppText style={styles.helperText}>
+              Captured clips used to build the automatic tour video:
+            </AppText>
+            {clips.map((clip, index) => (
+              <PropertyVideoPlayer
+                key={clip.id || index}
+                uri={buildUploadUrl(clip.clip_url)}
+                title={`Captured clip ${index + 1}`}
+              />
+            ))}
+          </>
+        ) : (
+          <AppText style={styles.helperText}>No captured clips have been attached to this property.</AppText>
+        )}
+        <PremiumButton
+          title={tourRebuilding ? 'Queueing…' : 'Rebuild tour video'}
+          onPress={handleRebuildTour}
+          loading={tourRebuilding}
+          icon="refresh-outline"
+          style={styles.tourButton}
+        />
+      </PremiumCard>
+
       <PremiumSectionTitle title={"Owner information"} />
       <PremiumCard>
         <InfoRow icon="person-outline" label={"Name"} value={property.landlord_name || property.owner_name || 'N/A'} />
@@ -246,6 +313,23 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+  },
+  helperText: {
+    color: colors.muted,
+    fontFamily: typography.regular,
+    fontSize: typeScale.xs,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  helperWarning: {
+    color: colors.danger,
+    fontFamily: typography.regular,
+    fontSize: typeScale.xs,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  tourButton: {
+    marginTop: 8,
   },
   meta: {
     alignSelf: 'center',

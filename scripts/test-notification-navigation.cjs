@@ -91,3 +91,13 @@ test('admin notifications open the specific mobile verification or appeal screen
   assert.equal(navigation.calls[1].name, 'AdminAppeals');
   assert.equal(navigation.calls[1].params.appealId, '84');
 });
+
+test('admin property notifications open the native property approvals list', () => {
+  const navigation = loadNavigationRef();
+  navigation.state.routeNames = ['AdminProperties'];
+  assert.equal(navigation.openRentalHubLinkInApp('/admin/properties?review=pending'), true);
+  assert.equal(JSON.stringify(navigation.calls[0]), JSON.stringify({ name: 'AdminProperties', params: { pending: true } }));
+  assert.equal(navigation.openRentalHubLinkInApp('/admin/properties'), true);
+  assert.equal(navigation.calls[1].name, 'AdminProperties');
+  assert.equal(navigation.calls[1].params, undefined);
+});

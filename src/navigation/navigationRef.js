@@ -70,6 +70,10 @@ export const openRentalHubLinkInApp = (link) => {
   if (path === '/careers') return navigateIfAvailable('Careers');
   if (path === '/admin/code-of-conduct') return navigateIfAvailable('AdminConduct');
   if (path === '/admin/verifications') return navigateIfAvailable('AdminVerifications');
+  if (path === '/admin/properties') {
+    const pending = search.get('review') === 'pending' || search.get('pending') === 'true';
+    return navigateIfAvailable('AdminProperties', pending ? { pending: true } : undefined);
+  }
   if (path === '/admin/recruitment') {
     return navigateIfAvailable('RecruitmentAdmin', search.get('tab') ? { tab: search.get('tab') } : undefined);
   }
