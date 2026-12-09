@@ -55,12 +55,22 @@ const StatCard = ({ title, value, icon, onPress, tourTarget }) => {
   });
 
   return (
-    <TouchableOpacity {...tourTargetProps} style={styles.statCard} onPress={onPress}>
-      <View>
-        <AppText style={styles.statTitle}>{title}</AppText>
-        <AppText style={styles.statValue}>{value ?? 0}</AppText>
+    <TouchableOpacity
+      {...tourTargetProps}
+      accessibilityRole="button"
+      activeOpacity={0.84}
+      style={styles.statCard}
+      onPress={onPress}
+    >
+      <View style={styles.statCardContent}>
+        <View style={styles.statCopy}>
+          <AppText numberOfLines={2} style={styles.statTitle}>{title}</AppText>
+          <AppText adjustsFontSizeToFit numberOfLines={2} style={styles.statValue}>{value ?? 0}</AppText>
+        </View>
+        <View style={styles.statIcon}>
+          <Icon name={icon} size={19} color={colors.blue} />
+        </View>
       </View>
-      <Icon name={icon} size={26} color="#0284c7" />
     </TouchableOpacity>
   );
 };
@@ -85,6 +95,8 @@ const StatusBanner = ({ icon, title, description, colors: bannerColors, onPress,
           borderColor: palette.border || defaultBannerColors.border,
         },
       ]}
+      accessibilityLabel={`${title}. ${description}${actionLabel ? `. ${actionLabel}` : ''}`}
+      accessibilityRole={onPress ? 'button' : undefined}
       onPress={onPress}
       activeOpacity={0.85}
     >
@@ -93,7 +105,15 @@ const StatusBanner = ({ icon, title, description, colors: bannerColors, onPress,
         <AppText style={[styles.bannerTitle, { color: palette.title || defaultBannerColors.title }]}>{title}</AppText>
         <AppText style={[styles.bannerText, { color: palette.text || defaultBannerColors.text }]}>{description}</AppText>
         {actionLabel ? (
-          <AppText style={[styles.bannerAction, { color: palette.title || defaultBannerColors.title }]}>{actionLabel}</AppText>
+          <View style={[styles.bannerAction, { borderColor: palette.title || defaultBannerColors.title }]}>
+            <AppText
+              minFontSize={12}
+              style={[styles.bannerActionText, { color: palette.title || defaultBannerColors.title }]}
+            >
+              {actionLabel}
+            </AppText>
+            <Icon name="arrow-forward" size={14} color={palette.title || defaultBannerColors.title} />
+          </View>
         ) : null}
       </View>
     </TouchableOpacity>
@@ -1433,8 +1453,8 @@ const styles = StyleSheet.create({
   topTitle: {
     color: colors.ink,
     fontFamily: typography.semibold,
-    fontSize: typeScale.xxl,
-    lineHeight: 36,
+    fontSize: typeScale.xl,
+    lineHeight: 30,
     letterSpacing: -0.3,
     marginTop: 3,
   },
@@ -1486,7 +1506,20 @@ const styles = StyleSheet.create({
   bannerBody: { flex: 1 },
   bannerTitle: { fontFamily: typography.bold, fontSize: typeScale.sm, lineHeight: 20 },
   bannerText: { fontFamily: typography.regular, fontSize: typeScale.xs, marginTop: 4, lineHeight: 18 },
-  bannerAction: { marginTop: 7, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
+  bannerAction: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 8,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  bannerActionText: { fontFamily: typography.semibold, fontSize: 12, lineHeight: 18 },
   locationSection: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
@@ -1560,14 +1593,30 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    minHeight: 112,
+    padding: 12,
+    minHeight: 96,
     width: '48%',
     justifyContent: 'space-between',
-    ...shadows.soft,
+  },
+  statCardContent: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  statCopy: {
+    flex: 1,
+  },
+  statIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceBlue,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
   },
   statTitle: { color: colors.muted, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18 },
-  statValue: { fontSize: typeScale.lg, lineHeight: 28, fontFamily: typography.bold, color: colors.ink, marginTop: 5 },
+  statValue: { fontSize: typeScale.md, lineHeight: 24, fontFamily: typography.bold, color: colors.ink, marginTop: 3 },
   quickActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

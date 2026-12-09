@@ -1,6 +1,6 @@
 
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {Alert, Image, StyleSheet, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import BrandImagePlaceholder from '../../components/common/BrandImagePlaceholder';
@@ -36,26 +36,49 @@ const AdminPropertyDetailScreen = ({ route }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [updateReview, setUpdateReview] = useState(false);
   const [tourRebuilding, setTourRebuilding] = useState(false);
+  const tourPollInFlight = useRef(false);
 
-  useEffect(() => {
-    if (propertyId) loadProperty();
-  }, [propertyId]);
-
-  const loadProperty = async () => {
-    setLoading(true);
+  const loadProperty = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const response = await adminService.getPropertyById(propertyId);
       setProperty(pickObject(response, ['data', 'property']));
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: "Failed",
-        text2: getErrorMessage(error, 'Could not load property details'),
-      });
+      if (!silent) {
+        Toast.show({
+          type: 'error',
+          text1: "Failed",
+          text2: getErrorMessage(error, 'Could not load property details'),
+        });
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, [propertyId]);
+
+  useEffect(() => {
+    if (propertyId) loadProperty();
+  }, [propertyId, loadProperty]);
+
+  const tourStatus = property?.tour_job?.status;
+
+  useEffect(() => {
+    if (tourStatus !== 'pending' && tourStatus !== 'processing') {
+      return undefined;
+    }
+
+    const timer = setInterval(async () => {
+      if (tourPollInFlight.current) return;
+      tourPollInFlight.current = true;
+      try {
+        await loadProperty({ silent: true });
+      } finally {
+        tourPollInFlight.current = false;
+      }
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [loadProperty, tourStatus]);
 
   const handleApprove = async () => {
     setActionLoading(true);
@@ -98,9 +121,9 @@ const AdminPropertyDetailScreen = ({ route }) => {
       Toast.show({
         type: 'success',
         text1: 'Tour rebuild queued',
-        text2: 'Refresh after the background job finishes.',
+        text2: 'This page will update when the video is ready.',
       });
-      await loadProperty();
+      await loadProperty({ silent: true });
     } catch (error) {
       Toast.show({
         type: 'error',
@@ -129,13 +152,17 @@ const AdminPropertyDetailScreen = ({ route }) => {
   const cover = property.primary_photo || property.photos?.[0]?.photo_url;
   const status = property.approval_status || (property.is_verified ? 'approved' : property.status || 'pending');
   const clips = Array.isArray(property.clips) ? property.clips : [];
-  const tourStatus = property.tour_job?.status;
   const tourMessage =
     tourStatus === 'pending' || tourStatus === 'processing'
-      ? 'The automatic tour video is still being prepared.'
+      ? 'The automatic tour video is still being prepared. This page updates automatically.'
       : tourStatus === 'failed'
         ? 'The automatic tour video could not be generated.'
         : 'No automatic tour video has been generated yet.';
+  const tourVideoSrc = property.video_url
+    ? tourStatus === 'done' && property.tour_job?.updated_at
+      ? `${property.video_url}${property.video_url.includes('?') ? '&' : '?'}v=${encodeURIComponent(property.tour_job.updated_at)}`
+      : property.video_url
+    : '';
 
   return (
     <PremiumScreen>
@@ -174,10 +201,13 @@ const AdminPropertyDetailScreen = ({ route }) => {
       <PremiumCard>
         <AppText style={styles.actionTitle}>Property tour</AppText>
         {property.video_url ? (
-          <PropertyVideoPlayer uri={buildUploadUrl(property.video_url)} title="Automatic tour video" />
+          <PropertyVideoPlayer key={tourVideoSrc} uri={buildUploadUrl(tourVideoSrc)} title="Automatic tour video" />
         ) : (
           <AppText style={styles.helperText}>{tourMessage}</AppText>
         )}
+        {property.video_url && (tourStatus === 'pending' || tourStatus === 'processing') ? (
+          <AppText style={styles.helperText}>A new tour is being prepared. This video will update automatically.</AppText>
+        ) : null}
         {tourStatus === 'failed' && property.tour_job?.last_error ? (
           <AppText style={styles.helperWarning}>{property.tour_job.last_error}</AppText>
         ) : null}

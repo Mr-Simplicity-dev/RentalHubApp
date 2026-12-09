@@ -15,10 +15,10 @@ const normalizeChildren = (children) => {
   return children;
 };
 
-const AppText = ({ variant, style, color, align, children, ...props }) => {
+const AppText = ({ variant, style, color, align, children, minFontSize, ...props }) => {
   const metrics = useTypography();
   const flatStyle = StyleSheet.flatten(style) || {};
-  const baseStyle = applyResponsiveTextStyle(resolveTextStyle(flatStyle, variant), metrics);
+  const baseStyle = applyResponsiveTextStyle(resolveTextStyle(flatStyle, variant, minFontSize), metrics);
 
   if (color) baseStyle.color = color;
   if (align) baseStyle.textAlign = align;

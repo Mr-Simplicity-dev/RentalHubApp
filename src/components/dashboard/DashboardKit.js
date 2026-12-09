@@ -93,8 +93,8 @@ export const DashboardHero = ({
           ) : null}
         </View>
       </View>
-      <AppText style={[styles.eyebrow, { fontSize: 10 }]}>{eyebrow}</AppText>
-      <AppText style={[styles.heroTitle, { fontSize: 27, lineHeight: 33 }]}>{title}</AppText>
+      <AppText minFontSize={11} style={[styles.eyebrow, { fontSize: 11 }]}>{eyebrow}</AppText>
+      <AppText style={[styles.heroTitle, { fontSize: 24, lineHeight: 30 }]}>{title}</AppText>
       <AppText style={[styles.heroSubtitle, { fontSize: 13, lineHeight: 20 }]}>{subtitle}</AppText>
     </View>
   );
@@ -138,10 +138,10 @@ export const MetricCard = ({
       onPress={onPress}
     >
       <View style={[styles.metricIcon, { backgroundColor: `${color}16` }]}>
-        <Icon name={icon} size={18} color={color} />
+        <Icon name={icon} size={17} color={color} />
       </View>
-      <AppText numberOfLines={1} style={[styles.metricLabel, { fontSize: 11 }]}>{label}</AppText>
-      <AppText numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { fontSize: 22 }]}>{value}</AppText>
+      <AppText minFontSize={12} numberOfLines={1} style={[styles.metricLabel, { fontSize: 12 }]}>{label}</AppText>
+      <AppText numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { fontSize: 19 }]}>{value}</AppText>
     </Container>
   );
 };
@@ -157,8 +157,8 @@ export const DashboardSection = ({ title, subtitle, children, tourTarget }) => {
   return (
     <View style={styles.section}>
       <View {...tourTargetProps}>
-        <AppText style={[styles.sectionTitle, { fontSize: 18 }]}>{title}</AppText>
-        {subtitle ? <AppText style={[styles.sectionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
+        <AppText style={[styles.sectionTitle, { fontSize: 17 }]}>{title}</AppText>
+        {subtitle ? <AppText minFontSize={12} style={[styles.sectionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
       </View>
       <View style={styles.sectionBody}>{children}</View>
     </View>
@@ -201,14 +201,14 @@ const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) =
       onPress={onPress}
     >
       <View style={styles.actionIcon}>
-        <Icon name={icon} size={21} color={colors.blue} />
+        <Icon name={icon} size={19} color={colors.blue} />
       </View>
       <View style={styles.actionCopy}>
         <View style={styles.actionTitleRow}>
           <AppText style={[styles.actionTitle, { fontSize: 14 }]}>{title}</AppText>
-          {badge ? <AppText style={[styles.actionBadge, { fontSize: 10 }]}>{badge}</AppText> : null}
+          {badge ? <AppText minFontSize={11} style={[styles.actionBadge, { fontSize: 11 }]}>{badge}</AppText> : null}
         </View>
-        {subtitle ? <AppText style={[styles.actionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
+        {subtitle ? <AppText minFontSize={12} style={[styles.actionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
       </View>
       <Icon name="chevron-forward" size={18} color={colors.muted} />
     </TouchableOpacity>
@@ -233,7 +233,7 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
       />
       <View style={styles.noticeCopy}>
         <AppText style={[styles.noticeTitle, warning && styles.noticeTitleWarning, { fontSize: 13 }]}>{title}</AppText>
-        <AppText style={[styles.noticeMessage, warning && styles.noticeMessageWarning, { fontSize: 12, lineHeight: 18 }]}>{message}</AppText>
+        <AppText minFontSize={12} style={[styles.noticeMessage, warning && styles.noticeMessageWarning, { fontSize: 12, lineHeight: 18 }]}>{message}</AppText>
       </View>
     </View>
   );
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     backgroundColor: colors.navy,
-    borderRadius: radius.lg,
-    padding: 22,
+    borderRadius: 20,
+    padding: 18,
     marginBottom: 16,
     ...shadows.soft,
   },
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 12,
   },
   heroActions: {
     alignItems: 'center',
@@ -319,17 +319,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
-    minHeight: 124,
-    padding: 14,
+    minHeight: 98,
+    padding: 12,
     width: '48.4%',
   },
   metricIcon: {
     alignItems: 'center',
     borderRadius: 10,
-    height: 34,
+    height: 30,
     justifyContent: 'center',
-    marginBottom: 11,
-    width: 34,
+    marginBottom: 8,
+    width: 30,
   },
   metricLabel: {
     color: colors.muted,
@@ -341,11 +341,11 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontFamily: typography.bold,
     fontSize: typeScale.xl,
-    lineHeight: 32,
-    marginTop: 5,
+    lineHeight: 26,
+    marginTop: 3,
   },
   section: {
-    marginTop: 18,
+    marginTop: 16,
   },
   sectionTitle: {
     color: colors.ink,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   },
   sectionBody: {
     gap: 9,
-    marginTop: 11,
+    marginTop: 9,
   },
   actionRow: {
     alignItems: 'center',
@@ -371,21 +371,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: 'row',
-    minHeight: 70,
-    padding: 13,
+    minHeight: 62,
+    padding: 11,
   },
   actionIcon: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBlue,
     borderRadius: 12,
-    height: 42,
+    height: 36,
     justifyContent: 'center',
-    width: 42,
+    width: 36,
   },
   actionCopy: {
     flex: 1,
-    marginLeft: 12,
-    marginRight: 8,
+    marginLeft: 10,
+    marginRight: 7,
   },
   actionTitleRow: {
     alignItems: 'center',

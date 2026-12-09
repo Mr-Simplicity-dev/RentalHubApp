@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StyleShee
 import TextInput from '../../components/common/AppTextInput';
 import Toast from 'react-native-toast-message';
 import Input from '../../components/common/Input';
-import Button from '../../components/common/Button';
+import BaseButton from '../../components/common/Button';
 import SelectField from '../../components/common/SelectField';
 import OptionPickerModal from '../../components/common/OptionPickerModal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -43,6 +43,15 @@ import Icon from 'react-native-vector-icons/Ionicons';
 
 import AppText from '../../components/common/AppText';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
+
+const Button = ({ style, textStyle, ...props }) => (
+  <BaseButton
+    {...props}
+    style={[styles.dashboardButton, style]}
+    textStyle={[styles.dashboardButtonText, textStyle]}
+  />
+);
+
 const sections = [
   'call_settings',
   'overview',
@@ -261,7 +270,13 @@ const defaultAdSpaceForm = {
 };
 
 const FilterChip = ({ label, active, onPress }) => (
-  <TouchableOpacity style={[styles.filterChip, active && styles.filterChipActive]} onPress={onPress}>
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityState={{ selected: active }}
+    activeOpacity={0.82}
+    style={[styles.filterChip, active && styles.filterChipActive]}
+    onPress={onPress}
+  >
     <AppText style={[styles.filterChipText, active && styles.filterChipTextActive]}>{label}</AppText>
   </TouchableOpacity>
 );
@@ -1025,12 +1040,12 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
               style={styles.summaryCard}
             >
               <View style={styles.summaryCardTop}>
-                <AppText style={styles.summaryCardLabel}>{card.label}</AppText>
+                <AppText minFontSize={12} style={styles.summaryCardLabel}>{card.label}</AppText>
                 <View>
-                  <Icon name={card.icon} size={20} color={colors.blue} />
+                  <Icon name={card.icon} size={18} color={colors.blue} />
                   {card.badge && Number(card.value) > 0 ? (
                     <View style={styles.summaryBadge}>
-                      <AppText style={styles.summaryBadgeText}>
+                      <AppText minFontSize={11} style={styles.summaryBadgeText}>
                         {Number(card.value) > 99 ? '99+' : card.value}
                       </AppText>
                     </View>
@@ -1038,7 +1053,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                 </View>
               </View>
               <AppText style={styles.summaryCardValue}>{card.value.toLocaleString()}</AppText>
-              <AppText style={styles.summaryCardHint}>Tap to view →</AppText>
+              <AppText minFontSize={12} style={styles.summaryCardHint}>Tap to view →</AppText>
             </TouchableOpacity>
           ))}
         </View>
@@ -1061,7 +1076,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                   key={key}
                   style={[styles.analyticsCard, isBreakdown ? styles.analyticsCardWide : null]}
                 >
-                  <AppText style={styles.analyticsLabel}>
+                  <AppText minFontSize={12} style={styles.analyticsLabel}>
                     {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
                   </AppText>
                   {isBreakdown ? (
@@ -1454,6 +1469,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                       : 'Could not load the private photo. Your session may have expired; retry.'}
                 </AppText>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={0.84}
                   onPress={() => {
                     setPassportPreview((current) => current ? { ...current, uri: null } : current);
                     setPassportPhotoRetry((current) => current + 1);
@@ -1967,15 +1984,15 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           <View style={styles.analyticsGrid}>
             <View style={styles.analyticsCard}>
               <AppText style={styles.analyticsValue}>{pendingVerifications.length}</AppText>
-              <AppText style={styles.analyticsLabel}>Verifications</AppText>
+              <AppText minFontSize={12} style={styles.analyticsLabel}>Verifications</AppText>
             </View>
             <View style={styles.analyticsCard}>
               <AppText style={styles.analyticsValue}>{openReports.length}</AppText>
-              <AppText style={styles.analyticsLabel}>Reports</AppText>
+              <AppText minFontSize={12} style={styles.analyticsLabel}>Reports</AppText>
             </View>
             <View style={styles.analyticsCard}>
               <AppText style={styles.analyticsValue}>{openFraud.length}</AppText>
-              <AppText style={styles.analyticsLabel}>Fraud Flags</AppText>
+              <AppText minFontSize={12} style={styles.analyticsLabel}>Fraud Flags</AppText>
             </View>
           </View>
           <Button
@@ -2643,7 +2660,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
               if (rows.length > 0) {
                 return (
                   <View key={key} style={[styles.analyticsCard, styles.analyticsCardWide]}>
-                    <AppText style={styles.analyticsLabel}>{label}</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>{label}</AppText>
                     {rows.map((row, index) => (
                       <View key={`${key}-${index}`} style={styles.breakdownRow}>
                         <AppText style={styles.breakdownLabel}>{row.label}</AppText>
@@ -2658,7 +2675,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
               return (
                 <View key={key} style={styles.analyticsCard}>
                   <AppText style={styles.analyticsValue}>{formatAnalyticsValue(value)}</AppText>
-                  <AppText style={styles.analyticsLabel}>{label}</AppText>
+                  <AppText minFontSize={12} style={styles.analyticsLabel}>{label}</AppText>
                 </View>
               );
             })}
@@ -2770,6 +2787,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         <View style={styles.rowBetween}>
           <AppText style={styles.cardTitle}>Platform Lawyers</AppText>
           <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.84}
             style={styles.smallBtn}
             onPress={() => {
               resetLawyerForm();
@@ -3059,31 +3078,31 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                 {activity.properties_managed !== undefined && (
                   <View style={styles.activityStat}>
                     <AppText style={styles.analyticsValue}>{activity.properties_managed}</AppText>
-                    <AppText style={styles.analyticsLabel}>Properties</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>Properties</AppText>
                   </View>
                 )}
                 {activity.clients_served !== undefined && (
                   <View style={styles.activityStat}>
                     <AppText style={styles.analyticsValue}>{activity.clients_served}</AppText>
-                    <AppText style={styles.analyticsLabel}>Clients</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>Clients</AppText>
                   </View>
                 )}
                 {activity.documents_filed !== undefined && (
                   <View style={styles.activityStat}>
                     <AppText style={styles.analyticsValue}>{activity.documents_filed}</AppText>
-                    <AppText style={styles.analyticsLabel}>Documents</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>Documents</AppText>
                   </View>
                 )}
                 {activity.disputes_handled !== undefined && (
                   <View style={styles.activityStat}>
                     <AppText style={styles.analyticsValue}>{activity.disputes_handled}</AppText>
-                    <AppText style={styles.analyticsLabel}>Disputes</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>Disputes</AppText>
                   </View>
                 )}
                 {activity.agreements_generated !== undefined && (
                   <View style={styles.activityStat}>
                     <AppText style={styles.analyticsValue}>{activity.agreements_generated}</AppText>
-                    <AppText style={styles.analyticsLabel}>Agreements</AppText>
+                    <AppText minFontSize={12} style={styles.analyticsLabel}>Agreements</AppText>
                   </View>
                 )}
               </View>
@@ -3570,6 +3589,16 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f8fafc' },
   content: { padding: 16, paddingBottom: 24 },
+  dashboardButton: {
+    borderRadius: 12,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  dashboardButtonText: {
+    fontSize: typeScale.sm,
+    lineHeight: 20,
+  },
   title: { fontFamily: typography.semibold, fontSize: typeScale.xxl, lineHeight: 36, color: colors.ink, marginBottom: 12 },
   tabRow: { marginBottom: 12 },
   tabBtn: {
@@ -3593,7 +3622,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cardTitle: { fontSize: typeScale.base, lineHeight: 24, fontWeight: '700', color: '#0f172a', marginBottom: 4 },
-  sectionTitle: { fontFamily: typography.semibold, fontSize: typeScale.md, lineHeight: 26, color: colors.ink, marginBottom: 8 },
+  sectionTitle: { fontFamily: typography.semibold, fontSize: 17, lineHeight: 25, color: colors.ink, marginBottom: 8 },
   meta: { marginTop: 4, color: '#475569' },
   tourSectionAnchor: {
     alignItems: 'center',
@@ -3650,8 +3679,17 @@ const styles = StyleSheet.create({
   },
   photoModalMessage: { alignItems: 'center', padding: 18 },
   photoErrorText: { color: colors.danger, fontFamily: typography.medium, fontSize: typeScale.sm, lineHeight: 20, textAlign: 'center' },
-  photoRetryButton: { backgroundColor: colors.blue, borderRadius: radius.md, marginTop: 12, paddingHorizontal: 18, paddingVertical: 10 },
-  photoRetryText: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.sm },
+  photoRetryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.blue,
+    borderRadius: radius.md,
+    justifyContent: 'center',
+    marginTop: 12,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  photoRetryText: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.sm, lineHeight: 20 },
   filterLabel: {
     marginBottom: 8,
     color: '#334155',
@@ -3664,11 +3702,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   filterChip: {
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#cbd5e1',
     borderRadius: 999,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: '#ffffff',
   },
   filterChipActive: {
@@ -3727,7 +3767,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     flex: 1,
     minWidth: '47%',
-    padding: 14,
+    padding: 12,
   },
   summaryCardTop: {
     alignItems: 'center',
@@ -3780,23 +3820,23 @@ const styles = StyleSheet.create({
     color: '#64748b',
     flex: 1,
     fontFamily: typography.medium,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginRight: 6,
   },
   summaryCardValue: {
     color: '#0f172a',
     fontFamily: typography.bold,
-    fontSize: typeScale.xl,
-    lineHeight: 32,
-    marginTop: 8,
+    fontSize: 19,
+    lineHeight: 28,
+    marginTop: 4,
   },
   summaryCardHint: {
     color: colors.blue,
     fontFamily: typography.semibold,
-    fontSize: typeScale.reading,
-    lineHeight: 22,
-    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 3,
   },
   headerLeftActions: {
     flexDirection: 'row',
@@ -3819,7 +3859,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 7,
     marginBottom: 10,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: 10,
   },
   backToOverviewText: {
     color: colors.blue,
@@ -3877,7 +3918,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
     borderRadius: 12,
-    padding: 14,
+    padding: 12,
     minWidth: '47%',
     flex: 1,
     alignItems: 'center',
@@ -3911,14 +3952,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   analyticsValue: {
-    fontSize: typeScale.xl,
-    lineHeight: 32,
+    fontSize: 19,
+    lineHeight: 28,
     fontFamily: typography.bold,
     color: '#0f172a',
   },
   analyticsLabel: {
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: '600',
     color: '#64748b',
     marginTop: 4,
@@ -3931,16 +3972,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   smallBtn: {
+    alignItems: 'center',
     backgroundColor: '#0284c7',
+    borderRadius: 10,
+    justifyContent: 'center',
+    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 8,
   },
   smallBtnText: {
     color: '#ffffff',
     fontWeight: '700',
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: typeScale.sm,
+    lineHeight: 20,
   },
   checkbox: {
     width: 22,

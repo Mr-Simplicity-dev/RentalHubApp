@@ -29,9 +29,9 @@ const WorkspaceCard = ({ item, groupTitle }) => {
       onPress={item.onPress}
       style={styles.card}
     >
-      <Icon name={item.icon} size={20} color={item.tint || colors.blue} />
-      {messageBadge > 0 && <View style={styles.badge}><AppText style={styles.badgeText}>{messageBadge > 99 ? '99+' : messageBadge}</AppText></View>}
-      <AppText style={styles.cardLabel} numberOfLines={2}>
+      <Icon name={item.icon} size={18} color={item.tint || colors.blue} />
+      {messageBadge > 0 && <View style={styles.badge}><AppText minFontSize={11} style={styles.badgeText}>{messageBadge > 99 ? '99+' : messageBadge}</AppText></View>}
+      <AppText minFontSize={12} style={styles.cardLabel} numberOfLines={2}>
         {item.label}
       </AppText>
     </TouchableOpacity>
@@ -135,15 +135,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 6,
     justifyContent: 'center',
-    minHeight: 78,
+    minHeight: 70,
     paddingHorizontal: 8,
-    paddingVertical: 12,
+    paddingVertical: 9,
     width: '31.5%',
   },
   cardLabel: {
     color: '#334155',
     fontFamily: typography.medium,
-    fontSize: typeScale.xs,
+    fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
   },

@@ -182,8 +182,8 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
             <View style={styles.zoneMetricRow}>
               {zoneMetrics.map((metric) => (
                 <View key={metric.label} style={styles.zoneMetricCard}>
-                  <AppText style={styles.zoneMetricLabel}>{metric.label}</AppText>
-                  <AppText style={styles.zoneMetricValue}>{metric.value}</AppText>
+                  <AppText minFontSize={12} style={styles.zoneMetricLabel}>{metric.label}</AppText>
+                  <AppText minFontSize={16} numberOfLines={1} adjustsFontSizeToFit style={styles.zoneMetricValue}>{metric.value}</AppText>
                 </View>
               ))}
             </View>
@@ -317,21 +317,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     minWidth: 132,
-    padding: 14,
+    padding: 12,
   },
   zoneMetricLabel: {
     color: colors.muted,
     fontFamily: typography.medium,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     textTransform: 'uppercase',
   },
   zoneMetricValue: {
     color: colors.navy,
     fontFamily: typography.bold,
-    fontSize: typeScale.lg,
-    lineHeight: 28,
-    marginTop: 6,
+    fontSize: 18,
+    lineHeight: 26,
+    marginTop: 4,
   },
 });
 

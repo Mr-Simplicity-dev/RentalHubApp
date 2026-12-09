@@ -137,13 +137,14 @@ export const textStyles = {
   eyebrow: { fontSize: typeScale.compact, fontFamily: typography.semibold, letterSpacing: letterSpacing.wider, lineHeight: 18 },
 };
 
-export const resolveTextStyle = (style = {}, variant) => {
+export const resolveTextStyle = (style = {}, variant, minFontSize = typeScale.xs) => {
   const preset = textStyles[variant] || textStyles.body;
   const result = { color: colors.text, ...preset, ...style };
+  const minimum = Math.max(1, Number(minFontSize) || typeScale.xs);
   if (style.fontSize != null && style.lineHeight == null) {
     result.lineHeight = Math.round(style.fontSize * (style.fontSize >= 24 ? 1.25 : 1.45));
   }
-  result.fontSize=Math.max(typeScale.xs,Number(result.fontSize) || typeScale.base);
+  result.fontSize=Math.max(minimum,Number(result.fontSize) || typeScale.base);
   result.lineHeight = Math.max(result.lineHeight, Math.ceil(result.fontSize * (result.fontSize>=24?1.25:1.45)));
   const isInter = !style.fontFamily || Object.values(typography).includes(style.fontFamily);
   if (isInter) {

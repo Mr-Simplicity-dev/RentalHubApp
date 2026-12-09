@@ -711,8 +711,8 @@ const styles = StyleSheet.create({
   historyAmount: {
     color: colors.navy,
     fontFamily: typography.bold,
-    fontSize: typeScale.xl,
-    lineHeight: 32,
+    fontSize: typeScale.lg,
+    lineHeight: 28,
     marginTop: 3,
   },
   modalOverlay: {

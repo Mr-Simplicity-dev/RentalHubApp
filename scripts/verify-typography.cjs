@@ -18,6 +18,8 @@ for (const platform of ['android', 'ios', 'web']) {
   assert.equal(body.fontFamily, typography.regular);
   assert.equal(body.fontSize, 16);
   assert.ok(body.lineHeight >= 22);
+  assert.equal(resolveTextStyle({ fontSize: 11 }).fontSize, 13);
+  assert.equal(resolveTextStyle({ fontSize: 11 }, undefined, 11).fontSize, 11);
   assert.equal(fontWeightToFamily(700), typography.bold);
   for (const [weight, family] of [[400, 'regular'], [500, 'medium'], [600, 'semibold'], [700, 'bold'], ['bold', 'bold'], ['normal', 'regular']]) {
     const resolved = resolveTextStyle({ fontWeight: weight });
