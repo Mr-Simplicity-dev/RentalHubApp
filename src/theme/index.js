@@ -34,11 +34,11 @@ export const typeScale = {
   sm: 14,
   reading: 15,
   base: 16,
-  md: 18,
-  lg: 20,
-  xl: 24,
-  xxl: 28,
-  hero: 32,
+  md: 17,
+  lg: 19,
+  xl: 22,
+  xxl: 26,
+  hero: 30,
 };
 
 export const letterSpacing = {
@@ -80,18 +80,18 @@ export const shadows = {
 };
 
 export const radius = {
-  sm: 10,
-  md: 16,
-  lg: 24,
+  sm: 9,
+  md: 14,
+  lg: 20,
   pill: 999,
 };
 
 export const spacing = {
   xs: 4,
   sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
+  md: 14,
+  lg: 22,
+  xl: 28,
 };
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
@@ -102,7 +102,7 @@ export const createTypographyMetrics = ({ width = 390, fontScale = 1, largerText
   return {
     width: viewportWidth,
     systemFontScale,
-    headingScale: clamp(viewportWidth / 390, 0.92, 1.06),
+    headingScale: clamp((viewportWidth / 390) * 0.96, 0.9, 1.04),
     textScale: largerText ? 1.12 : 1,
     maxFontSizeMultiplier: 1.3,
   };
@@ -125,15 +125,15 @@ export const applyResponsiveTextStyle = (style = {}, metrics = {}) => {
 };
 
 export const textStyles = {
-  h1: { fontSize: typeScale.hero, fontFamily: typography.semibold, letterSpacing: letterSpacing.tight, lineHeight: 40 },
-  h2: { fontSize: typeScale.xxl, fontFamily: typography.semibold, letterSpacing: letterSpacing.snug, lineHeight: 36 },
-  h3: { fontSize: typeScale.xl, fontFamily: typography.semibold, letterSpacing: letterSpacing.snug, lineHeight: 32 },
-  h4: { fontSize: typeScale.lg, fontFamily: typography.semibold, letterSpacing: 0, lineHeight: 28 },
-  body: { fontSize: typeScale.base, fontFamily: typography.regular, letterSpacing: 0, lineHeight: 24 },
+  h1: { fontSize: typeScale.hero, fontFamily: typography.semibold, letterSpacing: letterSpacing.tight, lineHeight: 38 },
+  h2: { fontSize: typeScale.xxl, fontFamily: typography.semibold, letterSpacing: letterSpacing.snug, lineHeight: 33 },
+  h3: { fontSize: typeScale.xl, fontFamily: typography.semibold, letterSpacing: letterSpacing.snug, lineHeight: 29 },
+  h4: { fontSize: typeScale.lg, fontFamily: typography.semibold, letterSpacing: 0, lineHeight: 26 },
+  body: { fontSize: typeScale.base, fontFamily: typography.regular, letterSpacing: 0, lineHeight: 23 },
   bodySm: { fontSize: typeScale.reading, fontFamily: typography.regular, letterSpacing: 0, lineHeight: 22 },
   caption: { fontSize: typeScale.xs, fontFamily: typography.regular, letterSpacing: 0, lineHeight: 18 },
   label: { fontSize: typeScale.sm, fontFamily: typography.medium, letterSpacing: 0, lineHeight: 20 },
-  button: { fontSize: typeScale.base, fontFamily: typography.semibold, letterSpacing: 0, lineHeight: 22 },
+  button: { fontSize: typeScale.sm, fontFamily: typography.semibold, letterSpacing: 0, lineHeight: 20 },
   eyebrow: { fontSize: typeScale.compact, fontFamily: typography.semibold, letterSpacing: letterSpacing.wider, lineHeight: 18 },
 };
 

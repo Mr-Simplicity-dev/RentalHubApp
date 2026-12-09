@@ -28,7 +28,7 @@ const StatusBadge = ({ status, style, textStyle }) => {
   const colors = statusColorMap[normalized] || statusColorMap.default;
 
   return (
-    <View style={[styles.badge, { backgroundColor: colors.bg }, style]}>
+    <View style={[styles.badge, { backgroundColor: colors.bg, borderColor: `${colors.text}26` }, style]}>
       <AppText style={[styles.text, { color: colors.text }, textStyle]}>
         {ui(status ? String(status).replace(/_/g, ' ') : "Unknown")}
       </AppText>
@@ -38,6 +38,7 @@ const StatusBadge = ({ status, style, textStyle }) => {
 
 const styles = StyleSheet.create({
   badge: {
+    borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 99,

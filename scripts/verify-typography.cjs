@@ -37,13 +37,16 @@ for (const platform of ['android', 'ios', 'web']) {
   for (const style of Object.values(textStyles)) assert.ok(style.lineHeight >= style.fontSize * 1.2);
 
   const compact = createTypographyMetrics({ width: 320 });
-  assert.equal(compact.headingScale, 0.92);
+  assert.equal(compact.headingScale, 0.9);
   const compactTitle = applyResponsiveTextStyle({ fontSize: 28, lineHeight: 36 }, compact);
-  assert.equal(compactTitle.fontSize, 26);
-  assert.ok(compactTitle.lineHeight >= 33);
+  assert.equal(compactTitle.fontSize, 25);
+  assert.ok(compactTitle.lineHeight >= 32);
   const compactBody = applyResponsiveTextStyle({ fontSize: 16, lineHeight: 24 }, compact);
   assert.equal(compactBody.fontSize, 16);
   assert.equal(compactBody.lineHeight, 24);
+
+  const standard = createTypographyMetrics({ width: 390 });
+  assert.equal(applyResponsiveTextStyle({ fontSize: 28, lineHeight: 36 }, standard).fontSize, 27);
 
   const larger = createTypographyMetrics({ width: 390, largerText: true });
   assert.equal(larger.textScale, 1.12);
@@ -58,6 +61,10 @@ for (const file of [...files(path.join(root,'src/screens')), ...files(path.join(
   if (!file.endsWith('AppTextInput.js')) {
     const nativeImports = ast.program.body.filter(n => n.type === 'ImportDeclaration' && n.source.value === 'react-native');
     assert.ok(!nativeImports.some(n => n.specifiers.some(s => s.imported?.name === 'TextInput')), file + ' must use the shared input font defaults');
+  }
+  if (!file.endsWith('AppText.js')) {
+    const nativeImports = ast.program.body.filter(n => n.type === 'ImportDeclaration' && n.source.value === 'react-native');
+    assert.ok(!nativeImports.some(n => n.specifiers.some(s => s.imported?.name === 'Text' || s.local.name === 'Text')), file + ' must use the shared typography component');
   }
   const imports = ast.program.body.filter(n => n.type === 'ImportDeclaration').flatMap(n => n.specifiers.map(s => s.local.name));
   function walk(n) {

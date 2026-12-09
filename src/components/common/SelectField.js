@@ -38,11 +38,11 @@ const SelectField = ({
 );
 
 const styles = StyleSheet.create({
-  compactContainer: { marginBottom: 10 },
+  compactContainer: { marginBottom: 9 },
   compactLabel: { marginBottom: 5 },
   compactField: { minHeight: 48, paddingVertical: 9 },
   container: {
-    marginBottom: 18,
+    marginBottom: 16,
   },
   label: {
     color: colors.text,
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderColor: colors.border,
     borderRadius: radius.md,
-    minHeight: 54,
-    paddingVertical: 12,
+    minHeight: 52,
+    paddingVertical: 10,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',

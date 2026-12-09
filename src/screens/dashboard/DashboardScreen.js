@@ -1436,7 +1436,7 @@ const DashboardScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.surface },
   screen: { flex: 1, backgroundColor: colors.surface },
-  content: { padding: 18, paddingBottom: 34 },
+  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   topBar: {
     alignItems: 'center',

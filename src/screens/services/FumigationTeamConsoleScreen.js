@@ -2,7 +2,6 @@ import TextInput from '../../components/common/AppTextInput';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,8 @@ import {
   Switch,
   SafeAreaView
 } from 'react-native';
+import AppText from '../../components/common/AppText';
+import { colors, radius, typography, typeScale } from '../../theme';
 import fumigationTrackingService from '../../services/fumigationTrackingService';
 
 export default function FumigationTeamConsoleScreen({ navigation }) {
@@ -71,8 +72,8 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#059669" />
-        <Text style={styles.loadingText}>Loading assigned operations...</Text>
+        <ActivityIndicator size="large" color={colors.success} />
+        <AppText style={styles.loadingText}>Loading assigned operations...</AppText>
       </SafeAreaView>
     );
   }
@@ -82,21 +83,21 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Console Header */}
         <View style={styles.consoleHeader}>
-          <Text style={styles.consoleTitle}>Fumigation Specialist Squad</Text>
-          <Text style={styles.consoleSub}>Operational Field Dispatch Console</Text>
+          <AppText accessibilityRole="header" style={styles.consoleTitle}>Fumigation Specialist Squad</AppText>
+          <AppText style={styles.consoleSub}>Operational Field Dispatch Console</AppText>
 
           {/* GPS Broadcast Switch */}
           <View style={styles.gpsRow}>
             <View>
-              <Text style={styles.gpsLabel}>Broadcast Live GPS Telemetry</Text>
-              <Text style={styles.gpsSub}>{gpsActive ? 'Transmitting active coordinates' : 'Use the web field console for real GPS sharing'}</Text>
+              <AppText style={styles.gpsLabel}>Broadcast Live GPS Telemetry</AppText>
+              <AppText style={styles.gpsSub}>{gpsActive ? 'Transmitting active coordinates' : 'Use the web field console for real GPS sharing'}</AppText>
             </View>
             <Switch
               value={gpsActive}
               disabled
               onValueChange={setGpsActive}
-              trackColor={{ false: '#cbd5e1', true: '#a7f3d0' }}
-              thumbColor={gpsActive ? '#059669' : '#f1f5f9'}
+              trackColor={{ false: colors.border, true: '#a7f3d0' }}
+              thumbColor={gpsActive ? colors.success : colors.surface}
             />
           </View>
         </View>
@@ -105,59 +106,67 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
         {selectedJob && (
           <View style={styles.jobCard}>
             <View style={styles.jobTop}>
-              <Text style={styles.jobRef}>JOB #{selectedJob.id}</Text>
+              <AppText style={styles.jobRef}>JOB #{selectedJob.id}</AppText>
               <View style={styles.stageBadge}>
-                <Text style={styles.stageBadgeText}>
+                <AppText style={styles.stageBadgeText}>
                   {String(selectedJob.tracking_status || 'ASSIGNED').replace(/_/g, ' ').toUpperCase()}
-                </Text>
+                </AppText>
               </View>
             </View>
 
-            <Text style={styles.jobTitle}>{selectedJob.service_name || 'Premises Pest Treatment'}</Text>
-            <Text style={styles.jobAddr}>{selectedJob.property_address || 'Abuja Municipal'}</Text>
+            <AppText style={styles.jobTitle}>{selectedJob.service_name || 'Premises Pest Treatment'}</AppText>
+            <AppText style={styles.jobAddr}>{selectedJob.property_address || 'Abuja Municipal'}</AppText>
 
             {/* Quick Action Progression */}
-            <Text style={styles.actionTitle}>Stage Progression Actions</Text>
+            <AppText style={styles.actionTitle}>Stage Progression Actions</AppText>
             <View style={styles.buttonGrid}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: updatingStatus }}
                 style={styles.stageBtn}
                 onPress={() => handleStageAdvance('dispatched_travelling')}
                 disabled={updatingStatus}
               >
-                <Text style={styles.stageBtnText}>🚗 Dispatch &amp; En Route</Text>
+                <AppText style={styles.stageBtnText}>🚗 Dispatch &amp; En Route</AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: updatingStatus }}
                 style={styles.stageBtn}
                 onPress={() => handleStageAdvance('arrived_on_site')}
                 disabled={updatingStatus}
               >
-                <Text style={styles.stageBtnText}>📍 Arrived on Site</Text>
+                <AppText style={styles.stageBtnText}>📍 Arrived on Site</AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: updatingStatus }}
                 style={styles.stageBtn}
                 onPress={() => handleStageAdvance('chemical_treatment_active')}
                 disabled={updatingStatus}
               >
-                <Text style={styles.stageBtnText}>💨 Start Application</Text>
+                <AppText style={styles.stageBtnText}>💨 Start Application</AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: updatingStatus }}
                 style={styles.stageBtn}
                 onPress={() => handleStageAdvance('ventilation_period')}
                 disabled={updatingStatus}
               >
-                <Text style={styles.stageBtnText}>⏳ Start Ventilation</Text>
+                <AppText style={styles.stageBtnText}>⏳ Start Ventilation</AppText>
               </TouchableOpacity>
             </View>
 
             {/* Mandatory Completion Inputs */}
             <View style={styles.completionBox}>
-              <Text style={styles.completionTitle}>Mandatory Completion Safety Proof</Text>
-              <Text style={styles.completionSub}>Required by law prior to certifying service completion</Text>
+              <AppText style={styles.completionTitle}>Mandatory Completion Safety Proof</AppText>
+              <AppText style={styles.completionSub}>Required by law prior to certifying service completion</AppText>
 
-              <Text style={styles.inputLabel}>Applied Chemical Compound:</Text>
+              <AppText style={styles.inputLabel}>Applied Chemical Compound:</AppText>
               <TextInput
                 style={styles.input}
                 value={chemicalName}
@@ -165,7 +174,7 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
                 placeholder="e.g. Deltamethrin 2.5% EC"
               />
 
-              <Text style={styles.inputLabel}>NAFDAC Registration Number:</Text>
+              <AppText style={styles.inputLabel}>NAFDAC Registration Number:</AppText>
               <TextInput
                 style={styles.input}
                 value={nafdacNo}
@@ -173,7 +182,7 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
                 placeholder="e.g. A4-2281"
               />
 
-              <Text style={styles.inputLabel}>Ventilation Period (Hours):</Text>
+              <AppText style={styles.inputLabel}>Ventilation Period (Hours):</AppText>
               <TextInput
                 style={styles.input}
                 value={ventilationHours}
@@ -183,6 +192,8 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
               />
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: updatingStatus, busy: updatingStatus }}
                 style={styles.completeJobBtn}
                 onPress={() => handleStageAdvance('service_completed')}
                 disabled={updatingStatus}
@@ -190,7 +201,7 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
                 {updatingStatus ? (
                   <ActivityIndicator color="#ffffff" size="small" />
                 ) : (
-                  <Text style={styles.completeJobBtnText}>✅ Certify Job Complete</Text>
+                  <AppText style={styles.completeJobBtnText}>✅ Certify Job Complete</AppText>
                 )}
               </TouchableOpacity>
             </View>
@@ -202,32 +213,32 @@ export default function FumigationTeamConsoleScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { marginTop: 12, fontSize: 14, color: '#64748b' },
-  scrollContent: { padding: 16 },
-  consoleHeader: { backgroundColor: '#ffffff', borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' },
-  consoleTitle: { fontSize: 20, fontWeight: '700', color: '#0f172a' },
-  consoleSub: { fontSize: 13, color: '#64748b', marginTop: 2, marginBottom: 12 },
-  gpsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f0fdf4', padding: 12, borderRadius: 12 },
-  gpsLabel: { fontSize: 13, fontWeight: '700', color: '#166534' },
-  gpsSub: { fontSize: 13, color: '#15803d', marginTop: 1 ,lineHeight:18},
-  jobCard: { backgroundColor: '#ffffff', borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' },
+  container: { flex: 1, backgroundColor: colors.surface },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.surface },
+  loadingText: { marginTop: 12, fontSize: typeScale.sm, color: colors.muted },
+  scrollContent: { padding: 16, paddingTop: 12, paddingBottom: 28 },
+  consoleHeader: { backgroundColor: colors.white, borderRadius: radius.md, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+  consoleTitle: { fontSize: typeScale.xl, lineHeight: 29, fontFamily: typography.bold, color: colors.ink },
+  consoleSub: { fontSize: typeScale.sm, lineHeight: 20, color: colors.muted, marginTop: 3, marginBottom: 12 },
+  gpsRow: { flexDirection: 'row', gap: 10, justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#effaf5', padding: 12, borderRadius: 12 },
+  gpsLabel: { fontSize: typeScale.sm, lineHeight: 20, fontFamily: typography.semibold, color: '#166534' },
+  gpsSub: { fontSize: typeScale.xs, color: colors.muted, marginTop: 2, lineHeight: 18 },
+  jobCard: { backgroundColor: colors.white, borderRadius: radius.md, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   jobTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  jobRef: { fontSize: 13, fontWeight: '700', color: '#059669' },
-  stageBadge: { backgroundColor: '#ecfdf5', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  stageBadgeText: { fontSize: 13, fontWeight: '700', color: '#047857' ,lineHeight:18},
-  jobTitle: { fontSize: 17, fontWeight: '700', color: '#0f172a' },
-  jobAddr: { fontSize: 13, color: '#64748b', marginTop: 2, marginBottom: 16 },
-  actionTitle: { fontSize: 13, fontWeight: '700', color: '#475569', marginBottom: 10, textTransform: 'uppercase' },
-  buttonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  stageBtn: { flexBasis: '48%', backgroundColor: '#f1f5f9', padding: 12, borderRadius: 10, alignItems: 'center' },
-  stageBtnText: { fontSize: 13, fontWeight: '700', color: '#1e293b' ,lineHeight:18},
-  completionBox: { backgroundColor: '#f8fafc', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0' },
-  completionTitle: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  completionSub: { fontSize: 13, color: '#64748b', marginBottom: 12 ,lineHeight:18},
-  inputLabel: { fontSize: 13, fontWeight: '600', color: '#64748b', marginBottom: 4 ,lineHeight:18},
-  input: { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, marginBottom: 10 },
-  completeJobBtn: { backgroundColor: '#059669', padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 6 },
-  completeJobBtnText: { color: '#ffffff', fontSize: 14, fontWeight: '700' }
+  jobRef: { fontSize: typeScale.xs, lineHeight: 18, fontFamily: typography.semibold, color: colors.success },
+  stageBadge: { backgroundColor: '#effaf5', paddingHorizontal: 9, paddingVertical: 5, borderRadius: radius.pill },
+  stageBadgeText: { fontSize: typeScale.xs, fontFamily: typography.semibold, color: '#047857', lineHeight: 18 },
+  jobTitle: { fontSize: typeScale.md, lineHeight: 24, fontFamily: typography.semibold, color: colors.ink },
+  jobAddr: { fontSize: typeScale.sm, lineHeight: 20, color: colors.muted, marginTop: 3, marginBottom: 14 },
+  actionTitle: { fontSize: typeScale.xs, fontFamily: typography.semibold, color: colors.muted, marginBottom: 9, textTransform: 'uppercase', letterSpacing: 0.6 },
+  buttonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  stageBtn: { flexBasis: '48%', backgroundColor: colors.surfaceBlue, borderColor: `${colors.blue}22`, borderWidth: 1, minHeight: 48, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stageBtnText: { fontSize: typeScale.xs, lineHeight: 18, fontFamily: typography.semibold, color: colors.navy, textAlign: 'center' },
+  completionBox: { backgroundColor: colors.surface, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  completionTitle: { fontSize: typeScale.sm, lineHeight: 20, fontFamily: typography.semibold, color: colors.ink },
+  completionSub: { fontSize: typeScale.xs, color: colors.muted, marginBottom: 12, lineHeight: 18 },
+  inputLabel: { fontSize: typeScale.sm, fontFamily: typography.medium, color: colors.text, marginBottom: 4, lineHeight: 20 },
+  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: typeScale.base, marginBottom: 10 },
+  completeJobBtn: { backgroundColor: colors.success, minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  completeJobBtnText: { color: colors.white, fontSize: typeScale.sm, lineHeight: 20, fontFamily: typography.semibold, textAlign: 'center' }
 });

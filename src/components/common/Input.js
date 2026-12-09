@@ -90,12 +90,12 @@ const Input = ({
 };
 
 const styles = StyleSheet.create({
-  compactContainer: { marginBottom: 10 },
+  compactContainer: { marginBottom: 9 },
   compactLabel: { marginBottom: 5 },
   compactInputContainer: { minHeight: 48 },
   compactInput: { paddingVertical: 10 },
   container: {
-    marginBottom: 18,
+    marginBottom: 16,
   },
   label: {
     color: colors.text,
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: 'row',
-    minHeight: 54,
+    minHeight: 52,
   },
   inputFocused: {
     borderColor: colors.blue,
@@ -130,14 +130,16 @@ const styles = StyleSheet.create({
     fontSize: typeScale.base,
     lineHeight: 24,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   inputWithIcon: {
     paddingLeft: 10,
   },
   visibilityButton: {
-    padding: 14,
-    paddingLeft: 4,
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   multiline: {
     minHeight: 100,

@@ -1,4 +1,4 @@
-import { typeScale } from '../../theme';
+import { colors, radius, typeScale } from '../../theme';
 import React from 'react';
 import {View, StyleSheet} from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -11,7 +11,9 @@ const EmptyState = ({
   action,
 }) => (
   <View style={styles.container}>
-    <Icon name={icon} size={56} color="#cbd5e1" />
+    <View style={styles.iconWrap}>
+      <Icon name={icon} size={24} color={colors.blue} />
+    </View>
     <AppText style={styles.title}>{title}</AppText>
     {message ? <AppText style={styles.message}>{message}</AppText> : null}
     {action}
@@ -23,11 +25,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 40,
+    padding: 28,
     gap: 8,
   },
-  title: { fontSize: typeScale.md, lineHeight: 26, fontWeight: '700', color: '#64748b', textAlign: 'center' },
-  message: { fontSize: typeScale.reading, color: '#94a3b8', textAlign: 'center', lineHeight: 22 },
+  iconWrap: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceBlue,
+    borderRadius: radius.pill,
+    height: 48,
+    justifyContent: 'center',
+    marginBottom: 4,
+    width: 48,
+  },
+  title: { fontSize: typeScale.md, lineHeight: 24, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  message: { fontSize: typeScale.reading, color: colors.muted, textAlign: 'center', lineHeight: 22 },
 });
 
 export default EmptyState;

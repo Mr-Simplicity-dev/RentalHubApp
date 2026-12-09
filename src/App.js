@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { StatusBar, NativeModules, View, Text } from 'react-native';
+import { StatusBar, NativeModules, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './context/AuthContext';
 import { RealtimeProvider, RealtimeContext } from './context/RealtimeContext';
@@ -19,6 +19,7 @@ import AppUpdateIndicator from './components/common/AppUpdateIndicator';
 import NinCaptureModal from './components/identity/NinCaptureModal';
 import MfaCodeModal from './components/common/MfaCodeModal';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
+import AppText from './components/common/AppText';
 import { subscribeNetworkStatus } from './services/networkStatusService';
 import { flushOfflineQueue, hydrateOfflineQueue } from './services/offlineActionQueueService';
 import { trackMobileEvent } from './services/mobileDiagnosticsService';
@@ -125,7 +126,7 @@ export const AppContent = ({ fontsReady = true } = {}) => {
       {lockedCallId ? (
         <View key={lockedCallId} onLayout={() => setLaidOutLockedId(lockedCallId)}
           style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#071a3d', justifyContent: 'center' }}>
-          {!matchingLockedCall && <Text style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</Text>}
+          {!matchingLockedCall && <AppText style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</AppText>}
         </View>
       ) : !ready ? (
         <BrandSplash duration={APP_INTRO_DURATION_MS} fontsReady={fontsReady} showProgressPercent={false} />

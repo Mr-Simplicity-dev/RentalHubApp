@@ -29,7 +29,13 @@ const ConfirmDialog = ({
         <AppText variant="h3" style={styles.title}>{title}</AppText>
         <AppText variant="body" align="center" color={colors.muted} style={styles.message}>{message}</AppText>
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} disabled={loading}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: loading }}
+            style={styles.cancelBtn}
+            onPress={onCancel}
+            disabled={loading}
+          >
             <AppText variant="label" color={colors.ink}>{cancelText}</AppText>
           </TouchableOpacity>
           <Button
@@ -67,8 +73,9 @@ const styles = StyleSheet.create({
   message: { marginBottom: 20, paddingHorizontal: 4 },
   actions: { flexDirection: 'row', gap: 10, width: '100%' },
   cancelBtn: {
+    minHeight: 44,
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,

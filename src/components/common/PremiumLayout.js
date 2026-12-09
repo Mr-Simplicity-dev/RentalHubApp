@@ -53,7 +53,12 @@ export const PremiumCenter = ({ icon, title, message, loading = false, tone = 'i
         {title ? <AppText style={styles.centerTitle}>{title}</AppText> : null}
         {message ? <AppText style={styles.centerMessage}>{message}</AppText> : null}
         {actionLabel && onAction ? (
-          <TouchableOpacity activeOpacity={0.86} style={styles.primaryButton} onPress={onAction}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.86}
+            style={styles.primaryButton}
+            onPress={onAction}
+          >
             <AppText style={styles.primaryButtonText}>{actionLabel}</AppText>
           </TouchableOpacity>
         ) : null}
@@ -63,11 +68,11 @@ export const PremiumCenter = ({ icon, title, message, loading = false, tone = 'i
 };
 
 export const PremiumPageHeader = ({eyebrow,title,subtitle,actions}) => (
-  <View style={{gap:8,marginBottom:6}}>
+  <View style={{gap:7,marginBottom:8}}>
     {eyebrow?<AppText style={{color:colors.blue,fontFamily:typography.semibold,fontSize:typeScale.compact,letterSpacing:0.8,textTransform:'uppercase'}}>{eyebrow}</AppText>:null}
-    <AppText accessibilityRole="header" style={{color:colors.ink,fontFamily:typography.bold,fontSize:typeScale.xl,lineHeight:32}}>{title}</AppText>
-    {subtitle?<AppText style={{color:colors.muted,fontFamily:typography.regular,fontSize:typeScale.reading,lineHeight:23}}>{subtitle}</AppText>:null}
-    {actions?<View style={{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:4}}>{actions}</View>:null}
+    <AppText accessibilityRole="header" style={{color:colors.ink,fontFamily:typography.bold,fontSize:typeScale.xl,lineHeight:29}}>{title}</AppText>
+    {subtitle?<AppText style={{color:colors.muted,fontFamily:typography.regular,fontSize:typeScale.reading,lineHeight:22}}>{subtitle}</AppText>:null}
+    {actions?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:4}}>{actions}</View>:null}
   </View>
 );
 
@@ -126,6 +131,8 @@ export const PremiumButton = ({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ busy: loading, disabled: disabled || loading }}
       activeOpacity={0.86}
       disabled={disabled || loading}
       onPress={onPress}
@@ -216,14 +223,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 34,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 28,
   },
   listContent: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 34,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 28,
   },
   center: {
     flex: 1,
@@ -233,48 +240,48 @@ const styles = StyleSheet.create({
   },
   centerIcon: {
     alignItems: 'center',
-    borderRadius: 34,
-    height: 68,
+    borderRadius: 30,
+    height: 60,
     justifyContent: 'center',
-    marginBottom: 18,
-    width: 68,
+    marginBottom: 16,
+    width: 60,
   },
   centerTitle: {
     color: colors.ink,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
-    lineHeight: 32,
+    lineHeight: 29,
     textAlign: 'center',
   },
   centerMessage: {
     color: colors.text,
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
-    lineHeight: 22,
+    lineHeight: 21,
     marginTop: 8,
     textAlign: 'center',
   },
   hero: {
     backgroundColor: colors.navy,
     borderRadius: radius.lg,
-    marginBottom: 16,
+    marginBottom: 14,
     overflow: 'hidden',
-    padding: 22,
+    padding: 18,
     ...shadows.soft,
   },
   heroTop: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 14,
   },
   heroIcon: {
     alignItems: 'center',
     backgroundColor: colors.navySoft,
     borderRadius: 15,
-    height: 46,
+    height: 42,
     justifyContent: 'center',
-    width: 46,
+    width: 42,
   },
   eyebrow: {
     color: colors.gold,
@@ -288,14 +295,14 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
-    lineHeight: 32,
+    lineHeight: 29,
     marginTop: 7,
   },
   heroSubtitle: {
     color: '#B9C9E5',
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
-    lineHeight: 22,
+    lineHeight: 21,
     marginTop: 7,
   },
   card: {
@@ -303,8 +310,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
-    marginBottom: 12,
-    padding: 16,
+    marginBottom: 10,
+    padding: 14,
     ...shadows.soft,
   },
   sectionHeading: {
@@ -362,8 +369,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blue,
     borderRadius: radius.md,
     marginTop: 20,
+    minHeight: 48,
     paddingHorizontal: 22,
-    paddingVertical: 13,
+    paddingVertical: 10,
   },
   primaryButtonText: {
     textAlign: 'center',
@@ -379,9 +387,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
-    minHeight: 52,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   buttonDanger: {
     backgroundColor: colors.danger,
@@ -404,8 +412,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colors.white,
     fontFamily: typography.semibold,
-    fontSize: typeScale.base,
-    lineHeight: 24,
+    fontSize: typeScale.sm,
+    lineHeight: 20,
   },
   buttonTextDanger: {
     color: colors.danger,

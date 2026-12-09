@@ -249,15 +249,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 40,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 28,
   },
   hero: {
     backgroundColor: colors.navy,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     padding: 18,
-    marginBottom: 16,
+    marginBottom: 14,
     ...shadows.soft,
   },
   heroTop: {

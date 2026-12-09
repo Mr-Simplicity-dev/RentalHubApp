@@ -62,9 +62,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.md,
     justifyContent: 'center',
-    minHeight: 52,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   primaryButton: {
     backgroundColor: colors.blue,
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'center',
     fontFamily: typography.semibold,
-    fontSize: typeScale.base,
-    lineHeight: 24,
+    fontSize: typeScale.sm,
+    lineHeight: 20,
   },
   primaryText: {
     color: colors.white,
@@ -103,21 +103,22 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   smallButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
   largeButton: {
-    minHeight: 56,
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    minHeight: 52,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
   smallText: {
     fontSize: typeScale.sm,
     lineHeight: 20,
   },
   largeText: {
-    fontSize: typeScale.md,
-    lineHeight: 26,
+    fontSize: typeScale.base,
+    lineHeight: 23,
   },
 });
 
