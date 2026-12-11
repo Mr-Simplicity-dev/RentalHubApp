@@ -305,6 +305,7 @@ const MyPropertiesScreen = ({ navigation, route }) => {
                       ui("Location unavailable")}
                   </AppText>
                   <AppText style={styles.price}>₦{Number(item.rent_amount || 0).toLocaleString()}</AppText>
+                  {(item.tour_status || item.video_url) && <AppText accessibilityLiveRegion="polite" style={styles.cardMeta}>{ui(item.tour_status === 'failed' ? 'Property video needs attention' : ['pending', 'processing'].includes(item.tour_status) ? 'Property video is being prepared' : item.video_url ? 'Property video ready' : 'Property video is being prepared')}</AppText>}
                 </View>
               </TouchableOpacity>
               {status === 'rejected' ? (
