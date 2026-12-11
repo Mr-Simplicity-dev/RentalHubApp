@@ -1,7 +1,9 @@
 const { createCallSignalBuffer } = require('./callSignalBuffer.cjs');
+const { startCallQualityMonitor } = require('./callQualityController.cjs');
 
 const INITIAL_STATE = {
   status: 'idle',
+  callQuality: null,
   microphoneEnabled: true,
   cameraEnabled: false,
   videoEnabled: false,
@@ -40,6 +42,7 @@ const createNativeCallMediaController = (deps = {}) => {
   let generation = 0;
   let closed = true;
   let peer = null;
+  let qualityMonitor=null;
   let remoteStream = null;
   let localStream = null;
   let cameraStream = null;
@@ -309,6 +312,8 @@ const createNativeCallMediaController = (deps = {}) => {
           if (cameraTrack) cameraTrack.enabled = false;
         }
 
+        qualityMonitor?.stop();
+        qualityMonitor=startCallQualityMonitor({peer,getCameraTrack:()=>cameraTrack,getScreenTrack:()=>screenTrack,getMode:()=>state.onHold?'hold':state.screenSharing?'screen':cameraTrack?.enabled?'camera':'off',onQuality:callQuality=>{if(current(candidate))publish({callQuality});},onSample:sample=>{if(current(candidate))Promise.resolve(emitSignal('call:quality',{callId:targetCall.callId,...sample})).catch(()=>{});}});
         publish({
           status: 'connecting',
           microphoneEnabled: !state.onHold && Boolean(audioTrack?.enabled),
@@ -649,6 +654,7 @@ const createNativeCallMediaController = (deps = {}) => {
   };
 
   const stop = async () => {
+    qualityMonitor?.stop();qualityMonitor=null;
     generation += 1;
     closed = true;
     screenRequestId += 1;

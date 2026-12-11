@@ -640,6 +640,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             <AppText style={styles.routeButtonText}>{routeLabel(mediaState.audioRoute)}</AppText>
           </TouchableOpacity>
         </View>
+        {mediaState.callQuality?.poor && mediaState.cameraEnabled && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
         {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 12, alignSelf: 'center', backgroundColor: '#075985', borderRadius: 10 }}>
           <AppText style={styles.shareBannerText}>{ui('Retry call audio and video')}</AppText>
         </TouchableOpacity>}
@@ -864,6 +865,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             {renderControl({ label: ui('End'), icon: 'call', danger: true, onPress: () => void safeAction(hangUp, ui('Could not end call')) })}
           </View>
         ) : null}
+        {mediaState.callQuality?.poor && mediaState.cameraEnabled && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
         {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 16 }}><AppText style={{ color: colors.white }}>{ui('Retry call audio and video')}</AppText></TouchableOpacity>}
         {isAccepted && showAudioRoutes ? renderAudioRoutePanel() : null}
       </View>
