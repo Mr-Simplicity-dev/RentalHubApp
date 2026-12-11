@@ -533,6 +533,7 @@ const NativeToolsScreen = ({ navigation }) => {
 
       {user?.user_type && !["tenant","landlord","agent","marketing_agent"].includes(user.user_type)&&<DashboardSection title="Admin documents"><ActionRow title={user?.user_type === "super_admin" ? "Code of Conduct management" : "Code of Conduct"} subtitle={user?.user_type === "super_admin" ? "Approve documents and review staff submissions" : "Read, sign and submit to Recruitment"} icon="document-text-outline" onPress={()=>navigation.navigate("AdminConduct")}/></DashboardSection>}
       {["lga_support_admin","state_support_admin","super_support_admin","super_admin"].includes(user?.user_type)&&<DashboardSection title="Support language desk"><ActionRow title="WhatsApp human support" subtitle="Assigned customer conversations" icon="logo-whatsapp" onPress={()=>navigation.navigate("WhatsAppSupport")}/><ActionRow title="Languages and availability" subtitle="Approved skills and response review" icon="language-outline" onPress={()=>navigation.navigate("SupportLanguage")}/></DashboardSection>}
+      {user?.user_type==="zonal_support_admin"&&<DashboardSection title="WhatsApp support"><ActionRow title="WhatsApp human support" subtitle="Assigned customer conversations" icon="logo-whatsapp" onPress={()=>navigation.navigate("WhatsAppSupport")}/></DashboardSection>}
       {isAuthenticated && <PropertyProtectionEntry />}
       <DashboardSection title={ui("Public information")}>
         {publicFeatures.map((item) => renderFeature(item, 'public'))}

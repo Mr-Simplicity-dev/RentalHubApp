@@ -11,7 +11,7 @@ import api from '../../services/api';
 import AppText from '../../components/common/AppText';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
-const STAFF=['super_admin','super_support_admin','state_support_admin','lga_support_admin'];
+const STAFF=['super_admin','super_support_admin','state_support_admin','lga_support_admin','zonal_support_admin'];
 export default function WhatsAppSupportScreen(){
  const {user}=useContext(AuthContext),[loadedFor,setLoadedFor]=useState(user?.id),[items,setItems]=useState([]),[active,setActive]=useState(null),[text,setText]=useState(''),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState(''),[statusFilter,setStatusFilter]=useState(''),[mine,setMine]=useState(false),[agents,setAgents]=useState([]),[older,setOlder]=useState(null);
  const [assignPicker,setAssignPicker]=useState(false);
