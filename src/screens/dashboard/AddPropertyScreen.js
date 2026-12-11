@@ -359,6 +359,7 @@ const AddPropertyScreen = ({ navigation }) => {
         ...form,
         full_address: form.full_address.trim() || undefined,
         submission_key: submissionKey,
+        tour_expected_clip_count: clips.length,
         bedrooms: Number(form.bedrooms || 0),
         bathrooms: Number(form.bathrooms || 0),
         parking_spaces: Math.max(0, Math.floor(Number(form.parking_spaces || 0) || 0)),
