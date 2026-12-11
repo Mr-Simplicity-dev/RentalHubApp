@@ -26,7 +26,7 @@ import { getErrorMessage, pickList } from '../../utils/http';
 
 import AppText from '../../components/common/AppText';
 import { useTourTarget } from '../../components/tour/TourTarget';
-const MyPropertiesScreen = ({ navigation }) => {
+const MyPropertiesScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user } = useContext(AuthContext);
   const agentPropertiesTarget = useTourTarget('agent_properties', {
@@ -38,6 +38,7 @@ const MyPropertiesScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const actionBusy=useRef(false);
+  const openedFixRef=useRef('');
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('all');
   const [damagePropertyId, setDamagePropertyId] = useState(null);
@@ -70,6 +71,16 @@ const MyPropertiesScreen = ({ navigation }) => {
   useEffect(() => {
     loadProperties();
   }, []);
+
+  useEffect(() => {
+    const focusId = route?.params?.focusPropertyId;
+    if (!focusId || openedFixRef.current === String(focusId) || !items.length) return;
+    const property = items.find(item => String(item.id) === String(focusId));
+    if (!property) return;
+    openedFixRef.current = String(focusId);
+    navigation.setParams({ focusPropertyId: undefined, action: undefined });
+    if (String(property.status || '').toLowerCase() === 'rejected') setEditingProperty(property);
+  }, [items, navigation, route?.params?.focusPropertyId]);
 
   useEffect(() => {
     let active = true;
@@ -296,6 +307,20 @@ const MyPropertiesScreen = ({ navigation }) => {
                   <AppText style={styles.price}>₦{Number(item.rent_amount || 0).toLocaleString()}</AppText>
                 </View>
               </TouchableOpacity>
+              {status === 'rejected' ? (
+                <View style={styles.rejectionCard}>
+                  <View style={styles.rejectionCopy}>
+                    <AppText style={styles.rejectionTitle}>{ui("Why it was not approved")}</AppText>
+                    <AppText style={styles.rejectionText}>
+                      {item.rejection_reason || ui("Open the property and fix the details that need attention.")}
+                    </AppText>
+                  </View>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => setEditingProperty(item)} style={styles.rejectionAction}>
+                    <AppText style={styles.rejectionActionText}>{ui("Fix and resubmit")}</AppText>
+                    <Icon name="arrow-forward" size={16} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              ) : null}
               {user?.user_type === 'landlord' ? (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -310,7 +335,9 @@ const MyPropertiesScreen = ({ navigation }) => {
                   <Icon name="chevron-forward" size={17} color={colors.gold} />
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity accessibilityRole="button" onPress={() => setEditingProperty(item)} style={{padding:14,alignItems:'center',borderTopWidth:1,borderTopColor:colors.border}}><AppText style={styles.actionText}>{ui("Update property details")}</AppText>{item.update_request_status && <AppText>{ui(item.update_request_status)}</AppText>}</TouchableOpacity>
+              {status !== 'rejected' ? (
+                <TouchableOpacity accessibilityRole="button" onPress={() => setEditingProperty(item)} style={{padding:14,alignItems:'center',borderTopWidth:1,borderTopColor:colors.border}}><AppText style={styles.actionText}>{ui("Update property details")}</AppText>{item.update_request_status && <AppText>{ui(item.update_request_status)}</AppText>}</TouchableOpacity>
+              ) : null}
               <View style={styles.actions}>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -474,6 +501,12 @@ const styles = StyleSheet.create({
   },
   featureActionActive: { backgroundColor: '#FFF3C4' },
   featureActionText: { color: '#92400E', flex: 1, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18, textAlign: 'center' },
+  rejectionCard: { backgroundColor: '#FFF5F5', borderTopColor: '#FECACA', borderTopWidth: 1, padding: 14 },
+  rejectionCopy: { marginBottom: 11 },
+  rejectionTitle: { color: colors.danger, fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18, textTransform: 'uppercase' },
+  rejectionText: { color: '#7F1D1D', fontFamily: typography.regular, fontSize: typeScale.sm, lineHeight: 20, marginTop: 4 },
+  rejectionAction: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.danger, borderRadius: radius.pill, flexDirection: 'row', gap: 6, paddingHorizontal: 14, paddingVertical: 10 },
+  rejectionActionText: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
   cardBody: { padding: 14 },
   cardTitle: { color: colors.ink, fontFamily: typography.bold, fontSize: typeScale.base, lineHeight: 24 },
   cardMeta: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18, marginTop: 4 },

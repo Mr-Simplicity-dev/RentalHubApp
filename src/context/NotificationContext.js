@@ -35,6 +35,10 @@ export const openResponse = (response, { isActive = () => true, timers } = {}) =
       return;
     }
     if(/^\d+$/.test(String(data.notificationId||'')))void notificationService.markAsRead(data.notificationId).then(()=>syncAppIconBadge('push_read')).catch(()=>{});
+    if (/^property_/.test(String(data.type || data.notification_type || ''))) {
+      openNotificationDestination({ screen: 'Notifications' });
+      return;
+    }
     if (openNotificationDestination(data)) return;
     if (data.link) {
       void openNotificationLink(data.link).then((opened) => {

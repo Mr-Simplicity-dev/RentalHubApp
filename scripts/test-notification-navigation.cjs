@@ -58,8 +58,19 @@ test('push and in-app notification taps use the shared destination handler', () 
   const screen = fs.readFileSync(path.join(__dirname, '..', 'src/screens/dashboard/NotificationsScreen.js'), 'utf8');
   assert.match(context, /openNotificationDestination\(data\)/);
   assert.match(context, /openNotificationLink\(data\.link\)/);
+  assert.match(context, /\^property_/);
+  assert.match(context, /screen: 'Notifications'/);
   assert.match(screen, /openNotificationLink\(link\)/);
   assert.match(screen, /onPress=\{\(\) => handleOpen\(item\)\}/);
+});
+
+test('property push taps open the bell before the related property, and rejected notices open correction', () => {
+  const navigation = loadNavigationRef();
+  navigation.state.routeNames = ['MyProperties', 'Notifications', 'PropertyDetail'];
+  assert.equal(navigation.openRentalHubLinkInApp('/my-properties?focus=42&action=fix'), true);
+  assert.equal(JSON.stringify(navigation.calls[0]), JSON.stringify({ name: 'MyProperties', params: { focusPropertyId: '42' } }));
+  assert.equal(navigation.openNotificationDestination({ type: 'property_rejected', related_id: 42 }), true);
+  assert.equal(JSON.stringify(navigation.calls[1]), JSON.stringify({ name: 'MyProperties', params: { focusPropertyId: '42', action: 'fix' } }));
 });
 
 test('unmapped RentalHub notifications open the safe website destination, not arbitrary websites', async () => {

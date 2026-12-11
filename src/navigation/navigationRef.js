@@ -64,7 +64,10 @@ export const openRentalHubLinkInApp = (link) => {
     return navigateIfAvailable('Notifications');
   }
   if (path === '/verification-status') return navigateIfAvailable('VerificationStatus');
-  if (path === '/my-properties') return navigateIfAvailable('MyProperties');
+  if (path === '/my-properties') {
+    const focus = search.get('focus') || search.get('property');
+    return navigateIfAvailable('MyProperties', focus ? { focusPropertyId: focus } : undefined);
+  }
   if (path === '/my-disputes') return navigateIfAvailable('MyDisputes');
   if (path === '/refund-requests') return navigateIfAvailable('RefundRequests');
   if (path === '/careers') return navigateIfAvailable('Careers');
@@ -199,6 +202,11 @@ export const openNotificationDestination = (data = {}) => {
 
   if (data.screen === 'Notifications') {
     return navigateIfAvailable('Notifications');
+  }
+
+  if (type === 'property_rejected') {
+    const focus = data.related_id || data.property_id;
+    return navigateIfAvailable('MyProperties', focus ? { focusPropertyId: String(focus), action: 'fix' } : undefined);
   }
 
   const relatedId = String(data.related_id || '');
