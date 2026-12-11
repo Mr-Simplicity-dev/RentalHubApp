@@ -227,6 +227,12 @@ const AdminPropertyDetailScreen = ({ route }) => {
         ) : (
           <AppText style={styles.helperText}>No captured clips have been attached to this property.</AppText>
         )}
+        <AppText style={styles.actionTitle}>Public marketing video</AppText>
+        {property.marketing_video?.preview_url ? <>
+          <PropertyVideoPlayer uri={property.marketing_video.preview_url} title="Marketing preview" />
+          <AppText style={styles.helperText}>{property.marketing_video.reviewed_at?'Approved for public sharing when available.':'Review the complete video for private contacts, exact addresses, faces and identifying details.'}</AppText>
+          <PremiumButton title={property.marketing_video.reviewed_at?'Withdraw public video':'Approve marketing video'} loading={actionLoading} onPress={()=>Alert.alert('Marketing video review',property.marketing_video.reviewed_at?'Withdraw public sharing?':'Confirm you watched the entire video and it contains no private contact, exact address or identifying details.',[{text:'Cancel',style:'cancel'},{text:'Confirm',onPress:async()=>{setActionLoading(true);try{await adminService.reviewPropertyMarketingVideo(propertyId,property.marketing_video.asset_public_id,!property.marketing_video.reviewed_at);const r=await adminService.getPropertyById(propertyId);setProperty(pickObject(r));Toast.show({type:'success',text1:'Marketing review saved'});}catch(error){Toast.show({type:'error',text1:getErrorMessage(error,'Could not save review')});}finally{setActionLoading(false);}}}])} />
+        </> : <AppText style={styles.helperText}>No marketing copy yet. Rebuild the automatic tour to prepare one.</AppText>}
         <PremiumButton
           title={tourRebuilding ? 'Queueing…' : 'Rebuild tour video'}
           onPress={handleRebuildTour}

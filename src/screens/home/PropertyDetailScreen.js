@@ -270,10 +270,10 @@ const PropertyDetailScreen = ({ route, navigation }) => {
   };
 
   const shareProperty = async () => {
-    const link = `https://rentalhub.com.ng/properties/${propertyId}`;
+    const link = `https://rentalhub.com.ng/properties/${propertyId}?share=video`;
     await Share.share({
-      message: ui("{value0} on Amana RentalHub NG\n{value1}", {value0: (property?.title || ui("View this verified home")), value1: (link)}),
-      title: property?.title || ui("RentalHub property"),
+      message: ui("{value0} on Amana RentalHub NG\n{value1}", {value0: ui("View this verified home"), value1: (link)}),
+      title: ui("RentalHub property"),
       url: link,
     });
   };
@@ -436,6 +436,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
           ) : null}
         </View>
 
+        <TouchableOpacity accessibilityRole="button" onPress={()=>Linking.openURL('https://rentalhub.com.ng/api/properties/'+propertyId+'/share').catch(()=>Toast.show({type:'error',text1:ui('Could not open property preview')}))} style={{padding:12,alignItems:'center'}}><AppText style={{color:colors.blue}}>{ui('Watch or download public property preview')}</AppText></TouchableOpacity>
         {property.video_url ? (
           <View style={styles.videoWrap}>
             <PropertyVideoPlayer uri={property.video_url} />

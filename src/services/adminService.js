@@ -63,6 +63,7 @@ export const adminService = {
     return response.data;
   },
 
+  reviewPropertyMarketingVideo: async (id, asset_public_id, approved) => (await api.patch('/admin/properties/'+id+'/marketing-review',{asset_public_id,approved})).data,
   approveProperty: async (id) => {
     const response = await api.patch(`/admin/properties/${id}/approve`);
     return response.data;
