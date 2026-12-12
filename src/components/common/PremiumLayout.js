@@ -19,13 +19,14 @@ export const formatNaira = (value, fallback = '—') => {
   return `₦${numeric.toLocaleString()}`;
 };
 
-export const PremiumScreen = ({ children, contentStyle, scroll = true, statusBarStyle = 'dark-content' }) => {
+export const PremiumScreen = ({ children, contentStyle, scroll = true, statusBarStyle = 'dark-content', scrollRef }) => {
   const Content = scroll ? ScrollView : View;
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <StatusBar barStyle={statusBarStyle} backgroundColor={colors.surface} />
       <Content
+        ref={scroll ? scrollRef : undefined}
         style={styles.screen}
         contentContainerStyle={scroll ? [styles.content, contentStyle] : undefined}
         showsVerticalScrollIndicator={false}
