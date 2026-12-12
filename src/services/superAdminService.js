@@ -350,4 +350,20 @@ export const superAdminService = {
     const response = await api.post('/super/withdraw/direct', payload);
     return response.data;
   },
+
+  // ===================== SECURITY DEVICES =====================
+  getSecurityDevices: async (params = {}) => {
+    const response = await api.get('/super/security-devices', { params });
+    return response.data;
+  },
+
+  revokeSecuritySession: async (sessionId) => {
+    const response = await api.delete(`/super/security-devices/sessions/${sessionId}`);
+    return response.data;
+  },
+
+  removeSecurityDevice: async (deviceId) => {
+    const response = await api.delete(`/super/security-devices/app-devices/${deviceId}`);
+    return response.data;
+  },
 };

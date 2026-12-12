@@ -11,6 +11,8 @@ export const DEFAULT_APP_SETTINGS = {
   pushBookings: true,
   adminAlerts: true,
   updateAlerts: true,
+  spokenNotificationsEnabled: false,
+  spokenNotificationLanguage: 'en',
   notificationBadges: true,
   weakNetworkWarnings: true,
   largerText: false,
@@ -34,11 +36,13 @@ const notificationPreferenceKeys = [
   'pushBookings',
   'adminAlerts',
   'updateAlerts',
+  'spokenNotificationsEnabled',
+  'spokenNotificationLanguage',
 ];
 
 const pickNotificationPreferences = (settings = {}) =>
   notificationPreferenceKeys.reduce((acc, key) => {
-    if (typeof settings[key] === 'boolean') {
+    if (typeof settings[key] === 'boolean' || (key === 'spokenNotificationLanguage' && typeof settings[key] === 'string')) {
       acc[key] = settings[key];
     }
     return acc;

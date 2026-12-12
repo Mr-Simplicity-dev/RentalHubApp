@@ -278,6 +278,7 @@ class RentalHubMessagingService : ExpoFirebaseMessagingService() {
     val data = try { JSONObject(intent.getStringExtra("body") ?: "{}") } catch (_: Exception) { JSONObject() }
     if (data.has("receiverId") && !IncomingCalls.owns(this, data)) return
     IncomingCalls.updateSummaryFromPush(this, data)
+    if (SpokenAlerts.handle(this, data)) return
     super.handleIntent(intent)
   }
   override fun onMessageReceived(message: RemoteMessage) {
@@ -285,6 +286,7 @@ class RentalHubMessagingService : ExpoFirebaseMessagingService() {
     val data = try { JSONObject(message.data["body"] ?: "{}") } catch (_: Exception) { JSONObject() }
     if (data.has("receiverId") && !IncomingCalls.owns(this, data)) return
     IncomingCalls.updateSummaryFromPush(this, data)
+    if (SpokenAlerts.handle(this, data)) return
     if (data.optString("type") in listOf("incoming_call", "call_cancelled")) {
       IncomingCalls.receive(this, data)
       if (IncomingCalls.foreground(this) && data.optString("type") == "incoming_call") super.onMessageReceived(message)

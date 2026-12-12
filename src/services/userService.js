@@ -50,4 +50,19 @@ export const userService = {
     });
     return response.data;
   },
+
+  getSecurityDevices: async () => {
+    const response = await api.get('/users/security/devices');
+    return response.data;
+  },
+
+  revokeSecuritySession: async (sessionId) => {
+    const response = await api.delete(`/users/security/sessions/${sessionId}`);
+    return response.data;
+  },
+
+  removeSecurityDevice: async (deviceId) => {
+    const response = await api.delete(`/users/security/devices/${deviceId}`);
+    return response.data;
+  },
 };

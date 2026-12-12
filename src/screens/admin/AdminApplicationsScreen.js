@@ -89,7 +89,7 @@ const AdminApplicationsScreen = () => {
           <PremiumHero
             eyebrow={"Administration"}
             title={"Applications"}
-            subtitle={"Review tenant applications with clear status and recorded decision notes."}
+            subtitle={"Approve or reject on behalf of a property owner who cannot use the app. Every decision records the owner, the admin and the property area."}
             icon="document-text-outline"
             right={<StatusPill label={`${items.length ?? "{value0}"} records`} color={colors.blue} />}
           />
@@ -107,6 +107,12 @@ const AdminApplicationsScreen = () => {
             </View>
             <InfoRow icon="person-outline" label={"Tenant"} value={item.tenant_name || '—'} />
             <InfoRow icon="home-outline" label={"Property"} value={item.property_title || '—'} />
+            <InfoRow icon="person-circle-outline" label={"Owner"} value={item.landlord_name || '—'} />
+            <InfoRow
+              icon="location-outline"
+              label={"Area"}
+              value={[item.property_state, item.property_lga].filter(Boolean).join(' · ') || '—'}
+            />
             {String(item.status || 'pending').toLowerCase() === "pending" ? (
               <View style={styles.actions}>
                 <PremiumButton

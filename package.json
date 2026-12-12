@@ -1,7 +1,7 @@
 {
   "name": "rentalhubmobile",
   "private": true,
-  "version": "1.0.78",
+  "version": "1.0.80",
   "main": "index.js",
   "scripts": {
     "android": "react-native run-android",
@@ -9,8 +9,8 @@
     "start": "react-native start",
     "web": "expo start --web",
     "postinstall": "patch-package",
-    "build:android": "node scripts/verify-push-config.cjs && cd android && ./gradlew assembleRelease",
-    "build:android:bundle": "node scripts/verify-push-config.cjs && cd android && ./gradlew bundleRelease",
+    "build:android": "node scripts/build-android-release.cjs",
+    "build:android:bundle": "node scripts/build-android-release.cjs bundleRelease",
     "build:ios": "cd ios && xcodebuild -workspace RentalHubMobile.xcworkspace -scheme RentalHubMobile -configuration Release",
     "build:app": "node scripts/build-all.js",
     "sync:version": "node scripts/sync-app-version.cjs",

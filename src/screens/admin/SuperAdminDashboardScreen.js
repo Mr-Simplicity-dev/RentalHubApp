@@ -87,6 +87,7 @@ const WORKSPACE_GROUPS = [
     items: [
       { label: 'Users', section: 'users', icon: 'people-outline' },
       { label: 'Verifications', section: 'verifications', icon: 'shield-checkmark-outline' },
+      { label: 'Security Devices', route: 'SecurityDevices', icon: 'shield-checkmark-outline' },
       { label: 'Lawyer Invites', section: 'lawyer_invites', icon: 'mail-outline' },
       { label: 'Admin Management', section: 'admin_management', icon: 'construct-outline' },
       { label: 'Code of Conduct management', route: 'AdminConduct', icon: 'document-text-outline' },

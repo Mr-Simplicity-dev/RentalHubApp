@@ -40,6 +40,7 @@ const labels = {
   pushBookings: 'Bookings',
   adminAlerts: 'Admin work alerts',
   updateAlerts: 'App update alerts',
+  spokenNotificationsEnabled: 'Talking alerts',
   notificationBadges: 'App icon badges',
   weakNetworkWarnings: 'Weak-network warnings',
   largerText: 'Larger text',
@@ -147,6 +148,9 @@ const SettingsScreen = ({ navigation }) => {
 
   const updateSetting = async (key, value) => {
     const next = { ...settings, [key]: value };
+    if (key === 'spokenNotificationsEnabled' && value) {
+      next.spokenNotificationLanguage = ['en', 'ha', 'ig', 'yo'].includes(language) ? language : 'en';
+    }
     setSettings(next);
     await saveAppSettings(next);
     trackMobileEvent('setting_changed', {
@@ -154,7 +158,7 @@ const SettingsScreen = ({ navigation }) => {
       enabled: Boolean(value),
       screen: 'Settings',
     });
-    if (key.startsWith('push') || key === 'adminAlerts') {
+    if (key.startsWith('push') || key.startsWith('spoken') || key === 'adminAlerts') {
       try {
         const synced = await syncNotificationPreferences(next);
         setSettings(synced);
@@ -198,8 +202,17 @@ const SettingsScreen = ({ navigation }) => {
     if (nextLanguage === language) return;
     const result = await setLanguage(nextLanguage);
     const nextSettings = { ...settings, language: result.language };
+    if (settings.spokenNotificationsEnabled) {
+      nextSettings.spokenNotificationLanguage = ['en', 'ha', 'ig', 'yo'].includes(result.language) ? result.language : 'en';
+    }
     setSettings(nextSettings);
     await saveAppSettings(nextSettings);
+    if (settings.spokenNotificationsEnabled) {
+      try {
+        const synced = await syncNotificationPreferences(nextSettings);
+        setSettings(synced);
+      } catch (_error) {}
+    }
     Toast.show({ type: 'success', text1: t('settings.languageSaved') });
 
   };
@@ -261,6 +274,7 @@ const SettingsScreen = ({ navigation }) => {
     'pushPayments',
     'pushApplications',
     'pushBookings',
+    'spokenNotificationsEnabled',
     ...(String(user?.user_type || '').includes('admin') ? ['adminAlerts'] : []),
   ];
 
@@ -321,7 +335,11 @@ const SettingsScreen = ({ navigation }) => {
           <View key={key} style={styles.switchRow}>
             <View style={styles.switchCopy}>
               <AppText style={styles.switchTitle}>{labels[key]}</AppText>
-              <AppText style={styles.switchSubtitle}>{ui("Allow native alerts for ")}{labels[key].toLowerCase()}.</AppText>
+              <AppText style={styles.switchSubtitle}>
+                {key === 'spokenNotificationsEnabled'
+                  ? ui("Speak important alerts even when the phone screen is off. The phone uses its built-in voice.")
+                  : <>{ui("Allow native alerts for ")}{labels[key].toLowerCase()}.</>}
+              </AppText>
             </View>
             <Switch
               value={settings[key]}

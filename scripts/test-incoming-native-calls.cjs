@@ -109,6 +109,17 @@ test('Android background delivery has private actions, bounded OS ringing and no
   assert.ok(configure.indexOf('manager(c).cancelAll()') < configure.indexOf('prefs(c).edit().clear()'));
 });
 
+test('native spoken alerts start a foreground voice service from deep sleep', () => {
+  const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
+  assert.ok(native.includes('if (SpokenAlerts.handle(this, data)) return'));
+  const service = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/SpokenAlertService.kt'), 'utf8');
+  for (const required of ['ContextCompat.startForegroundService', 'TextToSpeech', 'PARTIAL_WAKE_LOCK', 'FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK', 'spokenTextEn', 'isLanguageAvailable', 'QUEUE_FLUSH']) assert.ok(service.includes(required), required);
+  const manifest = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/AndroidManifest.xml'), 'utf8');
+  assert.match(manifest, /android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/);
+  assert.match(manifest, /android:name="android.permission.WAKE_LOCK"/);
+  assert.match(manifest, /android:name="\.SpokenAlertService" android:exported="false" android:foregroundServiceType="mediaPlayback"/);
+});
+
 test('Android 7 schedules a process-independent expiry without rejecting an expired invitation', () => {
   const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
   assert.match(native, /if \(Build\.VERSION\.SDK_INT < 26\) \{\s+val alarm[\s\S]*?setExactAndAllowWhileIdle[\s\S]*?pending\(c, id, "expire", false\)/);

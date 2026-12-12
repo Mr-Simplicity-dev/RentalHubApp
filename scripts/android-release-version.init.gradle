@@ -1,0 +1,19 @@
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.afterEvaluate {
+            def versionCode = project.findProperty('rentalhubVersionCode')
+            def versionName = project.findProperty('rentalhubVersionName')
+            def defaultConfig = project.extensions.findByName('android')?.defaultConfig
+
+            if (defaultConfig == null) {
+                throw new GradleException('Android app extension is unavailable for release version injection.')
+            }
+            if (!(versionCode ==~ /\d+/) || !versionName) {
+                throw new GradleException('Release version name and positive version code are required.')
+            }
+
+            defaultConfig.versionCode = versionCode.toInteger()
+            defaultConfig.versionName = versionName.toString()
+        }
+    }
+}

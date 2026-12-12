@@ -6,6 +6,7 @@ const ROOT = path.resolve(__dirname, '..');
 const ANDROID_DIR = path.join(ROOT, 'android');
 const UPLOADS_DIR = path.resolve(ROOT, '..', 'uploads');
 const PKG_PATH = path.join(ROOT, 'package.json');
+const APP_JSON_PATH = path.join(ROOT, 'app.json');
 const VERSION_JSON_PATH = path.join(UPLOADS_DIR, 'version.json');
 
 const run = (cmd, opts = {}) => {
@@ -15,9 +16,9 @@ const run = (cmd, opts = {}) => {
 
 const getBuildNumber = () => {
   try {
-    const gradle = fs.readFileSync(path.join(ANDROID_DIR, 'app', 'build.gradle'), 'utf8');
-    const match = gradle.match(/versionCode\s*=\s*(\d+)/);
-    if (match) return match[1];
+    const app = JSON.parse(fs.readFileSync(APP_JSON_PATH, 'utf8'));
+    const buildNumber = Number(app.expo?.android?.versionCode);
+    if (Number.isSafeInteger(buildNumber) && buildNumber > 0) return String(buildNumber);
   } catch {}
   return '1';
 };
@@ -43,15 +44,8 @@ const main = () => {
   console.log(`=== Building RentalHub Mobile v${version} for ${platform} ===\n`);
 
   if (platform === 'android' || platform === 'all') {
-    run('node scripts/verify-push-config.cjs');
     console.log('>>> Building Android APK...');
-    const gradlewCmd = process.platform === 'win32' ? '.\\gradlew' : './gradlew';
-    if (process.platform !== 'win32') {
-      try {
-        fs.chmodSync(path.join(ANDROID_DIR, 'gradlew'), 0o755);
-      } catch {}
-    }
-    run(`${gradlewCmd} assembleRelease --no-daemon --build-cache`, { cwd: ANDROID_DIR });
+    run('node scripts/build-android-release.cjs');
 
     const apkPath = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
     if (fs.existsSync(apkPath)) {

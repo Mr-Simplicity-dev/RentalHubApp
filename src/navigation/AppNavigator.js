@@ -166,6 +166,7 @@ import MarketingScreen from '../screens/shared/MarketingScreen';
 import DiasporaDeskScreen from '../screens/shared/DiasporaDeskScreen';
 import SeoToolsScreen from '../screens/shared/SeoToolsScreen';
 import PrivacyDataScreen from '../screens/shared/PrivacyDataScreen';
+import DevicesAndSessionsScreen from '../screens/shared/DevicesAndSessionsScreen';
 import MarketingAgentScreen from '../screens/shared/MarketingAgentScreen';
 import ZonalAdminScreen from '../screens/shared/ZonalAdminScreen';
 import ZonalListScreen from '../screens/shared/ZonalListScreen';
@@ -192,6 +193,7 @@ import AdminSupportDashboardScreen from '../screens/admin/AdminSupportDashboardS
 import AdminPoolScreen from '../screens/service-admin/AdminPoolScreen';
 import ActivityFeedScreen from '../screens/service-admin/ActivityFeedScreen';
 import SuperAdminDashboardScreen from '../screens/admin/SuperAdminDashboardScreen';
+import SecurityDevicesScreen from '../screens/admin/SecurityDevicesScreen';
 import SuperAdminSeoDashboardScreen from '../screens/admin/SuperAdminSeoDashboardScreen';
 import SuperAdminSupportGovernanceScreen from '../screens/admin/SuperAdminSupportGovernanceScreen';
 import SuperAdminTransportationDashboardScreen from '../screens/admin/SuperAdminTransportationDashboardScreen';
@@ -240,6 +242,7 @@ const linkingConfig = {
       },
       ForgotPassword: 'forgot-password',
       Profile: 'profile',
+      DevicesAndSessions: 'profile/devices',
       PropertyList: 'properties',
       PropertyDetail: 'properties/:id',
       PropertyAlertRequest: 'property-request',
@@ -281,6 +284,7 @@ const linkingConfig = {
       SuperAdminSeo: 'admin/seo',
       SuperAdminSeoNested: 'super-admin/seo',
       SuperAdminSupportGovernance: 'super-admin/support-governance',
+      SecurityDevices: 'super-admin/security-devices',
       SuperAdminTransportationDashboard: 'super-admin/transportation',
       SuperAdminFumigationDashboard: 'super-admin/fumigation-cleaning',
       RentSavingsDashboard: 'rent-savings',
@@ -515,6 +519,7 @@ const ServiceAdminRoot = () => {  return (<Stack.Navigator screenOptions={screen
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />
@@ -560,6 +565,7 @@ const TenantRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scre
     <Stack.Screen name="TenancyAgreements" component={TenancyAgreementsScreen} options={{ title: ui("Tenancy Agreements") }} />
     <Stack.Screen name="TenancyAgreementDetail" component={TenancyAgreementDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: ui("My Personal Data") }} />
     <Stack.Screen name="SavedProperties" component={SavedPropertiesScreen} options={{ title: ui("Saved Properties") }} />
     <Stack.Screen name="Subscribe" component={SubscribeScreen} />
@@ -614,6 +620,7 @@ const LandlordRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator sc
     <Stack.Screen name="TenancyAgreements" component={TenancyAgreementsScreen} options={{ title: ui("Tenancy Agreements") }} />
     <Stack.Screen name="TenancyAgreementDetail" component={TenancyAgreementDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: ui("My Personal Data") }} />
     <Stack.Screen name="MyProperties" component={MyPropertiesScreen} options={{ title: ui("My Properties") }} />
     <Stack.Screen name="AddProperty" component={AddPropertyScreen} options={{ title: ui("Add Property") }} />
@@ -665,6 +672,7 @@ const AgentRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scree
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: ui("Payment History") }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: ui("My Personal Data") }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -714,6 +722,7 @@ const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceL
     <Stack.Screen name="SuperLawyerDashboard" component={SuperLawyerDashboardScreen} options={{ title: ui("Super Lawyer") }} />
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: ui("My Personal Data") }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -777,6 +786,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: "Payment History" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -830,6 +840,7 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="SuperAdminSeo" component={SuperAdminSeoDashboardScreen} options={{ title: "SEO Dashboard" }} />
     <Stack.Screen name="SuperAdminSeoNested" component={SuperAdminSeoDashboardScreen} options={{ title: "SEO Dashboard" }} />
     <Stack.Screen name="SuperAdminSupportGovernance" component={SuperAdminSupportGovernanceScreen} options={{ title: "Support Governance" }} />
+    <Stack.Screen name="SecurityDevices" component={SecurityDevicesScreen} options={{ title: "Security Devices" }} />
     <Stack.Screen name="SuperAdminTransportationDashboard" component={SuperAdminTransportationDashboardScreen} options={{ title: "Transport Oversight" }} />
     <Stack.Screen name="SuperAdminFumigationDashboard" component={SuperAdminFumigationDashboardScreen} options={{ title: "Fumigation Oversight" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Service Bookings" }} />
@@ -851,6 +862,7 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: "Payment History" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -903,6 +915,7 @@ const FinancialAdminRoot = ({ initialRouteName = 'FinancialAdminDashboard' }) =>
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: "Payment History" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -964,6 +977,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} options={{ title: "Payment History" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     {commonVerificationScreens()}
@@ -995,6 +1009,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
 const RecruitmentAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
     <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
@@ -1020,6 +1035,7 @@ const MarketingAgentRoot = () => { useInterfaceLanguage(); return (<Stack.Naviga
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: ui("My Personal Data") }} />
     {commonVerificationScreens()}
     {commonAppealScreens()}
@@ -1032,6 +1048,7 @@ const ZonalAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     {commonVerificationScreens()}
     {commonAppealScreens()}
     {commonInfoScreens()}

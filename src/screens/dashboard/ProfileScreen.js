@@ -567,6 +567,12 @@ const ProfileScreen = ({ navigation }) => {
           style={styles.marginTop}
           onPress={() => navigation.navigate('Notifications')}
         />
+        <Button
+          title={ui("Devices & sessions")}
+          variant="outline"
+          style={styles.marginTop}
+          onPress={() => navigation.navigate('DevicesAndSessions')}
+        />
         {['tenant', 'user', 'landlord', 'agent', 'lawyer', 'state_lawyer', 'zonal_lawyer', 'super_lawyer'].includes(user?.user_type) ? (
           <Button
             title={ui("My Appeals")}
