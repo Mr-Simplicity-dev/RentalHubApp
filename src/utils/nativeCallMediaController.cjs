@@ -297,7 +297,7 @@ const createNativeCallMediaController = (deps = {}) => {
         syncGuardTracks();
         cameraStream = cameraTrack ? mediaStreamFromTrack(cameraTrack, 'video') : null;
 
-        peer = new RTCPeerConnection({ iceServers });
+        peer = new RTCPeerConnection({ iceServers, iceTransportPolicy: 'all' });
         attachPeerHandlers(candidate, targetCall);
         if (audioTrack) audioSender = peer.addTrack(audioTrack, stream);
         if (cameraTrack) {
