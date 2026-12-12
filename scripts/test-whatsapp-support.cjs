@@ -34,3 +34,14 @@ test('Shared Android/iOS can quote a message in a manual reply',async()=>{
  await f.find('Button',p=>p.title==='Send human reply').onPress();
  assert.equal(f.calls.find(c=>c.url.endsWith('/reply')).body.reply_to_id,2);
 });
+
+test('Shared Android and iOS can resolve and reopen the selected WhatsApp conversation',async()=>{
+ const f=mount();f.render();await flush();f.render();
+ await f.find('TouchableOpacity',p=>typeof p.onPress==='function').onPress();f.render();
+ const writes=[];
+ f.api.patch=async(url,{status})=>{writes.push([url,status]);return {data:{success:true,data:{id:4,status,window_open:true,whatsapp_mode:status==='open'?'human':'paused'}}};};
+ await f.find('Button',p=>p.title==='Resolve conversation').onPress();f.render();
+ await f.find('Button',p=>p.title==='Reopen conversation').onPress();f.render();
+ assert.deepEqual(writes,[['/whatsapp-support/4','resolved'],['/whatsapp-support/4','open']]);
+ assert.match(f.text(),/Conversation reopened/);
+});
