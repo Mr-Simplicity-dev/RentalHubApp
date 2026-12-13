@@ -16,10 +16,10 @@ function createCallSoundSession({ loadSettings, play, onBlocked = () => {}, time
     session.timer = timers.setTimeout(stop, remaining);
     try {
       const settings = await loadSettings();
-      if (current !== session || !settings.policy.enabled) return;
+      if (current !== session) return;
       const sound = direction === 'outgoing'
         ? settings.policy.ringbackEnabled ? 'ringback' : 'silent'
-        : settings.effectiveSound;
+        : settings.policy.enabled ? settings.effectiveSound : 'silent';
       if (!['normal', 'greeting', 'ringback'].includes(sound)) return;
       const playback = await play(sound);
       if (current !== session) playback.stop();

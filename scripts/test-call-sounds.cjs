@@ -3,14 +3,28 @@ const {createCallSoundSession,ringingExpiry}=require('../src/utils/callSoundSess
 const policy={enabled:true,greetingEnabled:true,ringbackEnabled:true};
 const expires=()=>new Date(Date.now()+40000).toISOString();
 const timers={setTimeout:()=>1,clearTimeout:()=>{}};
-test('outgoing mobile calls wait for a confirmed receiver alert before playing ringback',()=>{
+test('outgoing mobile calls play waiting audio without claiming the receiver was alerted',()=>{
  const hook=fs.readFileSync('src/hooks/useCallSounds.js','utf8');
  const realtime=fs.readFileSync('src/context/RealtimeContext.js','utf8');
  const native=fs.readFileSync('android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt','utf8');
- assert.match(hook,/call.direction !== 'outgoing' \|\| call.receiverAlerted/);
+ const overlay=fs.readFileSync('src/components/calls/NativeCallOverlay.js','utf8');
+ assert.match(hook,/call\?\.callId && call.status === 'ringing'/);
+ assert.doesNotMatch(hook,/receiverAlerted/);
+ assert.match(overlay,/activeCall.receiverAlerted \? ui\('Ringing…'\) : ui\('Calling…'\)/);
+ assert.match(overlay,/isAccepted \? renderLiveCall\(\) : renderRingingCall\(\)/);
  assert.match(realtime,/foreground && connected && activeCall\?\.direction === 'incoming'/);
  assert.match(realtime,/current\?\.callId === callId && current.direction === 'outgoing' && current.status === 'ringing'/);
  assert.match(native,/nm.notify\(identifier\(id\), built\)[\s\S]*alertPosted = true[\s\S]*if \(alertPosted\).*request\(data, false, presented = true\)/);
+});
+test('muting incoming calls leaves outgoing waiting audio available until the call leaves ringing',async()=>{
+ let starts=0,stops=0;
+ const session=createCallSoundSession({timers,loadSettings:async()=>({policy:{...policy,enabled:false},effectiveSound:'silent'}),play:async sound=>{assert.equal(sound,'ringback');starts++;return{stop:()=>stops++};}});
+ await session.start('incoming','incoming',expires());
+ assert.equal(starts,0);
+ await session.start('outgoing','outgoing',expires());
+ assert.equal(starts,1);
+ session.stop();
+ assert.equal(stops,1);
 });
 test('one incoming call plays once and stops immediately when accepted',async()=>{
  let starts=0,stops=0;const session=createCallSoundSession({timers,loadSettings:async()=>({policy,effectiveSound:'greeting'}),play:async sound=>{assert.equal(sound,'greeting');starts++;return{stop:()=>stops++};}});
@@ -39,6 +53,8 @@ test('both custom OS sounds are valid short WAV files and wired into Android/iOS
  const project=fs.readFileSync('ios/RentalHubMobile.xcodeproj/project.pbxproj','utf8');
  for(const name of ['normal','greeting']){const b=fs.readFileSync('assets/call-sounds/call_'+name+'.wav');assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');assert.ok(b.length<1000000);assert.ok(project.includes('call_'+name+'.wav in Resources'));assert.ok(fs.readFileSync('android/app/src/main/res/raw/call_'+name+'.wav').equals(b));}
  const native=fs.readFileSync('android/app/src/main/java/com/rentalhubng/RentalHubCallSoundPackage.kt','utf8');assert.match(native,/RINGER_MODE_NORMAL/);assert.match(native,/INTERRUPTION_FILTER_ALL/);
+ assert.match(native,/if \(outgoing\) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING/);
+ assert.match(native,/if \(!outgoing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O\)/);
 });
 
 test('native playback honours silent mode and releases audio once',async()=>{

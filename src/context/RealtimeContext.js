@@ -331,7 +331,7 @@ export const RealtimeProvider = ({ children }) => {
         propertyId:propertyId??response.call.propertyId,
         propertyTitle:propertyTitle||response.call.propertyTitle,
         direction: 'outgoing',
-        receiverAlerted: current?.callId === response.call.callId && current.receiverAlerted === true,
+        receiverAlerted: response.call.receiverAlerted === true || (current?.callId === response.call.callId && current.receiverAlerted === true),
       }));
     }
     return response;
@@ -344,7 +344,7 @@ export const RealtimeProvider = ({ children }) => {
         ...response.call,
         callType: 'audio',
         direction: 'outgoing',
-        receiverAlerted: current?.callId === response.call.callId && current.receiverAlerted === true,
+        receiverAlerted: response.call.receiverAlerted === true || (current?.callId === response.call.callId && current.receiverAlerted === true),
       }));
     }
     return response;

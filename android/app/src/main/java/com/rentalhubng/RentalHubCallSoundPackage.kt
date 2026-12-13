@@ -20,11 +20,13 @@ class RentalHubCallSoundModule(context: ReactApplicationContext) : ReactContextB
     try {
       val audio = reactApplicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
       val notifications = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      var allowed = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_RING) > 0
+      val outgoing = sound == "ringback"
+      val volumeStream = if (outgoing) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING
+      var allowed = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(volumeStream) > 0
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
         allowed = allowed && notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
       }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      if (!outgoing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val incomingChannel = notifications.getNotificationChannel("incoming-${if (sound == "greeting") "greeting" else "normal"}-v2")
         val channel = incomingChannel ?: notifications.getNotificationChannel("calls-${if (sound == "greeting") "greeting" else "normal"}-v1")
         if (channel != null) allowed = allowed && channel.importance != NotificationManager.IMPORTANCE_NONE && channel.sound != null

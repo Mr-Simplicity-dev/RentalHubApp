@@ -340,6 +340,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const videoRequest = remoteMediaMode === 'camera' && !mediaState.onHold && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
   const callOnHold = Boolean(mediaState.onHold || remoteMediaMode === 'hold');
   const callStatusLabel = callOnHold ? ui('Call on hold') : mediaStatusLabel(mediaState.status, mediaState.videoEnabled);
+  const outgoingStatusLabel = activeCall.receiverAlerted ? ui('Ringing…') : ui('Calling…');
   const hasRemoteVideo = !callOnHold && remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',
   ));
@@ -804,7 +805,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             ? ui('{value0} is requesting this session.', { value0: otherPartyName(activeCall) })
             : ui('With {value0}', { value0: otherPartyName(activeCall) }))}
       </AppText>
-      {!isIncoming && !isClosing && <AppText style={styles.subtitle}>{activeCall.receiverAlerted ? ui('Ringing…') : ui('Connecting…')}</AppText>}
+      {!isIncoming && !isClosing && <AppText style={styles.subtitle}>{outgoingStatusLabel}</AppText>}
       {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}
 
       {isIncoming ? (
@@ -851,7 +852,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         <AppText style={{ color: colors.white, fontSize: 24, marginTop: 12, textAlign: 'center' }}>{otherPartyName(activeCall)}</AppText>
         {otherPartyDetails(activeCall) ? <AppText style={{ color: '#CBD5E1', marginTop: 6, textAlign: 'center' }}>{otherPartyDetails(activeCall)}</AppText> : null}
         <AppText style={{ color: colors.white, marginVertical: 16 }}>
-          {isClosing ? ui('Call ended') : isAccepted ? callStatusLabel : ui('Connecting…')}
+          {isClosing ? ui('Call ended') : isAccepted ? callStatusLabel : isIncoming ? ui('Incoming call') : outgoingStatusLabel}
         </AppText>
         {isIncoming ? (
           <View style={styles.controlBar}>
