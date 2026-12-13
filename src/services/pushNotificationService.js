@@ -7,6 +7,7 @@ import api from './api';
 import { navigationRef } from '../navigation/navigationRef';
 
 const PUSH_TOKEN_KEY = 'expo_push_token';
+const INSTALLATION_KEY = 'rentalhub_push_installation';
 
 export const configureNotificationPresentation = () => {
   Notifications.setNotificationHandler({
@@ -105,14 +106,18 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
   const token = (
     await Notifications.getExpoPushTokenAsync({ projectId })
   ).data;
-  await api.post('/notifications/devices', {
+  const installationId = await AsyncStorage.getItem(INSTALLATION_KEY).catch(() => null);
+  const response = await api.post('/notifications/devices', {
     token,
     platform: Platform.OS,
+    installation_id: installationId || undefined,
     device_id: [Device.brand, Device.modelName, Device.osBuildId]
       .filter(Boolean)
       .join(':')
       .slice(0, 230) + (Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls ? ':incoming-v1' : ''),
   }, { suppressRateLimitNotice: true });
+  const savedInstallation = response.data?.data?.installation_id;
+  if (savedInstallation) await AsyncStorage.setItem(INSTALLATION_KEY, savedInstallation).catch(() => {});
   await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
   return { success: true, token };
 };
