@@ -36,8 +36,6 @@ export function WhatsAppCallsPanel(){
   },[]);
   const incoming=focused&&foreground&&!current&&!activeCall?calls[0]:null;
   useCallSounds(incoming?{callId:'whatsapp:'+incoming.id,direction:'incoming',status:'ringing',expiresAt:incoming.expires_at}:null);
-  return ()=>{alive=false;sound?.stop();};
-  },[ring]);
   return (
     <PremiumCard style={{gap:10}}>
       <AppText>WhatsApp calls</AppText>
