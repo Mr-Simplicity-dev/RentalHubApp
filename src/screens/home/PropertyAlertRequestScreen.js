@@ -246,15 +246,15 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
           transaction: responseData,
         };
         setPaymentState(pending);
-        await storageService.setItem(pendingStorageKey, JSON.stringify(pending));
+        await storageService.setItem(pendingStorageKey, JSON.stringify(pending)).catch(() => {});
         if (hasPaystackCheckout(responseData)) {
           openNativeCheckout({
             transaction: responseData,
+            allowHostedFallback: true,
             title: ui("Pay property request"),
             subtitle: ui("Complete your property alert request securely in the app."),
             amountLabel: responseData.amount ? ui("₦{value0}", {value0: (Number(responseData.amount).toLocaleString())}) : '',
-            onSuccess: (paymentResponse) =>
-              completePaidRequest(paymentResponse?.reference || responseData.reference),
+            onSuccess: () => completePaidRequest(responseData.reference),
             onBrowserFallback: () => {
               Toast.show({
                 type: 'info',
@@ -307,7 +307,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         authorizationUrl: '',
         transaction: null,
       });
-      await storageService.setItem(pendingStorageKey, '');
+      await storageService.setItem(pendingStorageKey, '').catch(() => {});
 
       Toast.show({
         type: 'success',
@@ -339,10 +339,10 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
           authorization_url: paymentState.authorizationUrl,
         },
       title: ui("Complete property request"),
+      allowHostedFallback: true,
       subtitle: ui("Finish payment so we can submit your property alert request."),
       amountLabel: paymentState.transaction?.amount ? ui("₦{value0}", {value0: (Number(paymentState.transaction.amount).toLocaleString())}) : '',
-      onSuccess: (paymentResponse) =>
-        completePaidRequest(paymentResponse?.reference || paymentState.reference),
+      onSuccess: () => completePaidRequest(paymentState.reference),
       onBrowserFallback: () => {
         Toast.show({
           type: 'info',

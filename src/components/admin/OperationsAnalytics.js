@@ -15,6 +15,58 @@ function Choice({ label, selected, onPress }) {
   return <Pressable accessibilityRole="button" accessibilityState={{selected}} style={[styles.choice, selected && styles.selected]} onPress={onPress}><AppText>{label}</AppText></Pressable>;
 }
 
+
+const overdueQueues = [['grace','Rent grace periods'], ['migration','State migration'], ['lawyer','Lawyer assignments']];
+
+function formatWait(minutes) {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+
+function OverdueRequests() {
+  const [group, setGroup] = useState('grace');
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    setResult(null);
+    setError('');
+    api.get(`${base}/overdue/${group}`, { params: { page } })
+      .then(({ data }) => { if (current) setResult(data.data); })
+      .catch(error => { if (current) setError(getErrorMessage(error, 'Could not load overdue requests.')); });
+    return () => { current = false; };
+  }, [group, page, revision]);
+
+  return <View style={styles.block}>
+    <AppText style={styles.title}>Overdue requests</AppText>
+    <View style={styles.row}>
+      {overdueQueues.map(([value, label]) => <Choice key={value} label={label}
+        selected={group === value} onPress={() => { setGroup(value); setPage(1); }} />)}
+    </View>
+    {error ? <View>
+      <AppText>{error}</AppText>
+      <Choice label="Retry" onPress={() => setRevision(value => value + 1)} />
+    </View> : !result ? <AppText>Loading overdue requests…</AppText> : <>
+      <AppText style={styles.meta}>{count(result.total)} overdue · {result.overdue_hours} hours allowed for the current step</AppText>
+      {result.requests.length === 0 && <AppText>{page === 1 ? 'No overdue requests.' : 'No requests on this page.'}</AppText>}
+      {result.requests.map(row => <View key={row.id} style={styles.block}>
+        <AppText style={styles.title}>{row.full_name || 'User'} · #{row.user_id}</AppText>
+        <AppText>{row.stage}{row.from_state && row.to_state ? ` · ${row.from_state} → ${row.to_state}` : ''}</AppText>
+        <AppText style={styles.meta}>Waiting {formatWait(row.waited_minutes)}</AppText>
+      </View>)}
+      {(page > 1 || page * result.page_size < result.total) && <View style={styles.row}>
+        {page > 1 && <Choice label="Previous" onPress={() => setPage(page - 1)} />}
+        <AppText>Page {page}</AppText>
+        {page * result.page_size < result.total && <Choice label="Next" onPress={() => setPage(page + 1)} />}
+      </View>}
+    </>}
+  </View>;
+}
+
 export default function OperationsAnalytics({ data }) {
   const [mode,setMode]=useState(null);
   const [team,setTeam]=useState(null);
@@ -77,6 +129,7 @@ export default function OperationsAnalytics({ data }) {
       </View>
       <View style={styles.block}><AppText style={styles.title}>Confirmed move-ins</AppText>
         <AppText>Move-ins {count(move.confirmed)} · Unique tenants {count(move.tenants)} · Landlords {count(move.landlords)}</AppText></View>
+      <OverdueRequests />
       {following.map(([title,values])=><View key={title} style={styles.block}><AppText style={styles.title}>{title}</AppText>{values.map(([label,value])=><AppText key={label}>{label} {count(value)}</AppText>)}</View>)}
       {['tenant','landlord'].map(role=>{
         const v=data.suspensions?.[role]||{};

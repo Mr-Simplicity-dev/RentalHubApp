@@ -9,6 +9,7 @@ const EMPTY_CHECKOUT = {
   amountLabel: '',
   onSuccess: null,
   onBrowserFallback: null,
+  allowHostedFallback: false,
 };
 
 const useNativePaystackCheckout = () => {
@@ -50,6 +51,7 @@ const useNativePaystackCheckout = () => {
         subtitle={checkout.subtitle}
         amountLabel={checkout.amountLabel}
         onCancel={closeNativeCheckout}
+        allowHostedFallback={checkout.allowHostedFallback}
         onBrowserFallback={handleBrowserFallback}
         onSuccess={handleSuccess}
       />

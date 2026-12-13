@@ -28,6 +28,7 @@ const NativePaystackCardModal = ({
   amountLabel = '',
   onCancel,
   onBrowserFallback,
+  allowHostedFallback = false,
   onSuccess,
 }) => {
   const interfaceLanguage = useInterfaceLanguage();
@@ -37,6 +38,7 @@ const NativePaystackCardModal = ({
   const nativeStatus = useMemo(() => describeNativePaystackStatus(transaction), [transaction, interfaceLanguage]);
   const browserUrl = getPaystackAuthorizationUrl(transaction);
   const nativeAvailable = canUseNativePaystackCard(transaction);
+  const trustedHostedUrl = /^https:\/\/checkout\.paystack\.com\/[A-Za-z0-9_-]+(?:[/?#]|$)/i.test(browserUrl);
 
   const handleNativeCheckout = async () => {
     try {
@@ -120,7 +122,7 @@ const NativePaystackCardModal = ({
             </View>
           )}
 
-          {browserUrl && !nativeAvailable ? (
+          {(allowHostedFallback ? trustedHostedUrl : browserUrl && !nativeAvailable) ? (
             <TouchableOpacity
               disabled={launching || fallbackLoading}
               onPress={handleFallback}
@@ -128,7 +130,7 @@ const NativePaystackCardModal = ({
               {fallbackLoading ? (
                 <ActivityIndicator color="#0A66C2" />
               ) : (
-                <AppText style={styles.secondaryText}>{ui("Open Paystack checkout")}</AppText>
+                <AppText style={styles.secondaryText}>{ui(allowHostedFallback && !nativeAvailable ? "Continue securely" : "Open Paystack checkout")}</AppText>
               )}
             </TouchableOpacity>
           ) : null}
