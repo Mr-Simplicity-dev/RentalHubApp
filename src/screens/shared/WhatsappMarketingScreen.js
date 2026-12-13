@@ -341,15 +341,11 @@ const WhatsappMarketingScreen = () => {
     try {
       const res = await marketingOpsService.whatsappCheckContacts({ all: true });
       const data = res?.data || {};
-      if ((data.checked ?? 0) === 0) {
-        Toast.show({ type: 'info', text1: ui("Nothing new to check") });
-      } else {
-        Toast.show({
-          type: 'success',
-          text1: ui("Checked {value0}", {value0: (data.checked)}),
-          text2: ui("On WhatsApp {value0} · Not on WhatsApp {value1}", {value0: (data.valid ?? 0), value1: (data.invalid ?? 0)}),
-        });
-      }
+      Toast.show({
+        type: data.valid > 0 ? 'success' : 'info',
+        text1: data.valid > 0 ? ui('Confirmed {value0} WhatsApp contacts', { value0: data.valid }) : ui('No new WhatsApp contacts confirmed'),
+        text2: data.unconfirmed > 0 ? ui('{value0} contacts still unconfirmed', { value0: data.unconfirmed }) : undefined,
+      });
       await load();
     } catch (err) {
       Toast.show({ type: 'error', text1: ui("Check failed"), text2: getErrorMessage(err, 'WhatsApp check failed') });
@@ -440,9 +436,9 @@ const WhatsappMarketingScreen = () => {
               </View>
               <View style={styles.metric}>
                 <AppText style={styles.metricValue}>
-                  {ui("{value0}/{value1}", {value0: (Number(stats?.daily_quota?.sent_today ?? 0)), value1: (Number(stats?.daily_quota?.limit ?? 250))})}
+                  {stats?.daily_quota?.sent_today ?? '—'}
                 </AppText>
-                <AppText style={styles.metricLabel}>{ui("Today")}</AppText>
+                <AppText style={styles.metricLabel}>{ui('Sent today')}</AppText>
               </View>
             </View>
 
@@ -611,7 +607,7 @@ const WhatsappMarketingScreen = () => {
 
             <PremiumSectionTitle
               title={ui("WhatsApp contacts")}
-              subtitle={ui("Numbers that are not platform users. Import them, then check who is on WhatsApp.")}
+              subtitle={ui("Import contacts and confirm them using messages received by RentalHub.")}
             />
             <PremiumCard>
               <View style={styles.contactStatsRow}>
@@ -668,10 +664,11 @@ const WhatsappMarketingScreen = () => {
                 style={styles.fieldGap}
               />
               <PremiumButton
-                title={ui("Check on WhatsApp")}
+                title={ui('Check WhatsApp activity')}
                 icon="checkmark-circle-outline"
                 onPress={checkContacts}
                 loading={contactBusy === 'check'}
+                disabled={Boolean(contactBusy)}
                 style={styles.fieldGap}
               />
               <PremiumButton
