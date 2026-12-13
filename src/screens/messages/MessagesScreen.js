@@ -679,7 +679,6 @@ const MessagesScreen = ({ navigation, route }) => {
       </View>
 
       <FlatList
-        ListHeaderComponent={<><DisputeHandoverPanel/><SupportContactForms/></>}
         contentContainerStyle={[styles.list, !visibleConversations.length && styles.emptyList]}
         data={visibleConversations}
         keyExtractor={(item) => String(item.id || item.other_user_id)}
@@ -705,6 +704,8 @@ const MessagesScreen = ({ navigation, route }) => {
                 ? ui("{value0} unread message{value1}", {value0: (unreadTotal), value1: (unreadTotal === 1 ? '' : ui("s"))})
                 : ui("{value0} conversation{value1}", {value0: (conversations.length), value1: (conversations.length === 1 ? '' : ui("s"))})}
             </AppText>
+            <DisputeHandoverPanel />
+            <SupportContactForms />
           </>
         }
         ListEmptyComponent={

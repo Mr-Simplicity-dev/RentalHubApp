@@ -3,6 +3,27 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm'), babel = require('@babel/core');
 const { getIdentityRequirements } = require('../src/utils/identityReview.cjs');
 
+test('mobile inbox keeps the search, dispute handover and private support forms in one list header', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/screens/messages/MessagesScreen.js'), 'utf8');
+  const tree = require('@babel/parser').parse(source, { sourceType: 'module', plugins: ['jsx'] });
+  let inboxHeader;
+
+  require('@babel/traverse').default(tree, {
+    JSXOpeningElement({ node }) {
+      if (node.name.name !== 'FlatList' || !node.attributes.some(attribute =>
+        attribute.name?.name === 'data' && attribute.value?.expression?.name === 'visibleConversations')) return;
+
+      const headers = node.attributes.filter(attribute => attribute.name?.name === 'ListHeaderComponent');
+      assert.equal(headers.length, 1);
+      inboxHeader = source.slice(headers[0].start, headers[0].end);
+    },
+  });
+
+  assert.match(inboxHeader, /Search conversations/);
+  assert.match(inboxHeader, /<DisputeHandoverPanel\b/);
+  assert.match(inboxHeader, /<SupportContactForms\b/);
+});
+
 function loadService(name) {
   const requests = [], module = {exports:{}};
   const code = babel.transformSync(fs.readFileSync(path.join(__dirname,'../src/services',name+'.js'),'utf8'),{configFile:false,babelrc:false,plugins:['@babel/plugin-transform-modules-commonjs']}).code;
