@@ -1,3 +1,4 @@
+import { TransportShortcuts } from '../service-admin/TransportWorkspaceScreen';
 
 
 import React, { useEffect, useState } from 'react';
@@ -20,7 +21,7 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation);
+  useAdminNotificationHeader(navigation, { transport: true, service: 'fumigation' });
 
   const loadStats = async () => {
     setLoading(true);
@@ -67,6 +68,8 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
         onRefresh={loadStats}
       />
 
+      <TransportShortcuts navigation={navigation} service="fumigation" />
+
       <MetricGrid tourTarget="service_dashboard" tourLabel={"National service overview"}>
         {summaryCards.map((card) => (
           <MetricCard key={card.label} {...card} />
@@ -87,17 +90,6 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
                   icon: 'sparkles-outline',
                   onPress: () =>
                     navigation.navigate('ServiceBookings', { type: 'fumigation' }),
-                },
-                {
-                  label: "Messages",
-                  unreadBadge: 'messages',
-                  icon: 'chatbubbles-outline',
-                  onPress: () => navigation.navigate('Messages'),
-                },
-                {
-                  label: "Notifications",
-                  icon: 'notifications-outline',
-                  onPress: () => navigation.navigate('Notifications'),
                 },
               ],
             },

@@ -169,6 +169,7 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
   return (
     <>
       <PremiumScreen>
+        <PremiumButton title={ui('Ask the fumigation team')} icon="mail-outline" variant="secondary" onPress={() => navigation.navigate('ContactWidget', { initialView: 'form', topic: 'fumigation', bookingId })} />
         <PremiumHero
           eyebrow={ui("Fumigation & cleaning")}
           title={booking.service_name || 'Service booking'}

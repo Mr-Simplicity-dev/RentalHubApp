@@ -1,3 +1,4 @@
+import api from '../../services/api';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -205,6 +206,15 @@ const TenancyAgreementDetailScreen = ({ route, navigation }) => {
         refreshControl={<RefreshControl colors={[colors.blue]} onRefresh={() => load({ refresh: true })} refreshing={refreshing} tintColor={colors.blue} />}
         showsVerticalScrollIndicator={false}>
 
+        {agreement.move_in_confirmed_at ? <AppText style={styles.card}>Move-in confirmed {new Date(agreement.move_in_confirmed_at).toLocaleDateString()}</AppText> :
+          role === 'tenant' && agreement.status === 'FULLY_EXECUTED' && (
+            <TouchableOpacity accessibilityRole="button" disabled={Boolean(busy)} style={styles.card} onPress={() => Alert.alert('Confirm move-in?', 'Confirm that you have moved into this property.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Confirm', onPress: () => run('move-in', () => api.post('/tenancy-agreements/' + id + '/confirm-move-in'), 'Move-in confirmed') },
+            ])}>
+              <AppText style={{ color: colors.blue }}>Confirm I moved in</AppText>
+            </TouchableOpacity>
+          )}
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <View style={[styles.statusIcon, { backgroundColor: visual.bg }]}>

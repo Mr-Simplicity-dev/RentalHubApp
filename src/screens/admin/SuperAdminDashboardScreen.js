@@ -1,3 +1,4 @@
+import OperationsAnalytics from '../../components/admin/OperationsAnalytics';
 import CallSoundSettings from '../../components/calls/CallSoundSettings';
 import {getReviewStatus, getReviewStatusLabel} from '../../utils/verificationStatus.cjs';
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -979,7 +980,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   );
 
   const renderOverview = () => {
-    const analyticEntries = Object.entries(analytics);
+    const analyticEntries = Object.entries(analytics).filter(([key]) => key !== 'operations');
 
     // Responsive summary cards. Values come from the existing super-admin
     // analytics API; each card opens its existing section.
@@ -2599,7 +2600,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
 
   // ===================== NEW: ANALYTICS TAB =====================
   const renderStructuredAnalytics = () => {
-    const analyticEntries = Object.entries(analytics);
+    const analyticEntries = Object.entries(analytics).filter(([key]) => key !== 'operations');
     const timeRangeOptions = [
       { label: 'Today', value: 'today' },
       { label: 'This Week', value: 'week' },
@@ -2644,6 +2645,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
             loading={submitting}
           />
         </View>
+
+        <OperationsAnalytics data={analytics.operations} />
 
         {analyticEntries.length === 0 ? (
           <EmptyState

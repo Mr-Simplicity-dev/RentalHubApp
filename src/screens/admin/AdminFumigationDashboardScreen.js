@@ -1,3 +1,4 @@
+import { TransportShortcuts } from '../service-admin/TransportWorkspaceScreen';
 
 
 import React, { useEffect, useState } from 'react';
@@ -20,7 +21,7 @@ const AdminFumigationDashboardScreen = ({ navigation }) => {
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation);
+  useAdminNotificationHeader(navigation, { transport: true, service: 'fumigation' });
 
   const loadStats = async () => {
     setLoading(true);
@@ -62,6 +63,8 @@ const AdminFumigationDashboardScreen = ({ navigation }) => {
         icon="sparkles-outline"
         onRefresh={loadStats}
       />
+
+      <TransportShortcuts navigation={navigation} service="fumigation" />
 
       <MetricGrid>
         {cards.map((card) => (

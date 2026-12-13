@@ -9,7 +9,7 @@ import { colors } from '../theme';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 };
 
-export default function useAdminNotificationHeader(navigation, { transport = false } = {}) {
+export default function useAdminNotificationHeader(navigation, { transport = false, service = 'transport' } = {}) {
   const { logout } = useContext(AuthContext) || {};
 
   const confirmLogout = useCallback(() => {
@@ -32,7 +32,7 @@ export default function useAdminNotificationHeader(navigation, { transport = fal
       headerRight: () => (
         <View style={styles.row}>
           <HeadphoneSupportButton compact={isIos} />
-          {transport ? <TransportAlertBell /> : <NotificationBell />}
+          {transport ? <TransportAlertBell service={service} /> : <NotificationBell />}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Profile"
@@ -56,7 +56,7 @@ export default function useAdminNotificationHeader(navigation, { transport = fal
         </View>
       ),
     });
-  }, [navigation, confirmLogout, transport]);
+  }, [navigation, confirmLogout, transport, service]);
 }
 
 const styles = StyleSheet.create({

@@ -109,7 +109,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
   useEffect(() => {
     const initialView=route?.params?.initialView;
     if (!['form','tickets'].includes(initialView)) return;
-    setTransportTicket(route?.params?.topic === 'transport' && isAuthenticated ? { bookingId: Number(route.params.bookingId) || null } : null);
+    setTransportTicket(['transport','fumigation'].includes(route?.params?.topic) && isAuthenticated ? { service: route.params.topic, bookingId: Number(route.params.bookingId) || null } : null);
     setView(initialView==='tickets' && isAuthenticated ? 'tickets' : isAuthenticated ? 'auth-form' : 'form');
     navigation.setParams({initialView:undefined, topic:undefined, bookingId:undefined});
   }, [route?.params?.initialView, route?.params?.topic, route?.params?.bookingId, isAuthenticated, navigation]);
@@ -273,8 +273,8 @@ const ContactWidgetScreen = ({ navigation, route }) => {
         lga: form.lga || undefined,
         priority: form.priority,
         preferred_language: form.preferred_language,
-        ...(transportTicket ? { category: 'transportation' } : {}),
-        ...(transportTicket?.bookingId ? { related_type: 'transportation_booking', related_id: transportTicket.bookingId } : {}),
+        ...(transportTicket ? { category: transportTicket.service === 'fumigation' ? 'fumigation_cleaning' : 'transportation' } : {}),
+        ...(transportTicket?.bookingId ? { related_type: transportTicket.service === 'fumigation' ? 'fumigation_cleaning_booking' : 'transportation_booking', related_id: transportTicket.bookingId } : {}),
       };
       const res = await supportService.createTicket(payload);
       const newTicket = getResponseData(res);

@@ -176,6 +176,9 @@ const FumigationCleaningBookingScreen = ({ route, navigation }) => {
           <View style={styles.headerIcon}><Icon name="sparkles-outline" size={23} color={colors.gold} /></View>
         </View>
         <AppText style={styles.headerEyebrow}>{ui("HOME CARE")}</AppText>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ContactWidget', { initialView: 'form', topic: 'fumigation' })}>
+          <AppText style={{ color: colors.white, paddingVertical: 8 }}>{ui('Ask the fumigation team')}</AppText>
+        </TouchableOpacity>
         <AppText style={styles.headerTitle}>{ui("Fumigation & cleaning")}</AppText>
         <AppText style={styles.headerSub}>{ui("Professional fumigation and cleaning services")}</AppText>
       </View>

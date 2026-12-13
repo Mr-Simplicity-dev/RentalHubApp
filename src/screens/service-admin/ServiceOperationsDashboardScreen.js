@@ -80,7 +80,9 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation, { transport: profile.family === 'transportation' });
+  const operations = ['transportation','fumigation'].includes(profile.family);
+  const service = profile.family === 'fumigation' ? 'fumigation' : 'transport';
+  useAdminNotificationHeader(navigation, { transport: operations, service });
 
   const loadOverview = async () => {
     setLoading(true);
@@ -156,7 +158,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       />
       <AdminAccountActions navigation={navigation} />
 
-      {profile.family === 'transportation' && <TransportShortcuts navigation={navigation} />}
+      {operations && <TransportShortcuts navigation={navigation} service={service} />}
 
       <MetricGrid
         tourTarget={profile.family === 'support' ? undefined : 'service_dashboard'}
@@ -198,7 +200,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                       onPress: () =>
                         navigation.navigate('ServiceBookings', { type: profile.bookingsType }),
                     },
-                ...(profile.family === 'transportation' ? [] : [
+                ...(operations ? [] : [
                 {
                   label: "Messages",
                   unreadBadge: 'messages',

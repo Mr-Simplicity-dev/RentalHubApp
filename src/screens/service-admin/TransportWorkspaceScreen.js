@@ -9,14 +9,16 @@ import { PremiumButton, PremiumCard, PremiumHero, PremiumScreen } from '../../co
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
 
-const endpoint = '/transportation-admin/workspace';
+const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
+const workspaceTitle = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
 const changed = new Set();
 const reloadAlerts = () => changed.forEach(listener => listener());
 const toBadge = count => count > 99 ? '99+' : count;
 const when = value => value ? new Date(value).toLocaleString() : '';
 const request = async (path, params) => (await api.get(path, { params })).data.data;
 
-function useTransportAlerts() {
+function useTransportAlerts(service) {
+  const endpoint = workspaceEndpoint(service);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useFocusEffect(useCallback(() => {
@@ -33,62 +35,61 @@ function useTransportAlerts() {
     changed.add(load);
     const timer = setInterval(load, 30000);
     return () => { active = false; changed.delete(load); clearInterval(timer); };
-  }, []));
+  }, [endpoint]));
   return { data, error };
 }
 
-export function TransportAlertBell() {
+export function TransportAlertBell({ service = 'transport' }) {
   const navigation = useNavigation();
-  const { data } = useTransportAlerts();
+  const { data } = useTransportAlerts(service);
   const count = data?.unread ?? 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={'Transport alerts, ' + count + ' unread'} style={styles.headerBell} onPress={() => navigation.navigate('TransportWorkspace', { view: 'alerts' })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={workspaceTitle(service) + ' alerts, ' + count + ' unread'} style={styles.headerBell} onPress={() => navigation.navigate('TransportWorkspace', { view: 'alerts', service })}>
       <Icon name="notifications-outline" size={20} color={colors.white} />
       {count > 0 && <AppText style={styles.headerBadge}>{toBadge(count)}</AppText>}
     </Pressable>
   );
 }
 
-export function TransportShortcuts({ navigation }) {
-  const { data } = useTransportAlerts();
+export function TransportShortcuts({ navigation, service = 'transport' }) {
+  const { data } = useTransportAlerts(service);
   const count = data?.unread ?? 0;
   return (
     <View style={styles.shortcuts}>
-      <Pressable accessibilityRole="button" style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'messages' })}>
+      <Pressable accessibilityRole="button" style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'messages', service })}>
         <Icon name="mail-outline" size={21} color={colors.blue} />
-        <AppText style={styles.title}>Transport messages</AppText>
+        <AppText style={styles.title}>{workspaceTitle(service)} messages</AppText>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Transport alerts, ' + count + ' unread'} style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'alerts' })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={workspaceTitle(service) + ' alerts, ' + count + ' unread'} style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'alerts', service })}>
         <Icon name="notifications-outline" size={21} color={colors.blue} />
-        <AppText style={styles.title}>Transport alerts</AppText>
+        <AppText style={styles.title}>{workspaceTitle(service)} alerts</AppText>
         {count > 0 && <AppText style={styles.badge}>{toBadge(count)}</AppText>}
       </Pressable>
     </View>
   );
 }
 
-function BookingContext({ id }) {
+function BookingContext({ id, service }) {
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    request('/transportation-admin/bookings/' + id)
+    request((service === 'fumigation' ? workspaceEndpoint(service) + '/bookings/' : '/transportation-admin/bookings/') + id)
       .then(result => { if (active) setBooking(result); })
       .catch(err => { if (active) setError(getErrorMessage(err, 'Could not load the booking.')); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, service]);
   if (error || !booking) return <AppText style={styles.meta}>{error || 'Loading booking…'}</AppText>;
   return (
     <View style={styles.reply}>
       <AppText style={styles.title}>Booking #{id} · {booking.booking_status}</AppText>
       <AppText style={styles.meta}>Customer {booking.tenant_name}</AppText>
-      <AppText style={styles.meta}>Pickup {booking.pickup_address}</AppText>
-      <AppText style={styles.meta}>Destination {booking.destination_address}</AppText>
+      {service === 'fumigation' ? <AppText style={styles.meta}>Service address {booking.service_address}</AppText> : <><AppText style={styles.meta}>Pickup {booking.pickup_address}</AppText><AppText style={styles.meta}>Destination {booking.destination_address}</AppText></>}
     </View>
   );
 }
 
-function Conversation({ ticket, canEscalate, refresh }) {
+function Conversation({ ticket, canEscalate, refresh, service }) {
   const [replies, setReplies] = useState(null);
   const [more, setMore] = useState(false);
   const [message, setMessage] = useState('');
@@ -98,21 +99,21 @@ function Conversation({ ticket, canEscalate, refresh }) {
   const base = '/support/tickets/' + ticket.id;
   const load = useCallback(async (offset = 0) => {
     try {
-      const list = await request(base + '/conversation', { workspace: 'transport', limit: 100, offset });
+      const list = await request(base + '/conversation', { workspace: service, limit: 100, offset });
       setReplies(current => offset ? [...current, ...list] : list);
       setMore(list.length === 100);
     } catch (err) { setError(getErrorMessage(err, 'Could not load conversation.')); }
-  }, [base]);
+  }, [base, service]);
   useEffect(() => { void load(); }, [load]);
   const submit = async national => {
     setBusy(true); setError('');
     try {
       if (national) {
-        await api.post(base + '/escalate-transport-national', { note: note.trim() });
+        await api.post(base + '/escalate-' + service + '-national', { note: note.trim() });
         setNote('');
         await refresh();
       } else {
-        await api.post(base + '/reply?workspace=transport', { message: message.trim() });
+        await api.post(base + '/reply?workspace=' + service, { message: message.trim() });
         setMessage('');
         await load();
       }
@@ -123,7 +124,7 @@ function Conversation({ ticket, canEscalate, refresh }) {
     <View style={styles.thread}>
       <AppText style={styles.meta}>{ticket.description}</AppText>
       {ticket.transport_national_note && <AppText style={styles.meta}>National handoff · {ticket.transport_national_note}</AppText>}
-      {ticket.booking_id && <BookingContext id={ticket.booking_id} />}
+      {ticket.booking_id && <BookingContext id={ticket.booking_id} service={service} />}
       {error && <AppText style={styles.error}>{error}</AppText>}
       {!replies && !error && <AppText style={styles.meta}>Loading conversation…</AppText>}
       {replies?.map(reply => (
@@ -152,7 +153,9 @@ function Conversation({ ticket, canEscalate, refresh }) {
 }
 
 export default function TransportWorkspaceScreen({ route }) {
-  const alerts = useTransportAlerts();
+  const service = route?.params?.service === 'fumigation' ? 'fumigation' : 'transport';
+  const endpoint = workspaceEndpoint(service);
+  const alerts = useTransportAlerts(service);
   const [view, setView] = useState(route?.params?.view === 'alerts' ? 'alerts' : 'messages');
   const [messages, setMessages] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -163,7 +166,7 @@ export default function TransportWorkspaceScreen({ route }) {
       setMessages(await request(endpoint, { view: 'messages' }));
       setError('');
     } catch (err) { setError(getErrorMessage(err, 'Could not load transport messages.')); }
-  }, []);
+  }, [endpoint]);
   useEffect(() => { if (view === 'messages') void refresh(); }, [view, refresh]);
   const openAlert = async alert => {
     try {
@@ -176,7 +179,7 @@ export default function TransportWorkspaceScreen({ route }) {
   };
   return (
     <PremiumScreen>
-      <PremiumHero eyebrow="TRANSPORT" title={view === 'alerts' ? 'Transport alerts' : 'Transport messages'} icon={view === 'alerts' ? 'notifications-outline' : 'mail-outline'} />
+      <PremiumHero eyebrow={workspaceTitle(service).toUpperCase()} title={workspaceTitle(service) + (view === 'alerts' ? ' alerts' : ' messages')} icon={view === 'alerts' ? 'notifications-outline' : 'mail-outline'} />
       <View style={styles.shortcuts}>
         <PremiumButton title="Messages" icon="mail-outline" variant="secondary" onPress={() => setView('messages')} />
         <PremiumButton title="Alerts" icon="notifications-outline" variant="secondary" onPress={() => setView('alerts')} />
@@ -190,7 +193,7 @@ export default function TransportWorkspaceScreen({ route }) {
             <AppText style={styles.title}>{ticket.subject}</AppText>
             <AppText style={styles.meta}>{ticket.customer_name || 'Customer'} · {ticket.booking_id ? 'Booking #' + ticket.booking_id : 'Support ticket #' + ticket.id}</AppText>
           </Pressable>
-          {selected === ticket.id && <Conversation ticket={ticket} canEscalate={messages.can_escalate} refresh={refresh} />}
+          {selected === ticket.id && <Conversation ticket={ticket} canEscalate={messages.can_escalate} refresh={refresh} service={service} />}
         </PremiumCard>
       ))}
       {view === 'alerts' && !alerts.data && !alerts.error && <AppText style={styles.meta}>Loading transport alerts…</AppText>}
@@ -201,7 +204,7 @@ export default function TransportWorkspaceScreen({ route }) {
             <AppText style={styles.title}>{alert.title}{!alert.is_read ? ' · Unread' : ''}</AppText>
             <AppText style={styles.meta}>{alert.ticket_id ? 'Ticket #' + alert.ticket_id : 'Booking #' + alert.booking_id} · {when(alert.at)}</AppText>
           </Pressable>
-          {booking && alert.booking_id === booking && !alert.ticket_id && <BookingContext id={booking} />}
+          {booking && alert.booking_id === booking && !alert.ticket_id && <BookingContext id={booking} service={service} />}
         </PremiumCard>
       ))}
     </PremiumScreen>
