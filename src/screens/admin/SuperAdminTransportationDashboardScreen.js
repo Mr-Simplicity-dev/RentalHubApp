@@ -1,3 +1,4 @@
+import { TransportShortcuts } from '../service-admin/TransportWorkspaceScreen';
 
 
 import React, { useEffect, useState } from 'react';
@@ -22,7 +23,7 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation);
+  useAdminNotificationHeader(navigation, { transport: true });
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -67,6 +68,8 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
         onRefresh={loadDashboard}
       />
 
+      <TransportShortcuts navigation={navigation} />
+
       <MetricGrid tourTarget="service_dashboard" tourLabel={"National service overview"}>
         {summaryCards.map((card) => (
           <MetricCard key={card.label} {...card} />
@@ -87,17 +90,6 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
                   icon: 'car-outline',
                   onPress: () =>
                     navigation.navigate('ServiceBookings', { type: 'transportation_super' }),
-                },
-                {
-                  label: "Messages",
-                  unreadBadge: 'messages',
-                  icon: 'chatbubbles-outline',
-                  onPress: () => navigation.navigate('Messages'),
-                },
-                {
-                  label: "Notifications",
-                  icon: 'notifications-outline',
-                  onPress: () => navigation.navigate('Notifications'),
                 },
               ],
             },

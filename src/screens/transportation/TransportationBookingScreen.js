@@ -192,6 +192,10 @@ const TransportationBookingScreen = ({ route, navigation }) => {
         <AppText style={styles.headerSub}>{ui("Arrange transportation to move your items")}</AppText>
       </View>
 
+      <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ContactWidget', { initialView: 'form', topic: 'transport' })} style={styles.section}>
+        <AppText style={styles.sectionTitle}>{ui('Ask the transport team')}</AppText>
+      </TouchableOpacity>
+
       {/* Service Selection */}
       <View style={styles.section}>
         <AppText style={styles.sectionTitle}>{ui("Select Service")}</AppText>

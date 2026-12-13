@@ -1,3 +1,4 @@
+import { TransportAlertBell } from '../screens/service-admin/TransportWorkspaceScreen';
 import React, { useCallback, useContext, useLayoutEffect } from 'react';
 import { Alert, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -8,7 +9,7 @@ import { colors } from '../theme';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 };
 
-export default function useAdminNotificationHeader(navigation) {
+export default function useAdminNotificationHeader(navigation, { transport = false } = {}) {
   const { logout } = useContext(AuthContext) || {};
 
   const confirmLogout = useCallback(() => {
@@ -31,7 +32,7 @@ export default function useAdminNotificationHeader(navigation) {
       headerRight: () => (
         <View style={styles.row}>
           <HeadphoneSupportButton compact={isIos} />
-          <NotificationBell />
+          {transport ? <TransportAlertBell /> : <NotificationBell />}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Profile"
@@ -55,7 +56,7 @@ export default function useAdminNotificationHeader(navigation) {
         </View>
       ),
     });
-  }, [navigation, confirmLogout]);
+  }, [navigation, confirmLogout, transport]);
 }
 
 const styles = StyleSheet.create({

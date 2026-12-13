@@ -1,3 +1,4 @@
+import TransportWorkspaceScreen from '../screens/service-admin/TransportWorkspaceScreen';
 import PropertyProtectionScreen from '../screens/shared/PropertyProtectionScreen';
 import WhatsAppSupportScreen from '../screens/shared/WhatsAppSupportScreen';
 import AdminConductScreen from '../screens/shared/AdminConductScreen';
@@ -505,6 +506,7 @@ const WebAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOpti
 
 const ServiceAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
     <Stack.Screen name="ServiceOperationsDashboard" component={ServiceOperationsDashboardScreen} options={{ title: "Service Operations" }} />
+    <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
     <Stack.Screen name="SupportTickets" component={SupportTicketsScreen} options={{ title: "Support Tickets" }} />
@@ -779,6 +781,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
     <Stack.Screen name="AdminLedger" component={AdminLedgerScreen} options={{ title: "Ledger" }} />
     <Stack.Screen name="AdminTransportationDashboard" component={AdminTransportationDashboardScreen} options={{ title: "Transport Ops" }} />
     <Stack.Screen name="AdminFumigationDashboard" component={AdminFumigationDashboardScreen} options={{ title: "Fumigation Ops" }} />
+    <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Service Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
     <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} options={{ title: "Property Details" }} />
@@ -843,6 +846,7 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="SecurityDevices" component={SecurityDevicesScreen} options={{ title: "Security Devices" }} />
     <Stack.Screen name="SuperAdminTransportationDashboard" component={SuperAdminTransportationDashboardScreen} options={{ title: "Transport Oversight" }} />
     <Stack.Screen name="SuperAdminFumigationDashboard" component={SuperAdminFumigationDashboardScreen} options={{ title: "Fumigation Oversight" }} />
+    <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Service Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
     <Stack.Screen name="SuperFinancialAdminDashboard" component={SuperFinancialAdminDashboardScreen} options={{ title: "Super Financial" }} />
@@ -968,6 +972,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="AdminTransportationStateDashboard" component={AdminTransportationStateDashboardScreen} options={{ title: "State Transport" }} />
     <Stack.Screen name="AdminFumigationStateDashboard" component={AdminFumigationStateDashboardScreen} options={{ title: "State Fumigation" }} />
+    <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Service Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
     <Stack.Screen name="PropertyList" component={PropertyListScreen} options={{ title: "Browse Properties" }} />

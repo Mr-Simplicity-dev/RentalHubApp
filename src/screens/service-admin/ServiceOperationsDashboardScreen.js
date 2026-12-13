@@ -1,3 +1,4 @@
+import { TransportShortcuts } from './TransportWorkspaceScreen';
 
 
 import React, { useContext, useEffect, useMemo, useState } from 'react';
@@ -79,7 +80,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation);
+  useAdminNotificationHeader(navigation, { transport: profile.family === 'transportation' });
 
   const loadOverview = async () => {
     setLoading(true);
@@ -155,6 +156,8 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       />
       <AdminAccountActions navigation={navigation} />
 
+      {profile.family === 'transportation' && <TransportShortcuts navigation={navigation} />}
+
       <MetricGrid
         tourTarget={profile.family === 'support' ? undefined : 'service_dashboard'}
         tourLabel={"Service operations overview"}
@@ -195,6 +198,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                       onPress: () =>
                         navigation.navigate('ServiceBookings', { type: profile.bookingsType }),
                     },
+                ...(profile.family === 'transportation' ? [] : [
                 {
                   label: "Messages",
                   unreadBadge: 'messages',
@@ -206,6 +210,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                   icon: 'notifications-outline',
                   onPress: () => navigation.navigate('Notifications'),
                 },
+                ]),
               ],
             },
           ]}

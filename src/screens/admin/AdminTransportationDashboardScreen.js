@@ -1,3 +1,4 @@
+import { TransportShortcuts } from '../service-admin/TransportWorkspaceScreen';
 
 
 import React, { useEffect, useState } from 'react';
@@ -20,7 +21,7 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
 
-  useAdminNotificationHeader(navigation);
+  useAdminNotificationHeader(navigation, { transport: true });
 
   const loadStats = async () => {
     setLoading(true);
@@ -64,6 +65,8 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
         icon="car-outline"
         onRefresh={loadStats}
       />
+
+      <TransportShortcuts navigation={navigation} />
 
       <MetricGrid>
         {cards.map((card) => (

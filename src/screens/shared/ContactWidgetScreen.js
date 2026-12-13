@@ -105,12 +105,14 @@ const ContactWidgetScreen = ({ navigation, route }) => {
   const { inviteSupportCall, connected } = useRealtime();
 
   const [view, setView] = useState('assistant');
+  const [transportTicket, setTransportTicket] = useState(null);
   useEffect(() => {
     const initialView=route?.params?.initialView;
     if (!['form','tickets'].includes(initialView)) return;
+    setTransportTicket(route?.params?.topic === 'transport' && isAuthenticated ? { bookingId: Number(route.params.bookingId) || null } : null);
     setView(initialView==='tickets' && isAuthenticated ? 'tickets' : isAuthenticated ? 'auth-form' : 'form');
-    navigation.setParams({initialView:undefined});
-  }, [route?.params?.initialView, isAuthenticated, navigation]);
+    navigation.setParams({initialView:undefined, topic:undefined, bookingId:undefined});
+  }, [route?.params?.initialView, route?.params?.topic, route?.params?.bookingId, isAuthenticated, navigation]);
   const [form, setForm] = useState({ name: '', phone: '', email: '', state: '', lga: '', subject: '', message: '', priority: 'medium' });
   const [callingSupport, setCallingSupport] = useState(false);
   const [sending, setSending] = useState(false);
@@ -257,7 +259,10 @@ const ContactWidgetScreen = ({ navigation, route }) => {
   };
 
   const handleAuthenticatedCreate = async () => {
-    if (!form.state) { Toast.show({ type: 'error', text1: ui("Please select your state.") }); return; }
+    if (!transportTicket?.bookingId && (!form.state || (transportTicket && !form.lga))) {
+      Toast.show({ type: 'error', text1: transportTicket ? ui('Select the pickup state and local government.') : ui('Please select your state.') });
+      return;
+    }
     if (!form.message.trim()) { Toast.show({ type: 'error', text1: ui("Please write a message.") }); return; }
     setSending(true);
     try {
@@ -268,11 +273,14 @@ const ContactWidgetScreen = ({ navigation, route }) => {
         lga: form.lga || undefined,
         priority: form.priority,
         preferred_language: form.preferred_language,
+        ...(transportTicket ? { category: 'transportation' } : {}),
+        ...(transportTicket?.bookingId ? { related_type: 'transportation_booking', related_id: transportTicket.bookingId } : {}),
       };
       const res = await supportService.createTicket(payload);
       const newTicket = getResponseData(res);
       if (newTicket) {
         setActiveTicket(newTicket);
+        setTransportTicket(null);
         setView('conversation');
         Toast.show({ type: 'success', text1: ui("Ticket created") });
       }

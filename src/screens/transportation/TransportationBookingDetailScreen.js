@@ -195,6 +195,8 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
           right={<StatusPill label={booking.status || ui("pending")} color={statusColor} />}
         />
 
+        <PremiumButton title={ui('Ask the transport team')} icon="mail-outline" variant="secondary" onPress={() => navigation.navigate('ContactWidget', { initialView: 'form', topic: 'transport', bookingId })} />
+
         <PremiumCard>
           <PremiumSectionTitle title={ui("Trip details")} subtitle={ui("Pickup, destination and schedule.")} />
           <InfoRow icon="location-outline" label={ui("Pickup")} value={booking.pickup_address} />
