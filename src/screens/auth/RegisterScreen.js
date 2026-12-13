@@ -1,4 +1,5 @@
 import { cameraService } from '../../services/cameraService';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern, passwordRulesMessage as passwordRequirement } from '../../utils/newPasswordPolicy.cjs';
 const passportCopy = require('../../i18n/passportCopy.cjs');
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
@@ -339,14 +340,13 @@ const RegisterScreen = ({ navigation, route }) => {
   );
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const passportPattern = /^[A-Za-z0-9]{6,20}$/;
-  const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{10,}$/;
-  const passwordRequirement = 'Password must be at least 10 characters and include uppercase, lowercase, a number, and a special character.';
   const passwordChecks = [
     { key: 'length', label: ui('At least 10 characters'), met: form.password.length >= 10 },
     { key: 'uppercase', label: ui('One uppercase letter'), met: /[A-Z]/.test(form.password) },
     { key: 'lowercase', label: ui('One lowercase letter'), met: /[a-z]/.test(form.password) },
     { key: 'number', label: ui('One number'), met: /\d/.test(form.password) },
     { key: 'special', label: ui('One special character'), met: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(form.password) },
+    { key: 'bytes', label: ui('72 bytes or fewer'), met: isPasswordWithinByteLimit(form.password) },
     { key: 'match', label: ui('Passwords match'), met: form.password.length > 0 && form.password === form.confirm_password },
   ];
   const passwordRulesMet = passwordChecks.every((check) => check.met);
@@ -559,6 +559,8 @@ const RegisterScreen = ({ navigation, route }) => {
       return ui('Passwords do not match.');
     }
 
+    if (!isPasswordWithinByteLimit(form.password)) return ui(passwordLengthMessage);
+
     if (!passwordPattern.test(form.password)) {
       return ui(passwordRequirement);
     }
@@ -669,6 +671,7 @@ const RegisterScreen = ({ navigation, route }) => {
     }
 
     if (step === 4) {
+      if (!isPasswordWithinByteLimit(form.password)) return ui(passwordLengthMessage);
       if (!passwordPattern.test(form.password)) return ui(passwordRequirement);
       if (form.password !== form.confirm_password) return ui('Passwords do not match.');
     }

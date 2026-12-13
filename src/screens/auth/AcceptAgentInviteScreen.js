@@ -1,4 +1,5 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern, passwordRulesMessage } from '../../utils/newPasswordPolicy.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useRef, useState } from 'react';
 import Toast from 'react-native-toast-message';
@@ -30,6 +31,16 @@ const AcceptAgentInviteScreen = ({ navigation, route }) => {
   const onSubmit = async () => {
     if (!form.token || !form.full_name || !form.phone || !form.password) {
       Toast.show({ type: 'error', text1: ui("All fields are required") });
+      return;
+    }
+
+    const passwordFits = isPasswordWithinByteLimit(form.password);
+    if (!passwordFits || !passwordPattern.test(form.password)) {
+      Toast.show({
+        type: 'error',
+        text1: ui("Check your new password"),
+        text2: ui(passwordFits ? passwordRulesMessage : passwordLengthMessage),
+      });
       return;
     }
 

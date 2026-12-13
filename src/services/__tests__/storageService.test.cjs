@@ -142,108 +142,57 @@ test('successful native writes keep auth secrets only in Keychain', async () => 
   );
 });
 
-test('a Keychain failure uses a marked fallback and migrates it on recovery', async () => {
+test('a Keychain failure keeps new tokens only in memory and does not survive restart', async () => {
   const asyncStorage = createAsyncStorage();
   const keychain = createKeychain();
   keychain.failSet = true;
-  const { storageService } = loadStorageService({
-    asyncStorage,
-    keychain,
-  });
+  const { storageService } = loadStorageService({ asyncStorage, keychain });
 
-  await storageService.saveSessionToken('fallback-session');
-
-  assert.equal(
-    asyncStorage.values.get('session_token'),
-    'fallback-session'
-  );
-  assert.equal(
-    asyncStorage.values.get(`${FALLBACK_PREFIX}session_token`),
-    'pending'
-  );
-  assert.equal(
-    await storageService.getSessionToken(),
-    'fallback-session'
-  );
+  await storageService.saveSessionToken('temporary-session');
+  assert.equal(await storageService.getSessionToken(), 'temporary-session');
+  assert.equal(asyncStorage.values.has('session_token'), false);
+  assert.equal(keychain.values.has(SESSION_TOKEN_SERVICE), false);
+  const restarted = loadStorageService({ asyncStorage, keychain }).storageService;
+  assert.equal(await restarted.getSessionToken(), null);
 
   keychain.failSet = false;
-  assert.equal(
-    await storageService.getSessionToken(),
-    'fallback-session'
-  );
+  await restarted.saveSessionToken('new-secure-session');
+  assert.equal(await restarted.getSessionToken(), 'new-secure-session');
   assert.deepEqual(keychain.values.get(SESSION_TOKEN_SERVICE), {
-    username: 'session_token',
-    password: 'fallback-session',
+    username: 'session_token', password: 'new-secure-session',
   });
-  assert.equal(asyncStorage.values.has('session_token'), false);
 });
 
-test('legacy AsyncStorage values migrate to Keychain and are erased', async () => {
-  const asyncStorage = createAsyncStorage({ token: 'legacy-token' });
-  const keychain = createKeychain();
-  const { storageService } = loadStorageService({
-    asyncStorage,
-    keychain,
-  });
-
-  assert.equal(await storageService.getToken(), 'legacy-token');
-  assert.deepEqual(keychain.values.get(TOKEN_SERVICE), {
-    username: 'token',
-    password: 'legacy-token',
-  });
-  assert.equal(asyncStorage.values.has('token'), false);
-});
-
-test('a valid Keychain value wins and removes a stale plaintext copy', async () => {
-  const asyncStorage = createAsyncStorage({ token: 'stale-token' });
+test('a previous plaintext login is deleted and its potentially older secure pair is ignored', async () => {
+  const asyncStorage = createAsyncStorage({ token: 'legacy-token', [FALLBACK_PREFIX + 'token']: 'pending' });
   const keychain = createKeychain({
-    [TOKEN_SERVICE]: {
-      username: 'token',
-      password: 'secure-token',
-    },
+    [TOKEN_SERVICE]: { username: 'token', password: 'old-secure-token' },
+    [SESSION_TOKEN_SERVICE]: { username: 'session_token', password: 'old-secure-session' },
   });
-  const { storageService } = loadStorageService({
-    asyncStorage,
-    keychain,
-  });
+  const { storageService } = loadStorageService({ asyncStorage, keychain });
+  const tokens = await Promise.all([storageService.getToken(), storageService.getSessionToken()]);
+  assert.deepEqual(tokens, [null, null]);
+  assert.equal(asyncStorage.values.has('token'), false);
+  assert.equal(asyncStorage.values.has(FALLBACK_PREFIX + 'token'), false);
+  assert.equal(keychain.values.has(TOKEN_SERVICE), false);
+  assert.equal(keychain.values.has(SESSION_TOKEN_SERVICE), false);
+});
 
+test('a healthy secure sign-in remains available', async () => {
+  const keychain = createKeychain({ [TOKEN_SERVICE]: { username: 'token', password: 'secure-token' } });
+  const { storageService, asyncStorage } = loadStorageService({ keychain });
   assert.equal(await storageService.getToken(), 'secure-token');
   assert.equal(asyncStorage.values.has('token'), false);
 });
 
-test('legacy user credentials migrate without racing token hydration', async () => {
-  const user = { id: 42, email: 'admin@rentalhub.com.ng' };
-  const asyncStorage = createAsyncStorage({
-    token: 'legacy-token',
-    user: JSON.stringify(user),
-  });
-  const keychain = createKeychain({
-    [TOKEN_SERVICE]: {
-      username: 'user',
-      password: JSON.stringify(user),
-    },
-  });
-  const { storageService } = loadStorageService({
-    asyncStorage,
-    keychain,
-  });
-
-  const [token, storedUser] = await Promise.all([
-    storageService.getToken(),
-    storageService.getUser(),
-  ]);
-
-  assert.equal(token, 'legacy-token');
-  assert.deepEqual(storedUser, user);
-  assert.deepEqual(keychain.values.get(TOKEN_SERVICE), {
-    username: 'token',
-    password: 'legacy-token',
-  });
-  assert.deepEqual(keychain.values.get(USER_SERVICE), {
-    username: 'user',
-    password: JSON.stringify(user),
-  });
-  assert.equal(asyncStorage.values.has('token'), false);
+test('legacy Keychain user credentials migrate without accepting plaintext profile records', async () => {
+  const user = { id: 42, email: 'admin@example.test' };
+  const asyncStorage = createAsyncStorage({ user: '{"id":7}' });
+  const keychain = createKeychain({ [TOKEN_SERVICE]: { username: 'user', password: JSON.stringify(user) } });
+  const { storageService } = loadStorageService({ asyncStorage, keychain });
+  assert.deepEqual(await Promise.all([storageService.getToken(), storageService.getUser()]), [null, user]);
+  assert.equal(keychain.values.has(TOKEN_SERVICE), false);
+  assert.deepEqual(keychain.values.get(USER_SERVICE), { username: 'user', password: JSON.stringify(user) });
   assert.equal(asyncStorage.values.has('user'), false);
 });
 
@@ -310,10 +259,13 @@ test('clearAll continues clearing other records if one Keychain reset fails', as
   assert.equal(keychain.values.has(SESSION_TOKEN_SERVICE), false);
   assert.equal(keychain.values.has(USER_SERVICE), false);
   assert.equal(keychain.values.has(IMPERSONATION_SERVICE), false);
-  assert.equal(asyncStorage.values.size, 0);
+  assert.equal(asyncStorage.values.get('rentalhub_keychain_blocked:token'), '1');
+  assert.equal(asyncStorage.values.size, 1);
+  const restarted = loadStorageService({ asyncStorage, keychain }).storageService;
+  assert.equal(await restarted.getToken(), null);
 });
 
-test('web keeps the existing AsyncStorage fallback behavior', async () => {
+test('Expo web keeps temporary credentials in memory only', async () => {
   const asyncStorage = createAsyncStorage();
   const { storageService } = loadStorageService({
     platform: 'web',
@@ -326,6 +278,10 @@ test('web keeps the existing AsyncStorage fallback behavior', async () => {
 
   assert.equal(await storageService.getToken(), 'web-token');
   assert.deepEqual(await storageService.getUser(), { id: 7 });
+  const restarted = loadStorageService({ platform: 'web', asyncStorage, keychainUnavailable: true }).storageService;
+  assert.equal(await restarted.getToken(), null);
+  assert.equal(asyncStorage.values.has('token'), false);
+  assert.equal(asyncStorage.values.has('user'), false);
   assert.equal(
     asyncStorage.values.has(`${FALLBACK_PREFIX}token`),
     false

@@ -1,4 +1,5 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
+import { isPasswordWithinByteLimit, passwordLengthMessage, passwordPattern, passwordRulesMessage } from '../../utils/newPasswordPolicy.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useRef, useState } from 'react';
 import Toast from 'react-native-toast-message';
@@ -50,8 +51,13 @@ const AcceptLawyerInviteScreen = ({ navigation, route }) => {
       return;
     }
 
-    if (form.password.length < 8) {
-      Toast.show({ type: 'error', text1: ui("Password must be at least 8 characters") });
+    const passwordFits = isPasswordWithinByteLimit(form.password);
+    if (!passwordFits || !passwordPattern.test(form.password)) {
+      Toast.show({
+        type: 'error',
+        text1: ui("Check your new password"),
+        text2: ui(passwordFits ? passwordRulesMessage : passwordLengthMessage),
+      });
       return;
     }
 

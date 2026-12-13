@@ -97,48 +97,55 @@ const removeAsyncKeys = async (keys) => {
 const clearFallback = async (record) =>
   removeAsyncKeys([record.storageKey, getFallbackMarkerKey(record)]);
 
-const readFallback = async (record) => {
-  try {
-    return await AsyncStorage.getItem(record.storageKey);
-  } catch (error) {
-    return null;
-  }
+
+const volatileCredentials = new Map();
+const blockedRecords = new Set();
+const BLOCKED_PREFIX = 'rentalhub_keychain_blocked:';
+let operations = Promise.resolve();
+let legacyStorageClean = false;
+
+const serialize = operation => {
+  const result = operations.then(operation);
+  operations = result.catch(() => {});
+  return result;
 };
 
-const hasPendingFallback = async (record) => {
+const blockedKey = record => BLOCKED_PREFIX + record.storageKey;
+
+async function invalidateKeychain(record) {
+  blockedRecords.add(record);
+  try { await AsyncStorage.setItem(blockedKey(record), '1'); } catch {}
+  const cleared = await resetKeychainRecord(record);
+  if (cleared) {
+    blockedRecords.delete(record);
+    await removeAsyncKeys([blockedKey(record)]);
+  }
+  return cleared;
+}
+
+async function cleanLegacyStorage() {
+  if (legacyStorageClean) return true;
+  const authRecords = [SECURE_RECORDS.token, SECURE_RECORDS.sessionToken];
+  let oldAuth;
   try {
-    return (
-      (await AsyncStorage.getItem(getFallbackMarkerKey(record))) === 'pending'
-    );
-  } catch (error) {
+    oldAuth = await Promise.all(authRecords.map(async record =>
+      (await AsyncStorage.getItem(record.storageKey)) != null
+      || (await AsyncStorage.getItem(getFallbackMarkerKey(record))) === 'pending'
+    ));
+  } catch {
     return false;
   }
-};
-
-const writeFallback = async (record, value) => {
-  const rows = [[record.storageKey, value]];
-
-  if (hasKeychain()) {
-    rows.push([getFallbackMarkerKey(record), 'pending']);
-  }
-
-  try {
-    if (typeof AsyncStorage.multiSet === 'function') {
-      await AsyncStorage.multiSet(rows);
-    } else {
-      for (const [key, rowValue] of rows) {
-        await AsyncStorage.setItem(key, rowValue);
-      }
-    }
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
+  // A plaintext token can belong to a newer or different login than Keychain.
+  // Drop both saved session tokens so that an older identity cannot come back.
+  if (oldAuth.some(Boolean)) await Promise.all(authRecords.map(invalidateKeychain));
+  const cleared = await Promise.all(Object.values(SECURE_RECORDS).map(clearFallback));
+  legacyStorageClean = cleared.every(Boolean);
+  return legacyStorageClean;
+}
 
 const resetKeychainRecord = async (record) => {
   if (!hasKeychain()) {
-    return true;
+    return Platform.OS === 'web';
   }
 
   try {
@@ -150,21 +157,12 @@ const resetKeychainRecord = async (record) => {
 };
 
 const writeKeychainValue = async (record, value) => {
-  await Keychain.setGenericPassword(
+  const written = await Keychain.setGenericPassword(
     record.username,
     value,
     getKeychainOptions(record.service)
   );
-};
-
-const finishSecureWrite = async (record, value) => {
-  const fallbackRemoved = await clearFallback(record);
-
-  if (!fallbackRemoved) {
-    // If cleanup is temporarily unavailable, keep any fallback copy aligned with
-    // the new secure value so a stale credential can never win on the next read.
-    await writeFallback(record, value);
-  }
+  if (!written) throw new Error('Secure storage rejected the write.');
 };
 
 const migrateLegacyUserCredential = async () => {
@@ -226,12 +224,7 @@ const migrateLegacyUserCredential = async () => {
       }
     }
 
-    await finishSecureWrite(
-      SECURE_RECORDS.user,
-      currentUser
-        ? currentUserCredentials.password
-        : legacyCredentials.password
-    );
+    await clearFallback(SECURE_RECORDS.user);
 
     // The old user credential occupied the token service. The user is safely in
     // its dedicated service before this legacy slot is removed.
@@ -247,179 +240,99 @@ const migrateLegacyUserCredential = async () => {
   }
 };
 
-// Only auth tokens may use the plaintext fallback (required to stay logged in
-// on devices with a broken Keychain). User identity data (NIN, passports, etc.)
-// and impersonation sessions must NEVER be written outside secure storage —
-// they are derived data that can be refetched from the API.
-const mayUseFallback = (record) =>
-  record === SECURE_RECORDS.token || record === SECURE_RECORDS.sessionToken;
 
 const saveSecureValue = async (record, value) => {
-  if (!isNonEmptyString(value)) {
-    return false;
-  }
+  if (!isNonEmptyString(value)) return false;
+  const clean = await cleanLegacyStorage();
+  if (record === SECURE_RECORDS.impersonation && (!hasKeychain() || !clean)) return false;
+  if (record === SECURE_RECORDS.token) await migrateLegacyUserCredential();
 
-  if (!hasKeychain()) {
-    if (!mayUseFallback(record) && Platform.OS !== 'web') return false;
-    return writeFallback(record, value);
-  }
-
-  if (record === SECURE_RECORDS.token) {
-    await migrateLegacyUserCredential();
-  }
-
-  try {
-    await writeKeychainValue(record, value);
-    await finishSecureWrite(record, value);
-    return true;
-  } catch (error) {
-    if (!mayUseFallback(record)) return false;
-    const fallbackSaved = await writeFallback(record, value);
-
-    if (fallbackSaved) {
-      // Prevent an older Keychain value from masking the newer fallback after a
-      // failed secure write. A pending marker covers devices that cannot reset it.
-      await resetKeychainRecord(record);
+  if (hasKeychain()) {
+    try {
+      await writeKeychainValue(record, value);
+      blockedRecords.delete(record);
+      await removeAsyncKeys([blockedKey(record)]);
+      volatileCredentials.delete(record);
+      return true;
+    } catch {
+      await invalidateKeychain(record);
     }
+  }
 
-    return fallbackSaved;
+  if (record === SECURE_RECORDS.impersonation) return false;
+  volatileCredentials.set(record, value);
+  return true;
+};
+
+const readSecureValue = async (record, isValid = isNonEmptyString) => {
+  const clean = await cleanLegacyStorage();
+  const currentValue = volatileCredentials.get(record);
+  if (isValid(currentValue)) return currentValue;
+  if (!clean || !hasKeychain() || blockedRecords.has(record)) return null;
+  try {
+    if ((await AsyncStorage.getItem(blockedKey(record))) === '1') return null;
+    if (record === SECURE_RECORDS.token || record === SECURE_RECORDS.user) {
+      await migrateLegacyUserCredential();
+    }
+    const credentials = await Keychain.getGenericPassword({ service: record.service });
+    return credentials?.username === record.username && isValid(credentials.password)
+      ? credentials.password : null;
+  } catch {
+    return null;
   }
 };
 
-const readSecureValue = async (
-  record,
-  isValid = isNonEmptyString
-) => {
-  if (!hasKeychain()) {
-    if (!mayUseFallback(record) && Platform.OS !== 'web') {
-      // Derived identity data and impersonation sessions have no native
-      // AsyncStorage fallback: refetch from the API if Keychain is unavailable.
-      return null;
-    }
-
-    if (record === SECURE_RECORDS.impersonation) {
-    return null;
-  }
-
-  const fallbackValue = await readFallback(record);
-    return isValid(fallbackValue) ? fallbackValue : null;
-  }
-
-  if (record === SECURE_RECORDS.token || record === SECURE_RECORDS.user) {
-    await migrateLegacyUserCredential();
-  }
-
-  if (mayUseFallback(record) && await hasPendingFallback(record)) {
-    const pendingValue = await readFallback(record);
-
-    if (isValid(pendingValue)) {
-      try {
-        await writeKeychainValue(record, pendingValue);
-        await finishSecureWrite(record, pendingValue);
-      } catch (error) {
-        // The fallback remains available until secure storage recovers.
-      }
-      return pendingValue;
-    }
-
-    await clearFallback(record);
-  }
-
-  try {
-    const credentials = await Keychain.getGenericPassword({
-      service: record.service,
-    });
-
-    if (credentials?.username === record.username) {
-      if (isValid(credentials.password)) {
-        await finishSecureWrite(record, credentials.password);
-        return credentials.password;
-      }
-
-      await resetKeychainRecord(record);
-    }
-  } catch (error) {
-    // Fall through to the legacy/failure-safe store.
-  }
-
-  const fallbackValue = await readFallback(record);
-
-  if (!isValid(fallbackValue)) {
-    if (fallbackValue != null) {
-      await clearFallback(record);
-    }
-    return null;
-  }
-
-  try {
-    await writeKeychainValue(record, fallbackValue);
-    await finishSecureWrite(record, fallbackValue);
-  } catch (error) {
-    // If the Keychain read or migration failed, retain the fallback for the next
-    // attempt. It is only used while secure storage is genuinely unavailable.
-    await writeFallback(record, fallbackValue);
-  }
-
-  return fallbackValue;
-};
-
-const clearSecureRecord = async (record) => {
-  const results = await Promise.allSettled([
-    resetKeychainRecord(record),
-    clearFallback(record),
-  ]);
-
-  return results.every(
-    (result) => result.status === 'fulfilled' && result.value !== false
-  );
+const clearSecureRecord = async record => {
+  volatileCredentials.delete(record);
+  const [reset, scrubbed] = await Promise.all([invalidateKeychain(record), clearFallback(record)]);
+  return reset && scrubbed;
 };
 
 export const storageService = {
   saveToken: async (token) => {
     if (token) {
-      await saveSecureValue(SECURE_RECORDS.token, token);
+      await serialize(() => saveSecureValue(SECURE_RECORDS.token, token));
     }
   },
 
   getToken: async () =>
-    readSecureValue(SECURE_RECORDS.token, isNonEmptyString),
+    serialize(() => readSecureValue(SECURE_RECORDS.token)),
 
   saveSessionToken: async (token) => {
     if (token) {
-      await saveSecureValue(SECURE_RECORDS.sessionToken, token);
+      await serialize(() => saveSecureValue(SECURE_RECORDS.sessionToken, token));
     }
   },
 
   getSessionToken: async () =>
-    readSecureValue(SECURE_RECORDS.sessionToken, isNonEmptyString),
+    serialize(() => readSecureValue(SECURE_RECORDS.sessionToken)),
 
   clearSessionToken: async () => {
-    await clearSecureRecord(SECURE_RECORDS.sessionToken);
+    await serialize(() => clearSecureRecord(SECURE_RECORDS.sessionToken));
   },
 
   saveUser: async (user) => {
     if (user) {
-      await saveSecureValue(SECURE_RECORDS.user, JSON.stringify(user));
+      await serialize(() => saveSecureValue(SECURE_RECORDS.user, JSON.stringify(user)));
     }
   },
 
-  getUser: async () => {
+  getUser: () => serialize(async () => {
     const serializedUser = await readSecureValue(
       SECURE_RECORDS.user,
       (value) => Boolean(parseStoredObject(value))
     );
     return parseStoredObject(serializedUser);
-  },
+  }),
 
   saveImpersonationSession: async (sessionData) => {
     if (!sessionData) {
       throw new Error('An original administrator session is required.');
     }
 
-    const saved = await saveSecureValue(
-      SECURE_RECORDS.impersonation,
-      JSON.stringify(sessionData)
-    );
+    const saved = await serialize(() => saveSecureValue(
+      SECURE_RECORDS.impersonation, JSON.stringify(sessionData)
+    ));
 
     if (!saved) {
       throw new Error(
@@ -430,33 +343,23 @@ export const storageService = {
     return true;
   },
 
-  getImpersonationSession: async () => {
+  getImpersonationSession: () => serialize(async () => {
     const serializedSession = await readSecureValue(
       SECURE_RECORDS.impersonation,
       (value) => Boolean(parseStoredObject(value))
     );
     return parseStoredObject(serializedSession);
-  },
+  }),
 
   clearImpersonationSession: async () => {
-    await clearSecureRecord(SECURE_RECORDS.impersonation);
+    await serialize(() => clearSecureRecord(SECURE_RECORDS.impersonation));
   },
 
-  clearAll: async () => {
-    if (legacyUserMigrationPromise) {
-      try {
-        await legacyUserMigrationPromise;
-      } catch (error) {
-        // Continue clearing every credential even if migration was interrupted.
-      }
-    }
-
-    await Promise.allSettled(
-      Object.values(SECURE_RECORDS).map(clearSecureRecord)
-    );
+  clearAll: () => serialize(async () => {
+    await Promise.allSettled(Object.values(SECURE_RECORDS).map(clearSecureRecord));
     await storageService.clearCsrfToken();
     legacyUserMigrationComplete = false;
-  },
+  }),
 
   setItem: async (key, value) => {
     try {
