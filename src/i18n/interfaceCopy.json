@@ -1,4 +1,34 @@
 {
+  "date unavailable": {
+    "en": "Date unavailable",
+    "fr": "Date indisponible",
+    "ar": "التاريخ غير متاح",
+    "ru": "Дата недоступна",
+    "zh": "日期不可用",
+    "ha": "Babu kwanan wata",
+    "yo": "Ọjọ́ kò sí",
+    "ig": "Ụbọchị adịghị"
+  },
+  "no matching notifications": {
+    "en": "No matching notifications",
+    "fr": "Aucune notification correspondante",
+    "ar": "لا توجد إشعارات مطابقة",
+    "ru": "Подходящих уведомлений нет",
+    "zh": "没有匹配的通知",
+    "ha": "Babu sanarwar da ta dace",
+    "yo": "Kò sí ìfitónilétí tó bá ìwádìí mu",
+    "ig": "Enweghị ọkwa dabara na ọchụchọ a"
+  },
+  "search notifications": {
+    "en": "Search notifications",
+    "fr": "Rechercher dans les notifications",
+    "ar": "البحث في الإشعارات",
+    "ru": "Поиск уведомлений",
+    "zh": "搜索通知",
+    "ha": "Nemo sanarwa",
+    "yo": "Ṣàwárí ìfitónilétí",
+    "ig": "Chọọ ọkwa"
+  },
   "could not restore survey progress. please retry.": {
     "en": "Could not restore survey progress. Please retry.",
     "fr": "Impossible de restaurer votre progression. Veuillez réessayer.",
@@ -7161,12 +7191,12 @@
   },
   "clear search": {
     "en": "Clear search",
-    "fr": "Clear search",
-    "ar": "Clear search",
-    "ru": "Clear search",
-    "zh": "Clear search",
-    "ha": "Share bincike",
-    "yo": "Nù wíwá kúrò",
+    "fr": "Effacer la recherche",
+    "ar": "مسح البحث",
+    "ru": "Очистить поиск",
+    "zh": "清除搜索",
+    "ha": "Goge bincike",
+    "yo": "Pa ìwádìí rẹ́",
     "ig": "Hichapụ ọchụchọ"
   },
   "no results found": {

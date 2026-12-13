@@ -112,3 +112,23 @@ test('admin property notifications open the native property approvals list', () 
   assert.equal(navigation.calls[1].name, 'AdminProperties');
   assert.equal(navigation.calls[1].params, undefined);
 });
+
+
+test('notification search groups newest updates by local day across months and years', () => {
+  const { getNotificationSections } = require('../src/utils/notificationSections.cjs');
+  const items = [
+    { id: 1, title: 'Rent reminder', created_at: '2025-12-13T12:00:00' },
+    { id: 2, title: 'Viewing', body: 'Meet Amína at Ikeja', created_at: '2026-12-13T09:00:00' },
+    { id: 3, title: 'Viewing confirmed', created_at: '2026-12-13T18:00:00' },
+    { id: 4, title: 'Undated alert', created_at: 'invalid' },
+    { id: 5, title: 'Rent receipt', created_at: '2026-11-13T18:00:00' },
+  ];
+  const grouped = getNotificationSections(items, '', 'en', 'Date unavailable');
+  assert.deepEqual(grouped.map(section => section.title), [
+    '13 December 2026', '13 November 2026', '13 December 2025', 'Date unavailable',
+  ]);
+  assert.deepEqual(grouped.map(section => section.data.map(item => item.id)), [[3, 2], [5], [1], [4]]);
+  assert.deepEqual(getNotificationSections(items, 'AMINA ikeja', 'en')[0].data.map(item => item.id), [2]);
+  assert.deepEqual(getNotificationSections(items, 'unmatched', 'en'), []);
+  assert.deepEqual(items.map(item => item.id), [1, 2, 3, 4, 5]);
+});

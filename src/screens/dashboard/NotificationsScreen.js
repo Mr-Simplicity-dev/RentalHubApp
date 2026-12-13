@@ -2,7 +2,7 @@ import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {ActivityIndicator,
-  FlatList,
+  SectionList,
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
@@ -19,6 +19,8 @@ import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 
 import AppText from '../../components/common/AppText';
+import AppTextInput from '../../components/common/AppTextInput';
+import { getNotificationSections } from '../../utils/notificationSections.cjs';
 const notificationVisual = (type = '') => {
   const value = String(type).toLowerCase();
   if (value === 'missed_call') return { icon: 'call-outline', color: colors.danger, bg: '#FFF0EF' };
@@ -33,6 +35,13 @@ const NotificationsScreen = ({ navigation, route }) => {
   const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const [items, setItems] = useState([]);
+  const [query, setQuery] = useState('');
+  const searchLabel = ui('Search notifications');
+  const isSearching = Boolean(query.trim());
+  const sections = useMemo(
+    () => getNotificationSections(items, query, interfaceLanguage, ui('Date unavailable')),
+    [items, query, interfaceLanguage],
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
@@ -173,9 +182,36 @@ const NotificationsScreen = ({ navigation, route }) => {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        contentContainerStyle={[styles.list, !items.length && styles.emptyList]}
-        data={items}
+      <View style={styles.searchBar}>
+        <Icon name="search-outline" size={19} color={colors.muted} />
+        <AppTextInput
+          accessibilityLabel={searchLabel}
+          placeholder={searchLabel}
+          value={query}
+          onChangeText={setQuery}
+          returnKeyType="search"
+          autoCorrect={false}
+          style={styles.searchInput}
+        />
+        {query.length > 0 && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={ui('Clear search')}
+            onPress={() => setQuery('')}
+            style={styles.clearSearch}>
+            <Icon name="close-circle" size={20} color={colors.muted} />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <SectionList
+        contentContainerStyle={[styles.list, !sections.length && styles.emptyList]}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        renderSectionHeader={({ section }) => (
+          <AppText accessibilityRole="header" style={styles.dateHeading}>{section.title}</AppText>
+        )}
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
           <>
@@ -197,6 +233,8 @@ const NotificationsScreen = ({ navigation, route }) => {
               <ActivityIndicator color={colors.blue} size="large" />
               <AppText style={styles.loadingText}>{ui("Loading updates…")}</AppText>
             </View>
+          ) : isSearching ? (
+            <AppText accessibilityLiveRegion="polite" style={styles.noMatches}>{ui('No matching notifications')}</AppText>
           ) : (
             <View style={styles.center}>
               <View style={styles.emptyIcon}>
@@ -215,7 +253,7 @@ const NotificationsScreen = ({ navigation, route }) => {
             tintColor={colors.blue}
           />
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, section }) => {
           const visual = notificationVisual(item.notification_type || item.type);
           return (
             <TouchableOpacity
@@ -232,9 +270,9 @@ const NotificationsScreen = ({ navigation, route }) => {
                   </AppText>
                   {!item.is_read ? <View style={styles.unreadDot} /> : null}
                 </View>
-                <AppText style={styles.cardMessage}>{item.message || ui('No message available')}</AppText>
+                <AppText style={styles.cardMessage}>{item.message || item.body || ui('No message available')}</AppText>
                 <AppText style={styles.cardDate}>
-                  {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
+                  {section.key !== 'undated' ? new Date(item.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}
                 </AppText>
               </View>
               <TouchableOpacity
@@ -299,6 +337,27 @@ const styles = StyleSheet.create({
   },
   list: { padding: 16, paddingBottom: 28 },
   emptyList: { flexGrow: 1 },
+  searchBar: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingStart: 12,
+  },
+  searchInput: { flex: 1, minHeight: 46, paddingHorizontal: 10, paddingVertical: 8 },
+  clearSearch: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  dateHeading: {
+    color: colors.ink,
+    fontFamily: typography.semibold,
+    fontSize: typeScale.sm,
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  noMatches: { color: colors.muted, textAlign: 'center', paddingVertical: 24 },
   summary: {
     color: colors.muted,
     fontFamily: typography.medium,
