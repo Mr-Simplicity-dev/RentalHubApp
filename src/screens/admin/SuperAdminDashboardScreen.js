@@ -1,3 +1,4 @@
+import LawyerTransfers from '../../components/admin/LawyerTransfers';
 import OperationsAnalytics from '../../components/admin/OperationsAnalytics';
 import CallSoundSettings from '../../components/calls/CallSoundSettings';
 import {getReviewStatus, getReviewStatusLabel} from '../../utils/verificationStatus.cjs';
@@ -2788,6 +2789,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const renderPlatformLawyers = () => (
     <>
       <View style={styles.card}>
+      <LawyerTransfers />
         <View style={styles.rowBetween}>
           <AppText style={styles.cardTitle}>Platform Lawyers</AppText>
           <TouchableOpacity

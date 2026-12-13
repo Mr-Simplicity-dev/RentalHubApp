@@ -1,3 +1,4 @@
+import LawyerTransfers from '../../components/admin/LawyerTransfers';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
@@ -74,6 +75,7 @@ const StateLawyerDashboardScreen = ({ navigation }) => {
       />
 <PropertyProtectionEntry />
 
+      <LawyerTransfers />
       <MetricGrid>
         {summaryCards.map((card) => (
           <MetricCard key={card.label} {...card} />

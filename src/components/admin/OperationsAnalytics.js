@@ -49,6 +49,15 @@ export default function OperationsAnalytics({ data }) {
   };
   const workforce=data.workforce || {};
   const move=data.move_ins || {};
+  const client = data.client_services;
+  const following = client ? [
+    ['Rent grace periods', [['Applicants',client.grace.applicants],['Requests',client.grace.requests],['Granted by landlord',client.grace.granted],['Awaiting admin',client.grace.awaiting_admin],['Awaiting landlord',client.grace.awaiting_landlord]]],
+    ['State migration', [['Applicants',client.state_moves.applicants],['Requests',client.state_moves.requests],['Approved',client.state_moves.approved],['Applied',client.state_moves.applied],['Pending',client.state_moves.pending]]],
+    ['Platform lawyer records', [['Total',client.platform.registered],['Active',client.platform.active],['Approved applicants',client.platform.approved_applicants],['Manual entries',client.platform.manual]]],
+    ['Lawyer assistance requests', [['Applicants',client.lawyer_requests.applicants],['Requests',client.lawyer_requests.requests],['Assigned requests',client.lawyer_requests.assigned_requests],['Assigned applicants',client.lawyer_requests.assigned_clients]]],
+    ['Paid platform lawyer access', [['Customers with paid access',client.coverage.paid_clients],['With active platform assignment',client.coverage.assigned_clients]]],
+  ] : [];
+
   return (
     <PremiumCard>
       <AppText style={styles.title}>Service operations and account safety</AppText>
@@ -68,6 +77,7 @@ export default function OperationsAnalytics({ data }) {
       </View>
       <View style={styles.block}><AppText style={styles.title}>Confirmed move-ins</AppText>
         <AppText>Move-ins {count(move.confirmed)} · Unique tenants {count(move.tenants)} · Landlords {count(move.landlords)}</AppText></View>
+      {following.map(([title,values])=><View key={title} style={styles.block}><AppText style={styles.title}>{title}</AppText>{values.map(([label,value])=><AppText key={label}>{label} {count(value)}</AppText>)}</View>)}
       {['tenant','landlord'].map(role=>{
         const v=data.suspensions?.[role]||{};
         return <View key={role} style={styles.block}>

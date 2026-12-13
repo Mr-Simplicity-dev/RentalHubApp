@@ -51,6 +51,10 @@ export const openRentalHubLinkInApp = (link) => {
     return navigateMainTab('Applications') || navigateIfAvailable('Applications');
   }
 
+  const lawyerDashboards = { '/lawyer/state': 'StateLawyerDashboard', '/lawyer/zonal': 'ZonalLawyerDashboard',
+    '/lawyer/super': 'SuperLawyerDashboard', '/lawyer': 'LawyerDashboard' };
+  if (lawyerDashboards[path]) return navigateIfAvailable(lawyerDashboards[path]);
+
   if (path === '/messages') {
     return openNotificationDestination({ screen: 'Messages' });
   }
