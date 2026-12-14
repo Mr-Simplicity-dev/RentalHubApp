@@ -19,8 +19,7 @@ import OptionPickerModal from '../../components/common/OptionPickerModal';
 import { propertyService } from '../../services/propertyService';
 import { storageService } from '../../services/storageService';
 import { AuthContext } from '../../context/AuthContext';
-import useNativePaystackCheckout from '../../hooks/useNativePaystackCheckout';
-import { hasPaystackCheckout } from '../../services/nativePaymentService';
+import RegistrationCardCheckout from '../../components/RegistrationCardCheckout';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
@@ -44,6 +43,17 @@ const defaultPricing = {
   rule_scope: 'base',
 };
 
+const safeCheckoutUrl = (value) => {
+  if (typeof value !== 'string') return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.host === 'checkout.paystack.com'
+      && !url.username && !url.password && url.pathname !== '/' ? url.href : '';
+  } catch {
+    return '';
+  }
+};
+
 const PropertyAlertRequestScreen = ({ route, navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const {language}=useLanguage();
@@ -57,6 +67,7 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
     '';
   const [loading, setLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [configReady, setConfigReady] = useState(false);
   const configGeneration = React.useRef(0);
   const submitting = React.useRef(false);
@@ -72,8 +83,8 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
   const [paymentState, setPaymentState] = useState({
     reference: paymentReference,
     authorizationUrl: '',
-    transaction: null,
   });
+  const checkoutUrl = safeCheckoutUrl(paymentState.authorizationUrl);
   const [form, setForm] = useState({
     full_name: route?.params?.full_name || '',
     email: route?.params?.email || '',
@@ -95,7 +106,6 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
     [form.state_id, locationOptions, interfaceLanguage]
   );
   const availableLgas = selectedState?.lgas || [];
-  const { openNativeCheckout, NativePaystackCheckoutModal } = useNativePaystackCheckout();
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: false });
@@ -239,32 +249,17 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
       const response = await propertyService.requestPropertyAlert(buildPayload());
       const responseData = pickObject(response, ['data']) || {};
 
-      if (responseData.authorization_url && responseData.reference) {
+      if (responseData.reference && responseData.authorization_url) {
         const pending = {
           reference: responseData.reference,
-          authorizationUrl: responseData.authorization_url,
-          transaction: responseData,
+          authorizationUrl: safeCheckoutUrl(responseData.authorization_url),
         };
         setPaymentState(pending);
         await storageService.setItem(pendingStorageKey, JSON.stringify(pending)).catch(() => {});
-        if (hasPaystackCheckout(responseData)) {
-          openNativeCheckout({
-            transaction: responseData,
-            allowHostedFallback: true,
-            title: ui("Pay property request"),
-            subtitle: ui("Complete your property alert request securely in the app."),
-            amountLabel: responseData.amount ? ui("₦{value0}", {value0: (Number(responseData.amount).toLocaleString())}) : '',
-            onSuccess: () => completePaidRequest(responseData.reference),
-            onBrowserFallback: () => {
-              Toast.show({
-                type: 'info',
-                text1: ui("Paystack checkout opened"),
-                text2: ui("Complete payment securely, then return here and finish the request."),
-              });
-            },
-          });
-        }
         return;
+      }
+      if (response.payment_required === true) {
+        throw new Error('Paystack did not return a checkout link. Please try again.');
       }
 
       if (response.success) {
@@ -302,11 +297,8 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         throw new Error(response.message || 'Completion failed');
       }
 
-      setPaymentState({
-        reference: '',
-        authorizationUrl: '',
-        transaction: null,
-      });
+      setCheckoutOpen(false);
+      setPaymentState({ reference: '', authorizationUrl: '' });
       await storageService.setItem(pendingStorageKey, '').catch(() => {});
 
       Toast.show({
@@ -327,30 +319,6 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
       completing.current = false;
       setPaymentLoading(false);
     }
-  };
-
-  const reopenPendingPayment = () => {
-    if (!paymentState.transaction && !paymentState.authorizationUrl) return;
-
-    openNativeCheckout({
-      transaction:
-        paymentState.transaction || {
-          reference: paymentState.reference,
-          authorization_url: paymentState.authorizationUrl,
-        },
-      title: ui("Complete property request"),
-      allowHostedFallback: true,
-      subtitle: ui("Finish payment so we can submit your property alert request."),
-      amountLabel: paymentState.transaction?.amount ? ui("₦{value0}", {value0: (Number(paymentState.transaction.amount).toLocaleString())}) : '',
-      onSuccess: () => completePaidRequest(paymentState.reference),
-      onBrowserFallback: () => {
-        Toast.show({
-          type: 'info',
-          text1: ui("Paystack checkout opened"),
-          text2: ui("Complete payment securely, then return and finish the request."),
-        });
-      },
-    });
   };
 
   return (
@@ -499,14 +467,14 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         </View>
 
         {!configReady && !paymentState.reference ? <Button title={ui('Retry request pricing')} onPress={loadAlertConfig} variant="outline" /> : null}
-        <Button
+        {!paymentState.reference ? <Button
           title={!configReady ? ui('Request pricing unavailable') : config.payment_required ? ui("Proceed to Payment") : ui("Submit Request")}
           onPress={submitRequest}
           disabled={!pendingRestored || !configReady || !!paymentState.reference || (config.payment_required && !config.location_complete)}
           loading={loading}
           size="lg"
           style={styles.submitButton}
-        />
+        /> : null}
 
         {paymentState.reference ? (
           <View style={styles.pendingCard}>
@@ -516,16 +484,9 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
             </View>
             <AppText style={styles.pendingText}>{ui("Reference: ")}{paymentState.reference}</AppText>
             <Button
-              title={ui("Complete Request")}
-              onPress={() => completePaidRequest()}
+              title={checkoutUrl ? ui("Continue securely") : ui("Complete Request")}
+              onPress={() => checkoutUrl ? setCheckoutOpen(true) : completePaidRequest()}
               loading={paymentLoading}
-              style={styles.marginTop}
-            />
-            <Button
-              title={ui("Open Payment Options")}
-              variant="outline"
-              onPress={reopenPendingPayment}
-              disabled={!paymentState.authorizationUrl && !paymentState.transaction}
               style={styles.marginTop}
             />
           </View>
@@ -568,7 +529,18 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         getOptionLabel={(item) => String(item)}
         getOptionValue={(item) => String(item)}
       />
-      {NativePaystackCheckoutModal}
+      {checkoutOpen && checkoutUrl ? (
+        <RegistrationCardCheckout
+          key={paymentState.reference}
+          url={checkoutUrl}
+          title={ui("Pay property request")}
+          onClose={() => setCheckoutOpen(false)}
+          onReturn={() => {
+            setCheckoutOpen(false);
+            void completePaidRequest(paymentState.reference);
+          }}
+        />
+      ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

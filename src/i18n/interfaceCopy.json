@@ -32974,6 +32974,26 @@
     "yo": "Jẹ́rìí sí ímeèlì",
     "ig": "Kwenye ozi-e"
   },
+  "code requested": {
+    "en": "Code requested",
+    "ar": "تم طلب الرمز",
+    "fr": "Code demandé",
+    "ru": "Код запрошен",
+    "zh": "已请求验证码",
+    "ha": "An nemi lambar tabbatarwa",
+    "yo": "A ti béèrè fún kóòdù ìmúdájú",
+    "ig": "Arịọla koodu nkwenye"
+  },
+  "delivery may take a moment. if the code does not arrive, check the phone number in your profile before trying again.": {
+    "en": "Delivery may take a moment. If the code does not arrive, check the phone number in your profile before trying again.",
+    "ar": "قد يستغرق وصول الرسالة بعض الوقت. إذا لم يصلك الرمز، تحقق من رقم الهاتف في ملفك الشخصي قبل المحاولة مرة أخرى.",
+    "fr": "La réception du SMS peut prendre un moment. Si le code n’arrive pas, vérifiez le numéro de téléphone dans votre profil avant de réessayer.",
+    "ru": "SMS может прийти с задержкой. Если код не пришёл, проверьте номер телефона в профиле, прежде чем повторить попытку.",
+    "zh": "短信可能需要一点时间才能送达。如果没有收到验证码，请先检查个人资料中的手机号码，然后重试。",
+    "ha": "Saƙon na iya ɗaukar ɗan lokaci kafin ya iso. Idan lambar ba ta iso ba, duba lambar wayar da ke cikin bayananka kafin ka sake gwadawa.",
+    "yo": "Ó lè gba ìgbà díẹ̀ kí SMS náà tó dé. Tí kóòdù náà kò bá dé, ṣàyẹ̀wò nọ́mbà fóònù inú àkọsílẹ̀ rẹ kí o tó tún gbìyànjú.",
+    "ig": "Ozi ederede nwere ike iwe obere oge tupu ọ bịaruo. Ọ bụrụ na koodu ahụ abịaghị, lelee nọmba ekwentị dị na profaịlụ gị tupu ị nwaa ọzọ."
+  },
   "otp sent": {
     "en": "OTP sent",
     "ar": "تم إرسال رمز التحقق",
