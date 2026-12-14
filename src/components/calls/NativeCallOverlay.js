@@ -375,6 +375,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
   const isIncoming = activeCall.direction === 'incoming' && activeCall.status === 'ringing';
   const isAccepted = activeCall.status === 'accepted';
+  const isOutgoingRinging = activeCall.direction === 'outgoing' && activeCall.status === 'ringing';
+  const canMinimizeCall = isAccepted || isOutgoingRinging;
   const hostsCall = Number(activeCall.hostUserId || activeCall.caller?.id) === Number(user?.id);
   const canSearchParticipants = ['super_admin', 'recruitment_admin', 'super_support_admin', 'super_financial_admin',
     'financial_admin', 'super_lawyer', 'super_fumigation_admin', 'super_transportation_admin'].includes(user?.user_type);
@@ -849,6 +851,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
   const renderRingingCall = () => (
     <View style={styles.cardBody}>
+      {isOutgoingRinging && (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to app')}
+          onPress={() => setMinimized(true)} style={[styles.topButton, styles.ringingBackButton]}>
+          <Icon name="arrow-back" size={22} color={colors.blue} />
+        </TouchableOpacity>
+      )}
       <View style={styles.identityAvatar}>
         {otherPartyAvatar(activeCall, 84)}
       </View>
@@ -939,13 +947,13 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     );
   }
 
-  if (isAccepted && minimized) {
+  if (canMinimizeCall && minimized) {
     return (
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to call')} onPress={() => setMinimized(false)}
         style={{ position: 'absolute', top: insets.top + 8, right: 12, zIndex: 9999, elevation: 12,
           backgroundColor: '#075985', borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Icon name={mediaState.screenSharing ? 'desktop-outline' : 'call-outline'} size={20} color={colors.white} />
-        <AppText style={{ color: colors.white, fontWeight: '600' }}>{callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
+        <AppText style={{ color: colors.white, fontWeight: '600' }}>{isOutgoingRinging ? `${outgoingStatusLabel} · ${ui('Return to call')}` : callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
       </TouchableOpacity>
     );
   }
@@ -953,7 +961,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   return (
     <Modal transparent animationType="fade" visible statusBarTranslucent
       supportedOrientations={viewingSharedScreen ? ['portrait', 'landscape-left', 'landscape-right'] : ['portrait']}
-      onRequestClose={() => { if (isAccepted) setMinimized(true); }}>
+      onRequestClose={() => { if (canMinimizeCall) setMinimized(true); }}>
       {Platform.OS === 'ios' && ScreenCapturePickerView ? (
         <View pointerEvents="none" style={styles.hiddenPicker}>
           <ScreenCapturePickerView ref={pickerRef} style={styles.hiddenPicker} />
@@ -1159,6 +1167,11 @@ const styles = StyleSheet.create({
     height: 48,
     justifyContent: 'center',
     width: 48,
+  },
+  ringingBackButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#eff6ff',
+    marginBottom: 8,
   },
   shareBanner: {
     alignItems: 'center',

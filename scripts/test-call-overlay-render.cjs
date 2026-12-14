@@ -40,7 +40,9 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
       if (name.endsWith('/utils/callSoundSession.cjs')) return require('../src/utils/callSoundSession.cjs');
       if (name.endsWith('/services/callSoundService')) return { loadCallSounds: async () => ({}), playCallSound: async () => ({ stop: noop }) };
       if (name.endsWith('/context/AuthContext')) return { AuthContext: auth };
-      if (name.endsWith('/context/RealtimeContext')) return { useRealtime: () => ({ activeCall, subscribe: () => noop }) };
+      if (name.endsWith('/context/RealtimeContext')) return { useRealtime: () => ({
+        activeCall: routes.getActiveCall ? routes.getActiveCall() : activeCall, subscribe: () => noop,
+      }) };
       if (name.endsWith('/services/nativeCallMediaService')) return { createNativeCallMedia: ({ onState }) => ({
         start: async () => {
           routes.starts = (routes.starts || 0) + 1;
@@ -126,6 +128,7 @@ test('incoming call overlay uses the caller profile avatar when the call is not 
   const html = renderToStaticMarkup(React.createElement(Overlay));
   assert.match(html, /avatar:John Tenant/);
   assert.match(html, /John Tenant/);
+  assert.doesNotMatch(html, /Return to app/);
 });
 
 test('outgoing call overlay labels the person placing the call correctly', () => {
@@ -145,6 +148,40 @@ test('outgoing call overlay labels the person placing the call correctly', () =>
   const html = renderToStaticMarkup(React.createElement(Overlay));
   assert.match(html, /OUTGOING CALL/);
   assert.doesNotMatch(html, /INCOMING CALL/);
+});
+
+for (const os of ['android', 'ios']) test(`${os} can minimize an outgoing call and return before or after it is answered`, async () => {
+  const { createRequire } = require('module');
+  const { JSDOM } = createRequire(path.resolve(__dirname, '../../client/package.json'))('jsdom');
+  const dom = new JSDOM('<html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = require('react-dom/client');
+  let call = { callId: 'outgoing', status: 'ringing', direction: 'outgoing', callType: 'audio',
+    receiverAlerted: true, receiver: { id: 52, full_name: 'Tenant' } };
+  const routes = { added: 0, removed: 0, getActiveCall: () => call };
+  const Overlay = loadOverlay(os, routes);
+  const host = document.createElement('div'), root = createRoot(host);
+  const render = () => React.act(async () => root.render(React.createElement(Overlay)));
+  const press = label => React.act(async () => host.querySelector(`[aria-label="${label}"]`).click());
+  try {
+    await render();
+    await press('Return to app');
+    assert.match(host.textContent, /Ringing… · Return to call/);
+    assert.equal(routes.starts || 0, 0);
+    await press('Return to call');
+    assert.match(host.textContent, /OUTGOING CALL/);
+    await press('Return to app');
+
+    call = { ...call, status: 'accepted' };
+    await render();
+    assert.ok(host.querySelector('[aria-label="Return to call"]'));
+    assert.equal(routes.starts, 1);
+    assert.equal(routes.stops || 0, 0);
+    await press('Return to call');
+    assert.ok(host.querySelector('[aria-label="Return to app"]'));
+    assert.equal(routes.starts, 1);
+    assert.equal(routes.stops || 0, 0);
+  } finally { await React.act(async () => root.unmount()); dom.window.close(); }
 });
 
 for (const mode of ['audio', 'video', 'screen']) test(`an accepted ${mode} call can be minimized and restored without stopping or recreating its media`, async () => {
