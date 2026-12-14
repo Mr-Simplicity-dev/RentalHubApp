@@ -327,6 +327,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const loadedSections = useRef(new Set());
   const [analytics, setAnalytics] = useState({});
   const [users, setUsers] = useState([]);
+  const [userLookup, setUserLookup] = useState('');
+  const [lookingUpUsers, setLookingUpUsers] = useState(false);
   const [verifications, setVerifications] = useState([]);
   const [passportPreview, setPassportPreview] = useState(null);
   const [passportPhotoStatus, setPassportPhotoStatus] = useState('idle');
@@ -1151,10 +1153,28 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
     });
   };
 
+  const searchUsers = async () => {
+    if (lookingUpUsers) return;
+    setLookingUpUsers(true);
+    try {
+      const response = await superAdminService.getUsers(userLookup.trim());
+      setUsers(response.users ?? []);
+      setSelectedUserIds([]);
+    } catch {
+      Toast.show({ type: 'error', text1: 'Could not search users. Please try again.' });
+    } finally {
+      setLookingUpUsers(false);
+    }
+  };
+
   const renderUsers = () => (
     <>
       <View style={styles.card}>
         <AppText style={styles.cardTitle}>Users ({users.length})</AppText>
+        <Input label="Find a user" placeholder="Name, email, phone or account ID"
+          value={userLookup} onChangeText={setUserLookup} autoCapitalize="none"
+          returnKeyType="search" onSubmitEditing={searchUsers} />
+        <Button title="Search" size="sm" loading={lookingUpUsers} onPress={searchUsers} />
         <AppText style={styles.meta}>
           Select users to ban, verify or promote. A recorded reason is required.
         </AppText>
@@ -1206,7 +1226,14 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                 </View>
               </View>
             </TouchableOpacity>
+            <AppText style={styles.meta} selectable>Account ID #{item.id}</AppText>
             <AppText style={styles.meta}>Role: {item.user_type}</AppText>
+            <TouchableOpacity accessibilityRole="button" onPress={() => Alert.alert(
+              item.full_name || 'User details',
+              ['Account ID #' + item.id, item.email, item.phone].filter(Boolean).join('\n'),
+            )}>
+              <AppText style={styles.linkText}>View account details</AppText>
+            </TouchableOpacity>
             {item.state_name ? <AppText style={styles.meta}>State: {item.state_name}</AppText> : null}
             <StatusBadge status={item.is_active === false || item.is_banned === true ? 'banned' : 'active'} />
             {!item.identity_verified && <View style={styles.row}><Button title="Verify identity" size="sm" disabled={submitting} onPress={() => {const readiness=getIdentityRequirements(item);openOperationPrompt(readiness.ready ? {title:'Approve identity',label:'Approval note',confirmText:'Verify identity',message:'Review the submitted identity evidence and record your decision.',successMessage:'Identity verified',run:note=>superAdminService.approveVerification(item.id,note)} : {title:'Verification incomplete',label:'Request note',confirmText:'Send verification reminder',message:'Missing: '+readiness.missing.join(' and ')+'. The user must complete this in Profile before approval.',successMessage:'Verification reminder sent',run:note=>superAdminService.sendVerificationReminder(item.id,'Please complete your verification in Profile. Missing: '+readiness.missing.join(' and ')+'. '+note)});}} /></View>}

@@ -19,6 +19,7 @@ import { userService } from '../../services/userService';
 import { authService } from '../../services/authService';
 import { storageService } from '../../services/storageService';
 import LivePassportCapture from '../../components/identity/LivePassportCapture';
+import ChangePhoneNumber from '../../components/identity/ChangePhoneNumber';
 import { getErrorMessage, getReviewStatus, getReviewStatusLabel, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
@@ -189,7 +190,7 @@ const ProfileScreen = ({ navigation }) => {
     try {
       const response = await userService.updateProfile({
         full_name: form.full_name.trim(),
-        phone: form.phone.trim(),
+        ...(!user?.phone_verified ? { phone: form.phone.trim() } : {}),
         bio: form.bio.trim(),
       });
       const nextUser = pickObject(response, ['data']);
@@ -343,7 +344,13 @@ const ProfileScreen = ({ navigation }) => {
           value={form.phone}
           onChangeText={(value) => setForm((prev) => ({ ...prev, phone: value }))}
           keyboardType="phone-pad"
+          editable={!user?.phone_verified}
         />
+        {user?.user_type !== 'super_admin' && user?.id ? <AppText selectable>{ui('Account ID')} #{user.id}</AppText> : null}
+        {user?.phone_verified ? <ChangePhoneNumber onChanged={async fields => {
+          await updateUser({ ...user, ...fields });
+          Toast.show({ type: 'success', text1: ui('Phone number changed and verified.') });
+        }} /> : null}
         <Input
           label={ui("Bio")}
           value={form.bio}

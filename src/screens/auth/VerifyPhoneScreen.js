@@ -1,10 +1,12 @@
 import { AuthContext } from '../../context/AuthContext';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useContext, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Toast from 'react-native-toast-message';
 import Input from '../../components/common/Input';
+import AppText from '../../components/common/AppText';
+import api from '../../services/api';
 import {
   PremiumButton,
   PremiumCard,
@@ -20,15 +22,21 @@ const VerifyPhoneScreen = ({ navigation }) => {
   const [otp, setOtp] = useState('');
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [delivery, setDelivery] = useState('');
 
+  const sendingOtp = useRef(false);
   const sendOtp = async () => {
+    if (sendingOtp.current) return;
+    sendingOtp.current = true;
     setSending(true);
     try {
       const response = await authService.sendPhoneOTP();
+      if (response?.success !== true) throw new Error(response?.message || 'Could not send OTP');
+      setDelivery(ui('Waiting for SMS delivery confirmation.'));
       Toast.show({
-        type: 'success',
-        text1: ui("OTP sent"),
-        text2: response?.message || ui("Check your phone for the verification code."),
+        type: 'info',
+        text1: ui("Code requested"),
+        text2: ui("Delivery may take a moment. If the code does not arrive, check the phone number in your profile before trying again."),
       });
     } catch (error) {
       Toast.show({
@@ -37,8 +45,18 @@ const VerifyPhoneScreen = ({ navigation }) => {
         text2: getErrorMessage(error, 'Try again later'),
       });
     } finally {
+      sendingOtp.current = false;
       setSending(false);
     }
+  };
+
+  const checkDelivery = async () => {
+    try {
+      const { data } = await api.get('/auth/phone-otp-delivery');
+      setDelivery(data.data.status === 'delivered' ? ui('The SMS provider confirmed delivery.')
+        : data.data.status === 'failed' ? ui('The SMS provider could not deliver the code.')
+        : ui('Delivery has not been confirmed yet.'));
+    } catch { setDelivery(ui('Could not check delivery right now.')); }
   };
 
   const verifyOtp = async () => {
@@ -88,6 +106,10 @@ const VerifyPhoneScreen = ({ navigation }) => {
           icon="chatbubble-ellipses-outline"
         />
 
+        {delivery ? <>
+          <AppText accessibilityLiveRegion="polite">{delivery}</AppText>
+          <PremiumButton title={ui('Check delivery')} onPress={checkDelivery} variant="secondary" />
+        </> : null}
         <Input
           label={ui("OTP code")}
           value={otp}

@@ -2,8 +2,8 @@ import api from './api';
 
 export const superAdminService = {
   // ===================== USERS =====================
-  getUsers: async () => {
-    const response = await api.get('/super/users');
+  getUsers: async (search = '') => {
+    const response = await api.get('/super/users', { params: { search } });
     return response.data;
   },
 
