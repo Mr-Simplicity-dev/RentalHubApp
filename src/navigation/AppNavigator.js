@@ -190,7 +190,6 @@ import AdminTransportationDashboardScreen from '../screens/admin/AdminTransporta
 import AdminTransportationStateDashboardScreen from '../screens/admin/AdminTransportationStateDashboardScreen';
 import AdminFumigationDashboardScreen from '../screens/admin/AdminFumigationDashboardScreen';
 import AdminFumigationStateDashboardScreen from '../screens/admin/AdminFumigationStateDashboardScreen';
-import AdminSupportDashboardScreen from '../screens/admin/AdminSupportDashboardScreen';
 import AdminPoolScreen from '../screens/service-admin/AdminPoolScreen';
 import ActivityFeedScreen from '../screens/service-admin/ActivityFeedScreen';
 import SuperAdminDashboardScreen from '../screens/admin/SuperAdminDashboardScreen';
@@ -513,7 +512,7 @@ const ServiceAdminRoot = () => {  return (<Stack.Navigator screenOptions={screen
     <Stack.Screen name="SupportTicketDetail" component={SupportTicketDetailScreen} options={{ title: "Ticket Conversation" }} />
     <Stack.Screen name="AdminTransportationStateDashboard" component={AdminTransportationStateDashboardScreen} options={{ title: "State Transport" }} />
     <Stack.Screen name="AdminFumigationStateDashboard" component={AdminFumigationStateDashboardScreen} options={{ title: "State Fumigation" }} />
-    <Stack.Screen name="AdminSupportDashboard" component={AdminSupportDashboardScreen} options={{ title: "Support Dashboard" }} />
+    <Stack.Screen name="AdminSupportDashboard" component={ServiceOperationsDashboardScreen} options={{ title: "Customer Support" }} />
     <Stack.Screen name="InternalLawyerDirectory" component={InternalLawyerDirectoryScreen} options={{ title: "Lawyer Directory" }} />
     <Stack.Screen name="AdminPool" component={AdminPoolScreen} options={{ title: "Admin Pool" }} />
     <Stack.Screen name="ActivityFeed" component={ActivityFeedScreen} options={{ title: "Activity Feed" }} />

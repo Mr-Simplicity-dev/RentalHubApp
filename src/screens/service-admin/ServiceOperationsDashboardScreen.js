@@ -1,16 +1,16 @@
 import { TransportShortcuts } from './TransportWorkspaceScreen';
 
 
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { serviceAdminService } from '../../services/serviceAdminService';
+import { supportService } from '../../services/supportService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
-  ActionRow,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
@@ -18,6 +18,7 @@ import {
   MetricGrid,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
+import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 
 const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -80,9 +81,14 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const supportDashboard = profile.family === 'support';
   const operations = ['transportation','fumigation'].includes(profile.family);
   const service = profile.family === 'fumigation' ? 'fumigation' : 'transport';
   useAdminNotificationHeader(navigation, { transport: operations, service });
+
+  useLayoutEffect(() => {
+    if (supportDashboard) navigation.setOptions({ title: "Customer Support" });
+  }, [navigation, supportDashboard]);
 
   const loadOverview = async () => {
     setLoading(true);
@@ -101,14 +107,8 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         response = await serviceAdminService.getFumigationStats();
         setOverview(pickObject(response, ['data', 'stats']) || {});
       } else {
-        const tickets = await serviceAdminService.getSupportTickets({ status: 'all' });
-        const list = Array.isArray(tickets?.data) ? tickets.data : [];
-        setOverview({
-          total_bookings: list.length,
-          pending_bookings: list.filter((ticket) => ticket.status !== 'resolved' && ticket.status !== 'closed').length,
-          completed_bookings: list.filter((ticket) => ticket.status === 'resolved' || ticket.status === 'closed').length,
-          total_revenue: 0,
-        });
+        response = await supportService.getDashboard();
+        setOverview(pickObject(response, ['dashboard', 'data']));
       }
     } catch (error) {
       Toast.show({
@@ -133,12 +133,24 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
     overview ||
     {};
   const isSuperSupport = ['super_admin', 'super_support_admin'].includes(user?.user_type);
+  const openTickets = stats.open_tickets ?? stats.openTickets;
+  const inProgressTickets = stats.in_progress_tickets;
+  const resolvedTickets = stats.closed_tickets ?? stats.closedTickets;
+  const ticketCounts = [openTickets, inProgressTickets, resolvedTickets];
+  const totalTickets = stats.total_tickets ?? (ticketCounts.every(count => count != null)
+    ? ticketCounts.reduce((total, count) => total + Number(count), 0) : '—');
+  const poolAdmins = stats.pool_admins ?? stats.total_admins;
+  const responseHours = stats.avg_response_hours ?? stats.avgResponseTime;
 
-  const cards = profile.family === 'support'
+  const cards = supportDashboard
     ? [
-        { label: "Tickets", value: stats.total_bookings ?? 0, icon: 'chatbubbles-outline', color: colors.blue },
-        { label: "Open", value: stats.pending_bookings ?? 0, icon: 'alert-circle-outline', color: '#A66B00' },
-        { label: "Resolved", value: stats.completed_bookings ?? 0, icon: 'checkmark-circle-outline', color: colors.success },
+        { label: "Total tickets", value: totalTickets, icon: 'chatbubbles-outline', color: colors.blue },
+        { label: "Open", value: openTickets ?? '—', icon: 'chatbox-outline', color: colors.blue },
+        { label: "In progress", value: inProgressTickets ?? '—', icon: 'time-outline', color: colors.blue },
+        { label: "Resolved", value: resolvedTickets ?? '—', icon: 'checkmark-circle-outline', color: colors.success },
+        { label: "Escalated", value: stats.escalated_tickets ?? stats.escalatedTickets ?? '—', icon: 'alert-circle-outline', color: '#A66B00' },
+        ...(poolAdmins != null ? [{ label: "Support staff", value: poolAdmins, icon: 'people-outline', color: '#7C3AED' }] : []),
+        { label: "Average response (hours)", value: responseHours ?? '—', icon: 'speedometer-outline', color: colors.blue },
       ]
     : [
         { label: "Bookings", value: stats.total_bookings ?? stats.totalBookings ?? 0, icon: 'calendar-outline', color: colors.blue },
@@ -152,7 +164,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       <DashboardHero
         eyebrow={profile.eyebrow}
         title={profile.title}
-        subtitle={`Native mobile workspace for ${roleLabel(user?.user_type) ?? "{value0}"}. Quick numbers and queues are now inside the APK.`}
+        subtitle={supportDashboard ? "See ticket activity and open your support tools." : `Native mobile workspace for ${roleLabel(user?.user_type) ?? "{value0}"}. Quick numbers and queues are now inside the APK.`}
         icon={profile.icon}
         onRefresh={loadOverview}
       />
@@ -160,22 +172,21 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
 
       {operations && <TransportShortcuts navigation={navigation} service={service} />}
 
-      <MetricGrid
-        tourTarget={profile.family === 'support' ? undefined : 'service_dashboard'}
-        tourLabel={"Service operations overview"}
-      >
-        {cards.map((card) => (
-          <MetricCard
-            key={card.label}
-            {...card}
-            tourTarget={
-              profile.family !== 'support' && card.id === 'revenue'
-                ? 'service_payments'
-                : undefined
-            }
-          />
-        ))}
-      </MetricGrid>
+      {supportDashboard ? (
+        <DashboardSection title="Ticket report">
+          <MetricGrid>
+            {cards.map(card => <MetricCard key={card.label} {...card} />)}
+          </MetricGrid>
+        </DashboardSection>
+      ) : (
+        <MetricGrid tourTarget="service_dashboard" tourLabel="Service operations overview">
+          {cards.map(card => (
+            <MetricCard key={card.label} {...card} tourTarget={card.id === 'revenue' ? 'service_payments' : undefined} />
+          ))}
+        </MetricGrid>
+      )}
+
+      {supportDashboard && <PropertyProtectionEntry />}
 
       <DashboardSection title={"Mobile workspaces"}>
         <WorkspaceBoard
@@ -243,11 +254,6 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                         icon: 'reader-outline',
                         tourTarget: 'support_audit',
                         onPress: () => navigation.navigate('ActivityFeed'),
-                      },
-                      {
-                        label: "Support Dashboard",
-                        icon: 'analytics-outline',
-                        onPress: () => navigation.navigate('AdminSupportDashboard'),
                       },
                     ]
                   : []),
