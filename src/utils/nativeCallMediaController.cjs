@@ -45,6 +45,7 @@ const createNativeCallMediaController = (deps = {}) => {
   let qualityMonitor=null;
   let remoteStream = null;
   let localStream = null;
+  let conferenceIceServers = [];
   let cameraStream = null;
   let screenStream = null;
   let audioTrack = null;
@@ -264,6 +265,7 @@ const createNativeCallMediaController = (deps = {}) => {
         if (!mediaDevices || !RTCPeerConnection) throw new Error('Calling is unavailable in this app version.');
         const iceServers = await loadIceServers();
         if (!current(candidate)) return null;
+        conferenceIceServers = iceServers;
         try { await audioRoute?.prepareVoiceAudio?.(); } catch (_error) {}
         if (!current(candidate)) return null;
 
@@ -729,6 +731,9 @@ const createNativeCallMediaController = (deps = {}) => {
     stop,
     getState: () => ({ ...state }),
     getPeer: () => peer,
+    getConferenceIceServers: () => conferenceIceServers,
+    getConferenceTracks: () => ({ audio: audioTrack,
+      video: state.onHold ? null : screenTrack || (cameraTrack?.enabled ? cameraTrack : null) }),
   };
 };
 

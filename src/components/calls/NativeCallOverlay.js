@@ -1,3 +1,4 @@
+import CallParticipantPicker from './CallParticipantPicker';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,6 +23,7 @@ import UserAvatar from '../common/UserAvatar';
 import BrandLogoMark from '../brand/BrandLogoMark';
 import SharedScreenViewer from './SharedScreenViewer';
 import { createNativeCallMedia } from '../../services/nativeCallMediaService';
+import { createConferencePeers, conferencePeerIds } from '../../utils/callConferencePeers.cjs';
 import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges, watchCallInterruptions } from '../../services/nativeAudioRouteService';
 import { useRealtime } from '../../context/RealtimeContext';
 import { AuthContext } from '../../context/AuthContext';
@@ -29,10 +31,14 @@ import { voiceMonitorService } from '../../services/voiceMonitorService';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 let RTCView = null;
+let CallPeer = null;
+let CallStream = null;
 let ScreenCapturePickerView = null;
 try {
   const WebRTC = require('react-native-webrtc');
   RTCView = WebRTC.RTCView;
+  CallPeer = WebRTC.RTCPeerConnection;
+  CallStream = WebRTC.MediaStream;
   ScreenCapturePickerView = WebRTC.ScreenCapturePickerView;
 } catch (_error) {
   // WebRTC native code is optional at module load so the UI can explain call failures.
@@ -198,6 +204,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     });
   }
   const media = mediaRef.current;
+  const conferenceRef = useRef(null);
+  const [conferenceStreams, setConferenceStreams] = useState([]);
 
   const [remoteMediaMode, setRemoteMediaMode] = useState(null);
   const [remoteVideoAccepted, setRemoteVideoAccepted] = useState(false);
@@ -207,6 +215,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const [showParticipants, setShowParticipants] = useState(false);
   const [showAudioRoutes, setShowAudioRoutes] = useState(false);
   const [participantUserId, setParticipantUserId] = useState('');
+  const [showParticipantPicker, setShowParticipantPicker] = useState(false);
+  useEffect(() => { setShowParticipantPicker(false); setParticipantUserId(''); }, [activeCall?.callId]);
   const [recentRoomHistory, setRecentRoomHistory] = useState([]);
 
   const callId = activeCall?.callId;
@@ -244,8 +254,39 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     if (callStatus !== 'accepted') return;
 
     const call = activeCallRef.current;
-    void media.start(call, { initiator: call?.direction === 'outgoing' }).catch(showMediaError);
+    let current = true;
+    void media.start(call, { initiator: !call?.roomGuest && call?.direction === 'outgoing' }).then(peer => {
+      if (!current || !peer || !CallPeer || !CallStream) return;
+      conferenceRef.current = createConferencePeers({
+        Peer: CallPeer, Stream: CallStream, configuration: { iceServers: media.getConferenceIceServers() },
+        tracks: media.getConferenceTracks, publish: setConferenceStreams,
+        send: payload => emitSignalRef.current?.('call:conference:signal', { callId: call.callId, ...payload }),
+      });
+      void emitSignalRef.current?.('call:conference:ready', { callId: call.callId });
+    }).catch(showMediaError);
+    return () => {
+      current = false;
+      conferenceRef.current?.close();
+      conferenceRef.current = null;
+      setConferenceStreams([]);
+    };
   }, [callId, callStatus, callType, callDirection, media, showMediaError]);
+
+  useEffect(() => {
+    void conferenceRef.current?.updateTracks().catch(() => {});
+  }, [mediaState.microphoneEnabled, mediaState.cameraEnabled, mediaState.screenSharing, mediaState.onHold, mediaState.localVideoStream]);
+
+  useEffect(() => {
+    const offState = subscribe('call:conference:state', room => {
+      if (activeCallRef.current?.callId !== room.callId) return;
+      void conferenceRef.current?.sync(conferencePeerIds(room, user?.id), user?.id).catch(() => {});
+    });
+    const offSignal = subscribe('call:conference:signal', payload => {
+      if (activeCallRef.current?.callId !== payload.callId) return;
+      void conferenceRef.current?.signal(Number(payload.from), payload).catch(() => {});
+    });
+    return () => { offState(); offSignal(); };
+  }, [subscribe, user?.id]);
 
   useEffect(() => {
     if (!callId || callStatus !== 'accepted') return undefined;
@@ -334,12 +375,17 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
   const isIncoming = activeCall.direction === 'incoming' && activeCall.status === 'ringing';
   const isAccepted = activeCall.status === 'accepted';
+  const hostsCall = Number(activeCall.hostUserId || activeCall.caller?.id) === Number(user?.id);
+  const canSearchParticipants = ['super_admin', 'recruitment_admin', 'super_support_admin', 'super_financial_admin',
+    'financial_admin', 'super_lawyer', 'super_fumigation_admin', 'super_transportation_admin'].includes(user?.user_type);
   const isClosing = ENDED_STATUSES.includes(activeCall.status);
   const localUrl = getStreamUrl(mediaState.localVideoStream);
   const remoteUrl = getStreamUrl(mediaState.remoteStream);
   const videoRequest = remoteMediaMode === 'camera' && !mediaState.onHold && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
   const callOnHold = Boolean(mediaState.onHold || remoteMediaMode === 'hold');
-  const callStatusLabel = callOnHold ? ui('Call on hold') : mediaStatusLabel(mediaState.status, mediaState.videoEnabled);
+  const groupGuestConnected = activeCall.roomGuest && conferenceStreams.length > 0;
+  const callStatusLabel = callOnHold ? ui('Call on hold')
+    : mediaStatusLabel(groupGuestConnected ? 'connected' : mediaState.status, mediaState.videoEnabled);
   const outgoingStatusLabel = activeCall.receiverAlerted ? ui('Ringing…') : ui('Calling…');
   const hasRemoteVideo = !callOnHold && remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',
@@ -444,8 +490,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     await endCall(activeCall.callId);
   };
 
-  const handleAddParticipant = async () => {
-    const parsedId = Number(String(participantUserId).trim());
+  const handleAddParticipant = async (selectedId = participantUserId) => {
+    const parsedId = Number(String(selectedId).trim());
     if (!activeCall?.callId || !parsedId || !addCallParticipant) return;
 
     const response = await addCallParticipant({
@@ -456,6 +502,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
     if (response?.success) {
       setParticipantUserId('');
+      setShowParticipantPicker(false);
+      Toast.show({ type: 'info', text1: ui('Call invitation sent') });
     } else {
       Toast.show({
         type: 'error',
@@ -531,7 +579,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
                 {participantRoleLabel(participant.role)} · {participantStatusLabel(participant.status)}
               </AppText>
             </View>
-            {isAccepted && isHost && !isCurrentHost ? (
+            {isAccepted && isHost && !isCurrentHost && isPrimary ? (
               <TouchableOpacity
                 accessibilityLabel={ui('Make host')}
                 accessibilityRole="button"
@@ -541,7 +589,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
                 <Icon name="arrow-redo-outline" size={17} color={colors.white} />
               </TouchableOpacity>
             ) : null}
-            {isAccepted && !isPrimary ? (
+            {isAccepted && isHost && !isPrimary ? (
               <TouchableOpacity
                 accessibilityLabel={ui('Remove participant')}
                 accessibilityRole="button"
@@ -554,7 +602,17 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           </View>
         );
       })}
-      {isAccepted ? (
+      {isAccepted && hostsCall && canSearchParticipants ? (
+        <View style={{ gap: 6, marginTop: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showParticipantPicker }}
+            onPress={() => setShowParticipantPicker(value => !value)} style={styles.addParticipantSubmit}>
+            <AppText style={styles.addParticipantSubmitText}>{ui('Add participant')}</AppText>
+          </TouchableOpacity>
+          {showParticipantPicker && <CallParticipantPicker key={callId} callId={callId}
+            searchPeople={emitCallSignal} addPerson={handleAddParticipant} />}
+        </View>
+      ) : null}
+      {isAccepted && hostsCall && !canSearchParticipants && activeCall.disputeId ? (
         <View style={styles.addParticipantRow}>
           <TextInput
             value={participantUserId}
@@ -621,6 +679,14 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const FooterContainer = sharedLandscape ? ScrollView : View;
   const renderCallFooter = () => (
       <FooterContainer style={[styles.liveFooter, viewingSharedScreen && styles.sharedFooter, sharedLandscape && styles.sharedLandscapeFooter]}>
+        {conferenceStreams.length > 0 && <ScrollView horizontal style={{ maxHeight: 94 }}>
+          {conferenceStreams.map(({ id, stream }) => (
+            <View key={id} style={{ width: 124, marginRight: 8 }}>
+              {RTCView && stream.getVideoTracks().length > 0 && <RTCView streamURL={stream.toURL()} objectFit="contain" style={{ height: 68, width: '100%' }} />}
+              <AppText style={styles.panelBody} numberOfLines={1}>{displayParticipants.find(person => Number(person.id) === id)?.name || ui('Participant')}</AppText>
+            </View>
+          ))}
+        </ScrollView>}
         {showParticipants ? renderParticipantPanel() : null}
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>

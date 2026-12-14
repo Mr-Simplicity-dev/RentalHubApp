@@ -159,7 +159,7 @@ export const RealtimeProvider = ({ children }) => {
       if (!token || disposed) return;
 
       const socket = io(API_ORIGIN, {
-        auth: { token },
+        auth: { token, callConference: 1 },
         reconnection: true,
         reconnectionAttempts: Infinity,
         reconnectionDelay: 800,
@@ -202,7 +202,8 @@ export const RealtimeProvider = ({ children }) => {
         });
       });
       socket.on('call:incoming', (call = {}) => {
-        if (!disposed) setActiveCall({ ...call, direction: 'incoming' });
+        if (!disposed) setActiveCall(current => call.roomInvite && current?.status === 'accepted'
+          ? current : { ...call, direction: 'incoming' });
       });
       socket.on('call:outgoing', (call = {}) => {
         if (!disposed) setActiveCall({ ...call, direction: 'outgoing' });
@@ -234,8 +235,17 @@ export const RealtimeProvider = ({ children }) => {
         terminalCalls.add(call.callId);
         recoveryGeneration++;
         dismissCall(call.callId);
-        if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'ended' }));
+        if (!disposed) setActiveCall(current => current?.callId && current.callId !== call.callId
+          ? current : { ...(current || {}), ...call, status: 'ended' });
         scheduleCallClear(1200, call.callId);
+      });
+      socket.on('call:conference:invite-expired', ({ callId, expiresAt } = {}) => {
+        if (!disposed) setActiveCall(current => current?.roomInvite && current.status === 'ringing'
+          && current.callId === callId && (!expiresAt || current.expiresAt === expiresAt) ? null : current);
+      });
+      socket.on('call:conference:state', (room = {}) => {
+        if (!disposed) setActiveCall(current => current?.callId === room.callId && current.status === 'accepted'
+          ? { ...current, participants: room.people } : current);
       });
       socket.on('call:room:updated', (room = {}) => {
         if (!disposed) {
