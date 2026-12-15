@@ -13,7 +13,7 @@ import Toast from 'react-native-toast-message';
 import { notificationService } from '../../services/notificationService';
 import { syncAppIconBadge } from '../../services/appBadgeService';
 import useUnreadActivity from '../../hooks/useUnreadActivity';
-import { openNotificationDestination, openNotificationLink } from '../../navigation/navigationRef';
+import { isPropertyRequestQueueNotification, openNotificationDestination, openNotificationLink } from '../../navigation/navigationRef';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
@@ -107,7 +107,14 @@ const NotificationsScreen = ({ navigation, route }) => {
     void markOne(item);
     const link = item.link || item.action_url || item.url;
     if ((item.type || item.notification_type) === 'missed_call') { setHistoryRequest(Date.now()); return; }
-    if (!link && openNotificationDestination(item)) return;
+    const opensRequestQueue = isPropertyRequestQueueNotification(item);
+    if (!link || opensRequestQueue) {
+      if (openNotificationDestination(item)) return;
+      if (opensRequestQueue) {
+        Toast.show({ type: 'info', text1: ui("Property Requests is unavailable for this account.") });
+        return;
+      }
+    }
     if (!link) return;
     try {
       const opened = await openNotificationLink(link);

@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import React, { createContext, useContext, useEffect } from 'react';
 import { AppState, NativeModules } from 'react-native';
 import {
+  isPropertyRequestQueueNotification,
   navigationRef,
   openNotificationDestination,
   openNotificationLink,
@@ -40,6 +41,10 @@ export const openResponse = (response, { isActive = () => true, timers } = {}) =
       return;
     }
     if (openNotificationDestination(data)) return;
+    if (isPropertyRequestQueueNotification(data)) {
+      openNotificationDestination({ screen: 'Notifications' });
+      return;
+    }
     if (data.link) {
       void openNotificationLink(data.link).then((opened) => {
         if (!opened && isActive()) openNotificationDestination({ screen: 'Notifications' });

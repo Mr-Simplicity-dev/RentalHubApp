@@ -31,8 +31,24 @@ const navigateMainTab = (screen, params) => {
   return navigateIfAvailable(screen, params);
 };
 
+export const isPropertyRequestQueueNotification = (data = {}) => [
+  'tenant_property_request',
+  'tenant_property_request_assignment',
+  'tenant_property_request_lga_admin',
+].includes(data.type || data.notification_type);
+
+const isPropertyRequestQueueLink = (link) => {
+  const raw = String(link || '').trim();
+  if (!/^\/(?!\/)|^https:\/\/(?:www\.)?rentalhub\.com\.ng\//i.test(raw)) return false;
+  const path = getPathFromLink(raw).split(/[?#]/)[0];
+  const search = new URLSearchParams(raw.split('?')[1]?.split('#')[0] || '');
+  return /^\/(?:super-admin|admin(?:\/(?:super|state|lga)-support-dashboard)?)\/?$/i.test(path)
+    && search.get('tab') === 'property_requests';
+};
+
 export const openRentalHubLinkInApp = (link) => {
   if (!navigationRef.isReady()) return false;
+  if (isPropertyRequestQueueLink(link)) return navigateIfAvailable('AdminPropertyRequests');
 
   const query = String(link || '').split(/[?#]/)[1]?.split('#')[0] || '';
   const search = new URLSearchParams(query);
@@ -156,6 +172,7 @@ export const openRentalHubLinkInApp = (link) => {
 
 export const openNotificationLink = async (link) => {
   if (openRentalHubLinkInApp(link)) return true;
+  if (isPropertyRequestQueueLink(link)) return false;
 
   const raw = String(link || '').trim();
   if (!raw) return false;
@@ -181,6 +198,8 @@ export const openNotificationLink = async (link) => {
 
 export const openNotificationDestination = (data = {}) => {
   if (!navigationRef.isReady()) return false;
+
+  if (isPropertyRequestQueueNotification(data)) return navigateIfAvailable('AdminPropertyRequests');
 
   const type = String(data.type || data.notification_type || '');
   if (data.screen === 'CallHistory' || type === 'missed_call') {

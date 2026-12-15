@@ -113,6 +113,27 @@ test('admin property notifications open the native property approvals list', () 
   assert.equal(navigation.calls[1].params, undefined);
 });
 
+test('staff property request alerts use the native queue, including earlier website links', async () => {
+  const navigation = loadNavigationRef();
+  navigation.state.routeNames = ['AdminPropertyRequests'];
+  for (const data of [
+    { type: 'tenant_property_request', link: '/admin/super-support-dashboard' },
+    { notification_type: 'tenant_property_request_assignment', action_url: '/admin?tab=property_requests' },
+    { type: 'tenant_property_request_lga_admin', link: '/admin?tab=property_requests' },
+  ]) assert.equal(navigation.openNotificationDestination(data), true);
+
+  assert.equal(await navigation.openNotificationLink('/admin?tab=property_requests'), true);
+  assert.equal(await navigation.openNotificationLink('https://rentalhub.com.ng/admin/state-support-dashboard?tab=property_requests'), true);
+  assert.deepEqual(navigation.calls.map(call => call.name), Array(5).fill('AdminPropertyRequests'));
+  assert.deepEqual(navigation.linkCalls, []);
+  assert.equal(navigation.isPropertyRequestQueueNotification({ type: 'tenant_property_request_landlord' }), false);
+
+  navigation.state.routeNames = ['Notifications'];
+  assert.equal(navigation.openNotificationDestination({ type: 'tenant_property_request' }), false);
+  assert.equal(await navigation.openNotificationLink('/admin?tab=property_requests'), false);
+  assert.deepEqual(navigation.linkCalls, []);
+});
+
 
 test('notification search groups newest updates by local day across months and years', () => {
   const { getNotificationSections } = require('../src/utils/notificationSections.cjs');

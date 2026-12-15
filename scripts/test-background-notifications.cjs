@@ -18,10 +18,10 @@ function pushFixture(oldChannel = { importance: 3, sound: 'default' }) {
     getExpoPushTokenAsync: async () => ({ data: 'ExpoPushToken[test-only]' }),
   };
   const mocks = {
-    '@react-native-async-storage/async-storage': { setItem: async () => {} },
+    '@react-native-async-storage/async-storage': { getItem: async () => null, setItem: async () => {} },
     'expo-constants': { easConfig: { projectId: 'test-project' } }, 'expo-device': { isDevice: true, brand: 'Test', modelName: 'Phone', osBuildId: 'TEST' },
     'expo-notifications': notifications, 'react-native': { Platform: { OS: 'android' }, NativeModules: { RentalHubIncomingCalls: { prepareNotifications: async () => { state.prepared++; if (state.preparationFails) throw Error('Protection is not ready'); return true; } } } },
-    './api': { post: async (...args) => posts.push(args) },
+    './api': { post: async (...args) => { posts.push(args); return { data: {} }; } },
     '../navigation/navigationRef': { navigationRef: { getCurrentRoute: () => ({ name: state.route }) } },
   };
   const module = { exports: {} };
@@ -128,19 +128,21 @@ test('failed registration retries, refreshes a rotated token, and stops after lo
   vm.runInNewContext(compile('src/context/NotificationContext.js'), {
     module, exports: module.exports, require: name => { assert.ok(name in mocks, name); return mocks[name]; }, Date, Set,
     console: { warn() {} }, setInterval: () => 999, clearInterval() {},
-    setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: id => timers.delete(id),
+    setTimeout: (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId; }, clearTimeout: id => timers.delete(id),
   });
   const root = createRoot(document.createElement('div'));
   const render = (signedIn, loading = false) => root.render(h(AuthContext.Provider, { value: { isAuthenticated: signedIn, user: signedIn ? { id: 2 } : null, loading } }, h(RealtimeContext.Provider,{value:realtime},h(module.exports.NotificationProvider, null, 'App'))));
   try {
     await React.act(async () => render(false, true)); assert.equal(registrations.length, 0);
     await React.act(async () => render(true)); assert.equal(registrations.length, 1); assert.equal(registrations[0].requestPermission, true);
-    const retry = [...timers.values()][0]; await React.act(async () => retry());
+    const retry = [...timers.values()].find(timer => timer.delay === 3000);
+    assert.ok(retry);
+    await React.act(async () => retry.fn());
     assert.equal(registrations.length, 2); assert.equal(registrations[1].requestPermission, false);
     await React.act(async () => tokenListener()); assert.equal(registrations.length, 3);
     await React.act(async () => appListener('active')); assert.equal(registrations.length, 3);
     await React.act(async () => events.get('unread:changed')());
-    await React.act(async () => [...timers.values()].at(-1)());
+    await React.act(async () => [...timers.values()].findLast(timer => timer.delay === 150).fn());
     assert.ok(syncs.includes('realtime_unread_change'));
     await React.act(async () => render(false));
     assert.equal(events.size,0);
@@ -158,8 +160,13 @@ test('a cold notification tap waits for navigation, falls back safely, and stops
     '../services/notificationService': { notificationService: { markAsRead: async id => reads.push(id) } },
     '../services/appBadgeService': { syncAppIconBadge: async () => {} },
     '../navigation/navigationRef': {
+      isPropertyRequestQueueNotification: data => data.type === 'tenant_property_request',
       navigationRef: { isReady: () => state.ready },
-      openNotificationDestination: data => { if (data.screen === 'Notifications') { routes.push('Notifications'); return true; } return false; },
+      openNotificationDestination: data => {
+        if (data.type === 'tenant_property_request' && state.canReview) { routes.push('AdminPropertyRequests'); return true; }
+        if (data.screen === 'Notifications') { routes.push('Notifications'); return true; }
+        return false;
+      },
       openNotificationLink: async link => { if (link === '/properties/42') { routes.push('PropertyDetail'); return true; } return false; },
     },
   };
@@ -168,13 +175,19 @@ test('a cold notification tap waits for navigation, falls back safely, and stops
     module, exports: module.exports, require: name => mocks[name], Set,
     setTimeout: fn => { pending.set(++next, fn); return next; },
   });
-  const response = link => ({ notification: { request: { content: { data: { notificationId: '7', link } } } } });
+  const response = (link, type) => ({ notification: { request: { content: { data: { notificationId: '7', link, type } } } } });
   module.exports.openResponse(response('/properties/42'), { isActive: () => state.active, timers: new Set() });
   assert.equal(reads.length, 0); assert.equal(routes.length, 0);
   state.ready = true; [...pending.values()][0](); await Promise.resolve();
   assert.deepEqual(routes, ['PropertyDetail']); assert.deepEqual(reads, ['7']);
   module.exports.openResponse(response('/unknown-private-route'));
   await Promise.resolve();
+  assert.equal(routes.at(-1), 'Notifications');
+  state.canReview = true;
+  module.exports.openResponse(response('/admin/lga-support-dashboard', 'tenant_property_request'));
+  assert.equal(routes.at(-1), 'AdminPropertyRequests');
+  state.canReview = false;
+  module.exports.openResponse(response('/admin/lga-support-dashboard', 'tenant_property_request'));
   assert.equal(routes.at(-1), 'Notifications');
   state.ready = false; pending.clear();
   module.exports.openResponse(response('/properties/42'), { isActive: () => state.active, timers: new Set() });

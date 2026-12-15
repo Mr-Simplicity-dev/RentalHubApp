@@ -22,6 +22,7 @@ export const DashboardScreen = ({
   refreshing = false,
   onRefresh,
   contentContainerStyle,
+  keyboardShouldPersistTaps,
 }) => {
   useInterfaceLanguage();
   const { reduceMotion } = useAccessibilityPreferences();
@@ -36,6 +37,7 @@ export const DashboardScreen = ({
           contentContainerStyle={[styles.content, contentContainerStyle]}
           onScroll={tourScroll.onScroll}
           scrollEventThrottle={16}
+          keyboardShouldPersistTaps={keyboardShouldPersistTaps}
           refreshControl={
             onRefresh ? (
               <RefreshControl

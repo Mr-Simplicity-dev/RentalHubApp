@@ -46,6 +46,7 @@ test('Customer Support shows the detailed report and keeps the working shortcuts
     },
     '../../components/dashboard/WorkspaceBoard': buttonBoard,
     '../../components/dashboard/PropertyProtectionEntry': () => 'Property Protection',
+    '../../components/dashboard/NationalSupportReports': () => 'Download reports',
   };
   const module = { exports: {} };
   runInNewContext(source, {
@@ -69,11 +70,17 @@ test('Customer Support shows the detailed report and keeps the working shortcuts
       assert.ok(host.textContent.includes(metric), metric);
     }
     assert.ok(host.textContent.includes('Property Protection'));
+    assert.ok(host.textContent.includes('Download reports'));
     const buttons = [...host.querySelectorAll('button')];
     assert.ok(!buttons.some(button => button.textContent === 'Support Dashboard'));
     buttons.find(button => button.textContent === 'Support Tickets').click();
     buttons.find(button => button.textContent === 'Assisted registration').click();
     assert.deepEqual(destinations, ['SupportTickets', 'AssistedRegistration']);
+    const { AuthContext } = dependencies['../../context/AuthContext'];
+    await React.act(async () => root.render(React.createElement(AuthContext.Provider, {
+      value: { user: { user_type: 'state_support_admin' } },
+    }, React.createElement(module.exports.default, { navigation: { setOptions() {} } }))));
+    assert.ok(!host.textContent.includes('Download reports'));
   } finally {
     await React.act(async () => root.unmount());
     dom.window.close();

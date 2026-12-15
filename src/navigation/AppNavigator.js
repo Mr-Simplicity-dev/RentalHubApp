@@ -74,6 +74,7 @@ import FumigationLiveTrackingScreen from '../screens/services/FumigationLiveTrac
 import TransportationLiveTrackingScreen from '../screens/services/TransportationLiveTrackingScreen';
 
 import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import AdminPropertyRequestsScreen from '../screens/admin/AdminPropertyRequestsScreen';
 import AdminUsersScreen from '../screens/admin/AdminUsersScreen';
 import AdminPropertiesScreen from '../screens/admin/AdminPropertiesScreen';
 import AdminApplicationsScreen from '../screens/admin/AdminApplicationsScreen';
@@ -503,8 +504,9 @@ const WebAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOpti
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
-const ServiceAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
+const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Navigator screenOptions={screenOptions}>
     <Stack.Screen name="ServiceOperationsDashboard" component={ServiceOperationsDashboardScreen} options={{ title: "Service Operations" }} />
+    {canReviewPropertyRequests && <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />}
     <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
@@ -761,6 +763,7 @@ const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceL
 
 const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
     <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: "Admin Dashboard" }} />
+    <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />
     <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
     <Stack.Screen name="PropertyAlertRequest" component={PropertyAlertRequestScreen} options={{ title: "Submit Request" }} />
     <Stack.Screen name="AdminUsers" component={AdminUsersScreen} options={{ title: "Users" }} />
@@ -806,6 +809,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
   </Stack.Navigator>); };
 
 const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  return (<Stack.Navigator initialRouteName={initialRouteName} screenOptions={screenOptions}>
+    {initialRouteName === 'SuperAdminDashboard' && <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />}
     <Stack.Screen name="StaffIdentityManagement" component={StaffIdentityManagementScreen} options={{ title: "Staff Identity Management" }} />
     <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: "Super Admin" }} />
     <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Explore homes" }} />
@@ -956,6 +960,7 @@ const FinancialAdminRoot = ({ initialRouteName = 'FinancialAdminDashboard' }) =>
 
 const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
     <Stack.Screen name="StateAdminDashboard" component={StateAdminDashboardScreen} options={{ title: "State Admin" }} />
+    <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />
     <Stack.Screen name="StateAdminFinance" component={StateAdminFinanceScreen} options={{ title: "Commissions & Withdrawals" }} />
     <Stack.Screen name="StateAdminMigrations" component={StateAdminMigrationsScreen} options={{ title: "Property Approvals" }} />
     <Stack.Screen name="AdminPropertyDetail" component={AdminPropertyDetailScreen} options={{ title: "Property Details" }} />
@@ -1099,8 +1104,9 @@ const RoleRouter = ({ userType }) => {
       return <StateAdminRoot />;
     case 'lga_support_admin':
     case 'state_support_admin':
-    case 'zonal_support_admin':
     case 'super_support_admin':
+      return <ServiceAdminRoot canReviewPropertyRequests />;
+    case 'zonal_support_admin':
     case 'transportation_admin':
     case 'lga_transportation_admin':
     case 'state_transportation_admin':

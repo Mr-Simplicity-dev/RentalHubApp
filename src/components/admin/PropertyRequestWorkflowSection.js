@@ -124,13 +124,15 @@ const PropertyRequestWorkflowSection = ({
         requests.map((item) => (
           <View key={item.id} style={styles.card}>
             <AppText style={styles.cardTitle}>
-              {item.tenant_name || "Tenant"} · {item.state_name || "State"}
-              {item.lga_name ? ` · ${item.lga_name ?? "{value0}"}` : ''}
+              {item.full_name || "Tenant"} · {item.state_name || "State"}
+              {item.lga_name ? ` · ${item.lga_name}` : ''}
             </AppText>
-            <AppText style={styles.meta}>{"Status: "}{item.status}</AppText>
-            {item.budget_min || item.budget_max ? (
-              <AppText style={styles.meta}>{"Budget: ₦"}{Number(item.budget_min || 0).toLocaleString()} - ₦
-                {Number(item.budget_max || 0).toLocaleString()}
+            <AppText style={styles.meta}>{"Status: "}{statusOptions.find(([value]) => value === item.workflow_status)?.[1] || item.workflow_status}</AppText>
+            {item.min_price != null || item.max_price != null ? (
+              <AppText style={styles.meta}>{"Budget: "}{[
+                item.min_price == null ? null : `₦${Number(item.min_price).toLocaleString()}`,
+                item.max_price == null ? null : `₦${Number(item.max_price).toLocaleString()}`,
+              ].filter(Boolean).join(' – ')}
               </AppText>
             ) : null}
             {mode === "support" ? (

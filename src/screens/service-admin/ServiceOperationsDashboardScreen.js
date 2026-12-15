@@ -19,6 +19,7 @@ import {
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
+import NationalSupportReports from '../../components/dashboard/NationalSupportReports';
 
 const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -160,7 +161,8 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       ];
 
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadOverview}>
+    <DashboardScreen refreshing={loading} onRefresh={loadOverview}
+      keyboardShouldPersistTaps={supportDashboard && isSuperSupport ? 'handled' : undefined}>
       <DashboardHero
         eyebrow={profile.eyebrow}
         title={profile.title}
@@ -186,6 +188,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         </MetricGrid>
       )}
 
+      {supportDashboard && isSuperSupport && <NationalSupportReports role={user.user_type} />}
       {supportDashboard && <PropertyProtectionEntry />}
 
       <DashboardSection title={"Mobile workspaces"}>
