@@ -34,7 +34,7 @@ const SupportScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen>
-      <DisputeHandoverPanel/><SupportContactForms/>
+
       <TourTarget id={tourId} padding={6} radius={18}>
         <View style={styles.brandRow}>
           <BrandMark compact />
@@ -56,6 +56,9 @@ const SupportScreen = ({ navigation }) => {
           <ActionRow title={ui("Coverage assistance")} tourTarget={user?.user_type==='landlord'?'landlord_assistance':'tenant_assistance'} subtitle={ui("Check paid coverage and request private assistance.")} icon="shield-checkmark-outline" onPress={() => navigation.navigate('Assistance')} />
         </> : null}
       </DashboardSection>
+
+      <DisputeHandoverPanel />
+      <SupportContactForms />
 
       <DashboardSection title={ui("Get in touch")}>
         <View style={styles.contactCard}>

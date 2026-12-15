@@ -660,16 +660,16 @@ const MessagesScreen = ({ navigation, route }) => {
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View {...messageTourTarget} style={styles.header}>
-        <View>
+        <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("INBOX")}</AppText>
-          <AppText style={styles.title}>{ui("Messages")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Messages")}</AppText>
         </View>
         {canCompose ? (
           <TouchableOpacity
-            accessibilityLabel={ui("Start a conversation")}
+            accessibilityRole="button" accessibilityLabel={ui("Start a conversation")}
             onPress={showNewConversation}
             style={styles.newButton}>
-            <Icon name="create-outline" size={21} color={colors.white} />
+            <Icon name="create-outline" size={21} color={colors.navy} />
           </TouchableOpacity>
         ) : (
           <View style={styles.headerIcon}>
@@ -687,7 +687,7 @@ const MessagesScreen = ({ navigation, route }) => {
             <View style={styles.searchField}>
               <Icon name="search-outline" size={20} color={colors.muted} />
               <TextInput
-                onChangeText={setQuery}
+                accessibilityLabel={ui("Search conversations")} onChangeText={setQuery}
                 placeholder={ui("Search conversations")}
                 placeholderTextColor="#96A2B8"
                 style={styles.searchInput}
@@ -829,9 +829,12 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 12,
   },
+  headerCopy: { flex: 1, minWidth: 0 },
   header: {
     alignItems: 'center',
-    borderBottomColor: colors.border,
+    gap: 12,
+    backgroundColor: colors.navy,
+    borderBottomColor: colors.gold,
     borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -839,14 +842,14 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   eyebrow: {
-    color: colors.blue,
+    color: colors.gold,
     fontFamily: typography.bold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
   },
   title: {
-    color: colors.ink,
+    color: colors.white,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
     lineHeight: 32,
@@ -855,7 +858,7 @@ const styles = StyleSheet.create({
   },
   newButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.gold,
     borderRadius: 22,
     height: 44,
     justifyContent: 'center',

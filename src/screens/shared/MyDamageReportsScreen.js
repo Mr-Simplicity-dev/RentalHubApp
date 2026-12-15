@@ -129,7 +129,7 @@ const MyDamageReportsScreen = ({ navigation }) => {
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("PROPERTY REPORTS")}</AppText>
-          <AppText style={styles.title}>{ui("Property reports")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Property reports")}</AppText>
         </View>
         <View style={styles.headerSpacer} />
       </View>

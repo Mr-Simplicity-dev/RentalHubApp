@@ -974,9 +974,13 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
       >
-        <View style={[styles.card, isAccepted && styles.liveCard]}>
-          {isAccepted ? renderLiveCall() : renderRingingCall()}
-        </View>
+        {isAccepted ? (
+          <View style={[styles.card, styles.liveCard]}>{renderLiveCall()}</View>
+        ) : (
+          <ScrollView style={styles.ringingScroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.card}>{renderRingingCall()}</View>
+          </ScrollView>
+        )}
       </View>
     </Modal>
   );
@@ -1009,6 +1013,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#020817',
     paddingHorizontal: 0,
   },
+  ringingScroll: { maxWidth: 430, width: '100%', flexGrow: 0, flexShrink: 1 },
   card: {
     alignItems: 'center',
     backgroundColor: colors.white,

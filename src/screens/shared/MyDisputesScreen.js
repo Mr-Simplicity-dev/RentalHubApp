@@ -157,10 +157,10 @@ const MyDisputesScreen = ({ navigation }) => {
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("CONFLICT RESOLUTION")}</AppText>
-          <AppText style={styles.title}>{ui("My disputes")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("My disputes")}</AppText>
         </View>
         <TouchableOpacity
-          accessibilityLabel={ui("Create dispute")}
+          accessibilityRole="button" accessibilityLabel={ui("Create dispute")}
           onPress={() => setCreateOpen(true)}
           style={styles.createButton}>
           <Icon name="add" size={24} color={colors.blue} />

@@ -7,7 +7,7 @@ const recruitmentCopy = require('../../i18n/recruitmentCopy.cjs');
 import LanguageSkillsField from '../../components/common/LanguageSkillsField';
 const {requiresLanguages,validateSkills}=require('../../data/languagePolicy.cjs');
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Share, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Linking, Share, ScrollView, useWindowDimensions, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import TextInput from '../../components/common/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -42,6 +42,9 @@ const emptyForm = {
 
 const CareersScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
+  const scrollRef = useRef(null);
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width < 420 || fontScale > 1.2;
   const {language}=useLanguage();
   const careerTourProps=useTourTarget('public_careers',{label:ui("Careers and volunteering")});
   const copy=recruitmentCopy[language]||recruitmentCopy.en;
@@ -153,6 +156,18 @@ const CareersScreen = ({ navigation, route }) => {
   );
 
   const volunteer=selectedRole?.opportunity_type==='volunteer';
+
+  const chooseRole = (role) => {
+    setSelectedRoleId(role.id);
+    updateField('application_track', 'standard');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const returnToOpportunities = () => {
+    setSelectedRoleId(null);
+    setTurnstileToken('');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
   useEffect(()=>{setForm(previous=>({...previous,preferred_service_state:selectedRole?.service_state?(states.find(state=>state.name===selectedRole.service_state)?.displayName||selectedRole.service_state):'',preferred_service_lga:''}));},[selectedRole?.id,selectedRole?.service_state]);
   const intakeOpen=status?.is_active===true||status?.volunteer_applications_enabled===true;
   const visibleRoles=roles.filter(role=>opportunityFilter==='all'||(role.opportunity_type||'employment')===opportunityFilter);
@@ -257,7 +272,7 @@ const CareersScreen = ({ navigation, route }) => {
   return (
     <SafeAreaView {...careerTourProps} edges={['top']} style={styles.safeArea}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <PremiumHero
         eyebrow={ui("Careers")}
         title={ui("Join RentalHub")}
@@ -265,6 +280,15 @@ const CareersScreen = ({ navigation, route }) => {
         icon="briefcase-outline"
       />
 
+      {error ? <AppText accessibilityRole="alert" style={styles.errorText}>{error}</AppText> : null}
+
+      {intakeOpen && selectedRole && !submittedApplication ? (
+        <TouchableOpacity accessibilityRole="button" disabled={submitting} onPress={returnToOpportunities} style={styles.backButton}>
+          <AppText style={styles.backButtonText}>{ui("Back")}</AppText>
+        </TouchableOpacity>
+      ) : null}
+
+      {(!intakeOpen || !selectedRole) && !submittedApplication ? <>
       <View style={styles.noticeCard}>
         <AppText style={styles.noticeTitle}>{intakeOpen ? copy.opportunities_title : ui('Recruitment is currently closed')}</AppText>
         <AppText style={styles.noticeText}>
@@ -272,28 +296,24 @@ const CareersScreen = ({ navigation, route }) => {
         </AppText>
       </View>
 
-      {error ? <AppText style={styles.errorText}>{error}</AppText> : null}
 
-<AppText style={styles.sectionTitle}>{copy.opportunities_title}</AppText>
-      <View style={styles.chipRow}>{['all','employment','volunteer'].map(type=><TouchableOpacity key={type} accessibilityRole="button" accessibilityState={{selected:opportunityFilter===type}} style={[styles.chip,opportunityFilter===type&&styles.chipActive]} onPress={()=>{setOpportunityFilter(type);setSelectedRoleId('');}}><AppText style={styles.chipText}>{copy['opportunity_'+type]}</AppText></TouchableOpacity>)}</View>
+      <View style={styles.chipRow}>{['all','employment','volunteer'].map(type=><TouchableOpacity key={type} accessibilityRole="button" accessibilityState={{selected:opportunityFilter===type}} style={[styles.chip,opportunityFilter===type&&styles.chipActive]} onPress={()=>{setOpportunityFilter(type);setSelectedRoleId('');}}><AppText style={[styles.chipText, opportunityFilter === type && styles.chipTextActive]}>{copy['opportunity_'+type]}</AppText></TouchableOpacity>)}</View>
       {volunteerBrowsing ? <View style={styles.noticeCard}><AppText style={styles.noticeTitle}>{copy.volunteer_free}</AppText><AppText style={styles.noticeText}>{copy.volunteer_notice}</AppText></View> : null}
       {visibleRoles.length > 0 ? (
         <View style={styles.roleGrid}>
           {visibleRoles.map((role) => {
-            const active = String(role.id) === String(selectedRoleId);
+
             const isVolunteerRole = role.opportunity_type === "volunteer";
             return (
               <View
                 key={role.id}
-                style={[styles.roleCard, active && styles.roleCardActive]}
+                style={[styles.roleCard, singleColumn && styles.roleCardWide]}
               >
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {setSelectedRoleId(role.id);updateField('application_track','standard');}}
-                >
-                  <AppText style={[styles.roleTitle, active && styles.roleTitleActive]}>{role.title}</AppText>
-                  <AppText style={styles.roleMeta}>{isVolunteerRole?copy.volunteer_position:copy.employment_position}</AppText>
-                  <AppText style={styles.roleMeta}>{isVolunteerRole?copy.volunteer_free:('₦'+Number(role.application_fee||0).toLocaleString()+ui(" standard"))}</AppText>
+                <AppText accessibilityRole="header" style={styles.roleTitle}>{role.title}</AppText>
+                <AppText style={styles.roleMeta}>{isVolunteerRole ? copy.volunteer_position : copy.employment_position}</AppText>
+                <AppText style={styles.roleMeta}>{isVolunteerRole ? copy.volunteer_free : ('₦'+Number(role.application_fee||0).toLocaleString()+ui(" standard"))}</AppText>
+                <TouchableOpacity accessibilityRole="button" disabled={!intakeOpen} style={styles.applyButton} onPress={() => chooseRole(role)}>
+                  <AppText style={styles.applyButtonText}>{isVolunteerRole ? copy.apply_volunteer : copy.apply_employment}</AppText>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -313,7 +333,9 @@ const CareersScreen = ({ navigation, route }) => {
         <AppText style={styles.emptyText}>{copy.no_opportunities}</AppText>
       )}
 
-      {selectedRole ? (
+      </> : null}
+
+      {intakeOpen && selectedRole && !submittedApplication ? (
         <View style={styles.selectionCard}>
           <AppText style={styles.selectionTitle}>{ui("Selected role")}</AppText>
           <AppText style={styles.selectionText}>{selectedRole.title}</AppText>
@@ -409,7 +431,7 @@ const CareersScreen = ({ navigation, route }) => {
           onError={() => setTurnstileToken('')}
         />
 
-        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={submitting||(volunteer&&(!form.preferred_service_state||!form.preferred_service_lga))||(requiresLanguages(selectedRole)&&(()=>{try{validateSkills(form.language_skills);return false;}catch{return true;}})())}>
+        <TouchableOpacity accessibilityRole="button" style={styles.submitButton} onPress={handleSubmit} disabled={submitting||(volunteer&&(!form.preferred_service_state||!form.preferred_service_lga))||(requiresLanguages(selectedRole)&&(()=>{try{validateSkills(form.language_skills);return false;}catch{return true;}})())}>
           {submitting ? <ActivityIndicator color="#ffffff" /> : <AppText style={styles.submitButtonText}>{volunteer?copy.apply_volunteer:ui("Submit application")}</AppText>}
         </TouchableOpacity>
       </View>
@@ -509,9 +531,14 @@ const styles = StyleSheet.create({
     padding: 13,
     ...shadows.soft,
   },
-  roleCardActive: { borderColor: colors.blue, backgroundColor: colors.surfaceBlue },
+
+  roleCardWide: { width: '100%' },
+  applyButton: { minHeight: 44, padding: 10, marginTop: 12, borderRadius: radius.sm, backgroundColor: colors.gold, justifyContent: 'center', alignItems: 'center' },
+  applyButtonText: { color: colors.navy, fontFamily: typography.semibold, textAlign: 'center' },
+  backButton: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 14, marginBottom: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  backButtonText: { color: colors.navy, fontFamily: typography.semibold },
   roleTitle: { color: colors.ink, fontFamily: typography.bold },
-  roleTitleActive: { color: colors.blue },
+
   roleMeta: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18, marginTop: 4 },
   whatsappShareBtn: {
     marginTop: 10,
@@ -559,7 +586,7 @@ const styles = StyleSheet.create({
   trackText: { color: colors.text, fontSize: typeScale.xs, lineHeight: 18, fontFamily: typography.semibold },
   trackTextActive: { color: colors.white },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 8 },
   chipActive: { backgroundColor: colors.blue, borderColor: colors.blue },
   chipText: { color: colors.text, fontSize: typeScale.xs, lineHeight: 18, fontFamily: typography.semibold },
   chipTextActive: { color: colors.white },

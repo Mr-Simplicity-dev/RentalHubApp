@@ -179,11 +179,11 @@ const NotificationsScreen = ({ navigation, route }) => {
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("UPDATES")}</AppText>
-          <AppText style={styles.title}>{ui("Notifications")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Notifications")}</AppText>
         </View>
         <TouchableOpacity
           disabled={!unreadCount}
-          onPress={markAll}
+          accessibilityRole="button" onPress={markAll}
           style={styles.markAllButton}>
           <Icon name="checkmark-done" size={20} color={unreadCount ? colors.blue : colors.muted} />
         </TouchableOpacity>

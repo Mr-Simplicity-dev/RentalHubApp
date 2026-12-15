@@ -1,5 +1,5 @@
 import ChoiceChips from '../../components/common/ChoiceChips';
-import {PremiumPageHeader,StatusPill,EmptyPanel} from '../../components/common/PremiumLayout';
+import {PremiumHero,StatusPill,EmptyPanel} from '../../components/common/PremiumLayout';
 import {colors,typography,typeScale} from '../../theme';
 import { openPrivatePropertyFile } from "../../services/privatePropertyFileService";
 import {
@@ -510,7 +510,7 @@ export default function PropertyProtectionScreen({ navigation, route }) {
         contentContainerStyle={styles.page}
         keyboardShouldPersistTaps="handled"
       >
-        <PremiumPageHeader title={ui("Amana Property Protection")} subtitle={ui("Basic property registration and case reporting are free. A platform check does not guarantee ownership or freeze an official land record.")} actions={<Button title={ui("Refresh")} disabled={busy} variant="outline" size="sm" onPress={load}/>}/>
+        <PremiumHero variant="account" icon="shield-checkmark-outline" title={ui("Amana Property Protection")} subtitle={ui("Basic property registration and case reporting are free. A platform check does not guarantee ownership or freeze an official land record.")} right={<Button title={ui("Refresh")} disabled={busy} variant="gold" size="sm" style={{ maxWidth: '72%' }} onPress={load}/>}/>
         {error ? (
           <AppText accessibilityRole="alert" style={styles.error}>
             {ui(error)}

@@ -17,7 +17,7 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
     AppState: { currentState: 'active', addEventListener: () => ({ remove: noop }) },
     StyleSheet: { create: value => value, absoluteFillObject: {} },
     useWindowDimensions: () => ({ width: 390, height: 844 }),
-    ActivityIndicator: 'span', Modal: ({ children }) => React.createElement('div', null, children), TouchableOpacity: ({ onPress, accessibilityLabel, children, disabled }) => React.createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel, disabled }, children), View: ({ children }) => React.createElement('div', null, children),
+    ActivityIndicator: 'span', ScrollView: ({ children }) => React.createElement('div', null, children), Modal: ({ children }) => React.createElement('div', null, children), TouchableOpacity: ({ onPress, accessibilityLabel, children, disabled }) => React.createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel, disabled }, children), View: ({ children }) => React.createElement('div', null, children),
   };
   const auth = React.createContext({ user: { id: 123 } });
   function load(relative) {
