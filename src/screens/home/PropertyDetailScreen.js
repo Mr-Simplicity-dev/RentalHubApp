@@ -53,6 +53,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const propertyId = route?.params?.id;
   const { width } = useWindowDimensions();
+  const galleryHeight = Math.min(360, Math.max(226, Math.round(width * 0.72)));
   const { user, isAuthenticated } = useContext(AuthContext);
   const { connected, inviteCall } = useRealtime();
   const [property, setProperty] = useState(null);
@@ -385,7 +386,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.gallery}>
+        <View style={[styles.gallery, { height: galleryHeight }]}>
           <ScrollView
             horizontal
             onMomentumScrollEnd={(event) =>
@@ -399,12 +400,12 @@ const PropertyDetailScreen = ({ route, navigation }) => {
                   key={`${uri}-${index}`}
                   resizeMode="cover"
                   source={{ uri }}
-                  style={[styles.image, { width }]}
+                  style={{ width, height: galleryHeight }}
                 />
               ) : (
                 <BrandImagePlaceholder
                   key={`fallback-${index}`}
-                  style={[styles.image, { width }]}
+                  style={{ width, height: galleryHeight }}
                   title={ui("Property media pending")}
                 />
               )
@@ -436,17 +437,10 @@ const PropertyDetailScreen = ({ route, navigation }) => {
           ) : null}
         </View>
 
-        <TouchableOpacity accessibilityRole="button" onPress={()=>Linking.openURL('https://rentalhub.com.ng/api/properties/'+propertyId+'/share').catch(()=>Toast.show({type:'error',text1:ui('Could not open property preview')}))} style={{padding:12,alignItems:'center'}}><AppText style={{color:colors.blue}}>{ui('Watch or download public property preview')}</AppText></TouchableOpacity>
-        {property.video_url ? (
-          <View style={styles.videoWrap}>
-            <PropertyVideoPlayer uri={property.video_url} />
-          </View>
-        ) : null}
-
         <View style={styles.content}>
           <View style={styles.headingRow}>
             <View style={styles.headingCopy}>
-              <AppText style={styles.title}>{property.title || ui('Verified rental home')}</AppText>
+              <AppText accessibilityRole="header" style={styles.title}>{property.title || ui('Verified rental home')}</AppText>
               <View style={styles.locationRow}>
                 <Icon name="location-outline" size={16} color={colors.muted} />
                 <AppText style={styles.location}>{location}</AppText>
@@ -526,6 +520,19 @@ const PropertyDetailScreen = ({ route, navigation }) => {
               <AppText style={styles.factLabel}>{ui("Property")}</AppText>
             </View>
           </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => Linking.openURL('https://rentalhub.com.ng/api/properties/' + propertyId + '/share')
+              .catch(() => Toast.show({ type: 'error', text1: ui('Could not open property preview') }))}
+            style={styles.previewLink}>
+            <AppText style={styles.previewLinkText}>{ui('Watch or download public property preview')}</AppText>
+          </TouchableOpacity>
+          {property.video_url ? (
+            <View style={styles.videoWrap}>
+              <PropertyVideoPlayer uri={property.video_url} />
+            </View>
+          ) : null}
 
           <View style={styles.section}>
             <AppText style={styles.sectionTitle}>{ui("About this home")}</AppText>
@@ -725,11 +732,8 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   gallery: {
-    height: 330,
+    backgroundColor: '#08172C',
     position: 'relative',
-  },
-  image: {
-    height: 330,
   },
   galleryTop: {
     flexDirection: 'row',
@@ -789,9 +793,20 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   videoWrap: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    borderRadius: radius.lg,
+    marginBottom: 16,
+    overflow: 'hidden',
+  },
+  previewLink: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
+    marginBottom: 8,
+  },
+  previewLinkText: {
+    color: colors.blue,
+    fontFamily: typography.semibold,
+    textDecorationLine: 'underline',
   },
   headingRow: {
     alignItems: 'flex-start',
@@ -803,10 +818,10 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.ink,
-    fontFamily: typography.semibold,
-    fontSize: typeScale.xl,
+    fontFamily: typography.bold,
+    fontSize: typeScale.xxl,
     letterSpacing: -0.3,
-    lineHeight: 32,
+    lineHeight: 35,
   },
   locationRow: {
     alignItems: 'center',
@@ -838,6 +853,7 @@ const styles = StyleSheet.create({
   priceRow: {
     alignItems: 'baseline',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     marginTop: 18,
   },
   price: {

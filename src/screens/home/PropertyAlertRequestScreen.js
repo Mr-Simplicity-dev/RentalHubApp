@@ -325,14 +325,14 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
     <SafeAreaView edges={['top']} style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
           accessibilityLabel={ui("Go back")}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
           <Icon name="arrow-back" size={22} color={colors.navy} />
         </TouchableOpacity>
         <View style={styles.headerCopy}>
-          <AppText style={styles.headerEyebrow}>{ui("PERSONALISED SEARCH")}</AppText>
-          <AppText style={styles.headerTitle}>{ui("Property request")}</AppText>
+          <AppText accessibilityRole="header" style={styles.headerTitle}>{ui("Property request")}</AppText>
         </View>
         <View style={styles.headerSpacer} />
       </View>
@@ -344,18 +344,18 @@ const PropertyAlertRequestScreen = ({ route, navigation }) => {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        <View style={styles.introIcon}>
-          <Icon name="notifications-outline" size={24} color={colors.blue} />
+        <View style={styles.introPanel}>
+          <View style={styles.introRule} />
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Tell us what home you need")}</AppText>
+          <AppText style={styles.subtitle}>{ui("We’ll notify you by email and WhatsApp when a matching verified property becomes available.")}</AppText>
         </View>
-        <AppText style={styles.title}>{ui("Tell us what home you need")}</AppText>
-        <AppText style={styles.subtitle}>{ui("We’ll notify you by email and WhatsApp when a matching verified property becomes available.")}</AppText>
 
         <View style={styles.priceCard}>
           <View style={styles.priceIcon}>
             <Icon
               name={config.payment_required ? 'card-outline' : 'checkmark-circle-outline'}
               size={21}
-              color={config.payment_required ? colors.gold : colors.success}
+              color={config.payment_required ? colors.navy : colors.success}
             />
           </View>
           <AppText style={styles.priceLabel}>
@@ -569,13 +569,6 @@ const styles = StyleSheet.create({
   },
   headerCopy: { alignItems: 'center', flex: 1 },
   headerSpacer: { width: 42 },
-  headerEyebrow: {
-    color: colors.blue,
-    fontFamily: typography.bold,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
-    letterSpacing: 0.8,
-  },
   headerTitle: {
     color: colors.ink,
     fontFamily: typography.semibold,
@@ -585,61 +578,65 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   content: { padding: 20, paddingBottom: 40 },
-  introIcon: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceBlue,
-    borderRadius: 23,
-    height: 46,
-    justifyContent: 'center',
-    marginTop: 8,
-    width: 46,
+  introPanel: {
+    backgroundColor: '#08172C',
+    borderRadius: radius.lg,
+    marginBottom: 14,
+    padding: 18,
+  },
+  introRule: {
+    backgroundColor: '#FFD16A',
+    borderRadius: radius.pill,
+    height: 3,
+    width: 34,
   },
   title: {
-    color: colors.ink,
-    fontFamily: typography.semibold,
+    color: colors.white,
+    fontFamily: typography.bold,
     fontSize: typeScale.xxl,
     letterSpacing: -0.3,
     lineHeight: 36,
-    marginTop: 16,
+    marginTop: 9,
   },
   subtitle: {
-    color: colors.muted,
+    color: '#E1EBFA',
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
     lineHeight: 22,
-    marginBottom: 20,
     marginTop: 8,
   },
   priceCard: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: radius.lg,
-    marginBottom: 25,
-    padding: 19,
+    marginBottom: 20,
+    padding: 16,
   },
   priceIcon: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#FFF3D5',
     borderRadius: 19,
     height: 38,
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 8,
     width: 38,
   },
   priceLabel: {
-    color: '#AFC2DF',
+    color: colors.muted,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
   },
   priceAmount: {
-    color: colors.white,
+    color: colors.navy,
     fontFamily: typography.bold,
     fontSize: typeScale.xl,
     lineHeight: 32,
     marginTop: 4,
   },
   priceMeta: {
-    color: '#AFC2DF',
+    color: colors.muted,
     fontFamily: typography.regular,
     fontSize: typeScale.xs,
     lineHeight: 18,

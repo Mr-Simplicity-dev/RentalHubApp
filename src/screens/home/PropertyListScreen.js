@@ -425,38 +425,26 @@ const PropertyListScreen = ({ route, navigation }) => {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <TouchableOpacity
+            accessibilityRole="button"
             accessibilityLabel={ui("Go back")}
             onPress={() => navigation.goBack()}
             style={styles.iconButton}>
             <Icon name="arrow-back" size={22} color={colors.navy} />
           </TouchableOpacity>
           <View style={styles.headerCopy}>
-            <AppText style={styles.eyebrow}>{ui("EXPLORE")}</AppText>
-            <AppText style={styles.title}>{ui("Verified homes")}</AppText>
+            <AppText accessibilityRole="header" style={styles.title}>{ui("Verified homes")}</AppText>
           </View>
-          <TouchableOpacity
-            accessibilityLabel={ui("Create property request")}
-            onPress={() =>
-              navigation.navigate('PropertyAlertRequest', {
-                search: filters.search,
-                state_id: filters.state_id,
-                city: filters.city,
-                property_type: filters.property_type,
-              })
-            }
-            style={styles.iconButton}>
-            <Icon name="notifications-outline" size={21} color={colors.navy} />
-          </TouchableOpacity>
         </View>
 
         <View style={styles.searchRow}>
           <View style={styles.searchField}>
             <Icon name="search-outline" size={20} color={colors.muted} />
             <TextInput
+              accessibilityLabel={ui("Search an area or city")}
               onChangeText={setSearch}
               onSubmitEditing={submitSearch}
               placeholder={ui("Search an area or city")}
-              placeholderTextColor="#96A2B8"
+              placeholderTextColor={colors.muted}
               returnKeyType="search"
               selectionColor={colors.blue}
               style={styles.searchInput}
@@ -464,6 +452,9 @@ const PropertyListScreen = ({ route, navigation }) => {
             />
             {search ? (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui("Clear search")}
+                hitSlop={8}
                 onPress={() => {
                   setSearch('');
                   navigation.setParams({ search: undefined });
@@ -472,7 +463,11 @@ const PropertyListScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             ) : null}
           </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Search")} onPress={submitSearch} style={styles.searchButton}>
+            <Icon name="search-outline" size={21} color={colors.navy} />
+          </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             accessibilityLabel={ui("Open filters")}
             onPress={() => setFiltersVisible(true)}
             style={[styles.filterButton, activeFilterCount && styles.filterButtonActive]}>
@@ -488,9 +483,21 @@ const PropertyListScreen = ({ route, navigation }) => {
             ) : null}
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('PropertyAlertRequest', {
+            search: filters.search,
+            state_id: filters.state_id,
+            city: filters.city,
+            property_type: filters.property_type,
+          })}
+          style={styles.requestLink}>
+          <AppText style={styles.requestLinkText}>{ui("Create property request")}</AppText>
+        </TouchableOpacity>
       </View>
 
       <FlatList
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.list,
           !items.length && !locationAccessRequirement && styles.emptyList,
@@ -570,16 +577,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    backgroundColor: colors.surface,
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    paddingBottom: 15,
+    backgroundColor: '#08172C',
+    paddingBottom: 5,
     paddingHorizontal: 18,
     paddingTop: 7,
   },
   headerTop: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: 12,
   },
   iconButton: {
     alignItems: 'center',
@@ -592,28 +598,20 @@ const styles = StyleSheet.create({
     width: 42,
   },
   headerCopy: {
-    alignItems: 'center',
     flex: 1,
   },
-  eyebrow: {
-    color: colors.blue,
-    fontFamily: typography.bold,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
-    letterSpacing: 0.8,
-  },
   title: {
-    color: colors.ink,
-    fontFamily: typography.semibold,
-    fontSize: typeScale.lg,
-    lineHeight: 28,
+    color: colors.white,
+    fontFamily: typography.bold,
+    fontSize: typeScale.xxl,
+    lineHeight: 34,
     letterSpacing: -0.5,
     marginTop: 2,
   },
   searchRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 15,
+    gap: 8,
+    marginTop: 12,
   },
   searchField: {
     alignItems: 'center',
@@ -624,11 +622,13 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     minHeight: 52,
-    paddingHorizontal: 14,
+    minWidth: 0,
+    paddingHorizontal: 10,
   },
   searchInput: {
     color: colors.ink,
     flex: 1,
+    minWidth: 0,
     fontFamily: typography.regular,
     fontSize: typeScale.sm,
     lineHeight: 20,
@@ -643,7 +643,26 @@ const styles = StyleSheet.create({
     height: 52,
     justifyContent: 'center',
     position: 'relative',
-    width: 52,
+    width: 46,
+  },
+  searchButton: {
+    alignItems: 'center',
+    backgroundColor: '#FFD16A',
+    borderRadius: radius.md,
+    justifyContent: 'center',
+    minHeight: 52,
+    width: 46,
+  },
+  requestLink: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  requestLinkText: {
+    color: colors.white,
+    fontFamily: typography.semibold,
+    fontSize: typeScale.sm,
+    textDecorationLine: 'underline',
   },
   filterButtonActive: {
     backgroundColor: colors.blue,
