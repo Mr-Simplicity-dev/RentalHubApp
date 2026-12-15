@@ -1,7 +1,8 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { ActivityIndicator, Animated, FlatList, Image, RefreshControl, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,8 +15,9 @@ import { useTourTarget } from '../../components/tour/TourTarget';
 import { AuthContext } from '../../context/AuthContext';
 import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { propertyService } from '../../services/propertyService';
-import { colors, radius, shadows, typography, typeScale } from '../../theme';
+import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
+import { exploreEntranceStyle, isExploreRowVisible, useExploreEntrance, useExploreMotionEnabled } from './exploreMotion';
 
 import AppText from '../../components/common/AppText';
 const defaultLocations = [
@@ -34,8 +36,25 @@ const propertyTypes = [
   { get "label"() { return ui("Short let"); }, value: 'short_let', icon: 'bed-outline' },
 ];
 
+const featuredGap = 12;
+const featuredViewability = { itemVisiblePercentThreshold: 45 };
+const FeaturedSeparator = () => <View style={styles.featuredSeparator} />;
+
+const FeaturedHomeEntry = ({ enabled, visible, index, width, children }) => {
+  const progress = useExploreEntrance(enabled, visible, 360, Math.min(index, 2) * 60);
+  return <Animated.View style={[{ width }, exploreEntranceStyle(progress)]}>{children}</Animated.View>;
+};
+
 const HomeScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
+  const isRTL = interfaceLanguage?.split('-')[0] === 'ar';
+  const focused = useIsFocused();
+  const motionEnabled = useExploreMotionEnabled() && focused;
+  const { width } = useWindowDimensions();
+  const featuredWidth = Math.min(340, width - 50);
+  const photoProgress = useExploreEntrance(motionEnabled, true, 8000);
+  const headingProgress = useExploreEntrance(motionEnabled, true, 350);
+  const subtitleProgress = useExploreEntrance(motionEnabled, true, 350, 80);
   const { isAuthenticated, user } = useContext(AuthContext);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -46,8 +65,25 @@ const HomeScreen = ({ navigation }) => {
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [savingId, setSavingId] = useState(null);
   const { total: unreadTotal } = useUnreadActivity();
+  const [featuredReached, setFeaturedReached] = useState(false);
+  const [visibleFeaturedIds, setVisibleFeaturedIds] = useState(() => new Set());
+  const featuredRowLayout = useRef(null);
+  const viewportHeight = useRef(0);
+  const scrollOffset = useRef(0);
+  const hasReachedFeatured = useRef(false);
 
-  const featuredCards = useMemo(() => featured.slice(0, 6), [featured, interfaceLanguage]);
+  const checkFeaturedPosition = () => {
+    if (!hasReachedFeatured.current && isExploreRowVisible(featuredRowLayout.current, scrollOffset.current, viewportHeight.current)) {
+      hasReachedFeatured.current = true;
+      setFeaturedReached(true);
+    }
+  };
+
+  const updateVisibleFeatured = useCallback(({ viewableItems }) => {
+    setVisibleFeaturedIds(new Set(viewableItems.map(({ item }) => item.id)));
+  }, []);
+
+  const featuredCards = useMemo(() => featured.slice(0, 6), [featured]);
   const firstName = String(user?.full_name || user?.name || '').trim().split(/\s+/)[0];
   const notificationsTourTarget = useTourTarget('header_notifications', {
     padding: 6,
@@ -190,6 +226,16 @@ const HomeScreen = ({ navigation }) => {
         style={styles.screen}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={({ nativeEvent }) => {
+          viewportHeight.current = nativeEvent.layout.height;
+          checkFeaturedPosition();
+        }}
+        onScroll={featuredReached ? undefined : ({ nativeEvent }) => {
+          scrollOffset.current = nativeEvent.contentOffset.y;
+          checkFeaturedPosition();
+        }}
+        scrollEventThrottle={32}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -250,32 +296,47 @@ const HomeScreen = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={styles.intro}>
-          {firstName ? <AppText style={styles.greeting}>{ui("Hello, ")}{firstName}</AppText> : null}
-          <AppText style={styles.title}>{ui("Find a place that")}{' '}{ui("feels like yours.")}</AppText>
-          <AppText style={styles.subtitle}>{ui("Search verified homes and move with confidence.")}</AppText>
-        </View>
-
-        <View style={styles.searchCard}>
-          <Icon name="search-outline" size={21} color={colors.muted} />
-          <TextInput
-            accessibilityLabel={ui("City, state or neighbourhood")}
-            value={search}
-            onChangeText={setSearch}
-            placeholder={ui("Search properties")}
-            placeholderTextColor="#909CB2"
-            style={styles.searchInput}
-            returnKeyType="search"
-            selectionColor={colors.blue}
-            onSubmitEditing={submitSearch}
-          />
-          <TouchableOpacity
-            accessibilityLabel={ui("Search")}
-            accessibilityRole="button"
-            onPress={submitSearch}
-            style={styles.searchButton}>
-            <Icon name="arrow-forward" size={19} color={colors.white} />
-          </TouchableOpacity>
+        <View style={styles.hero}>
+          <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFillObject}>
+            <Animated.Image
+              source={require('../../../assets/brand/explore-hero.jpg')}
+              resizeMode="cover"
+              fadeDuration={0}
+              style={[styles.heroPhoto, motionEnabled && {
+                transform: [{ scale: photoProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.016] }) }],
+              }]}
+            />
+            <Image source={require('../../../assets/brand/explore-hero-shade.png')} resizeMode="stretch" fadeDuration={0} style={styles.heroShade} />
+          </View>
+          <View style={[styles.heroContent, { direction: isRTL ? 'rtl' : 'ltr', paddingTop: width < 360 ? 92 : 118 }]}>
+            <Animated.View style={exploreEntranceStyle(headingProgress)}>
+              {firstName ? <AppText style={[styles.greeting, isRTL && styles.rightAligned]}>{ui("Hello, ")}{firstName}</AppText> : null}
+              <AppText accessibilityRole="header" style={[styles.title, isRTL && styles.rightAligned]}>{ui("Find your next home in Nigeria.")}</AppText>
+              <View style={styles.heroRule} />
+            </Animated.View>
+            <Animated.View style={exploreEntranceStyle(subtitleProgress)}>
+              <AppText style={[styles.subtitle, isRTL && styles.rightAligned]}>{ui("Explore verified rental homes across Nigeria.")}</AppText>
+            </Animated.View>
+            <View style={styles.searchCard}>
+              <Icon name="search-outline" size={21} color={colors.muted} />
+              <TextInput
+                accessibilityLabel={ui("City, state or neighbourhood")}
+                value={search}
+                onChangeText={setSearch}
+                placeholder={ui("Search properties")}
+                style={[styles.searchInput, isRTL && styles.rightAligned]}
+                returnKeyType="search"
+                selectionColor={colors.blue}
+                onSubmitEditing={submitSearch}
+              />
+            </View>
+            <TouchableOpacity accessibilityRole="button" onPress={submitSearch} style={styles.searchButton}>
+              <AppText style={styles.searchButtonText}>{ui("Search")}</AppText>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('PropertyAlertRequest')} style={styles.heroRequest}>
+              <AppText style={[styles.heroRequestText, isRTL && styles.rightAligned]}>{ui("Create property request")}</AppText>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView
@@ -297,7 +358,7 @@ const HomeScreen = ({ navigation }) => {
         </ScrollView>
 
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={{ flex: 1 }}>
             <AppText style={styles.sectionEyebrow}>{ui("CURATED FOR YOU")}</AppText>
             <AppText style={styles.sectionTitle}>{ui("Featured homes")}</AppText>
           </View>
@@ -316,23 +377,35 @@ const HomeScreen = ({ navigation }) => {
             <AppText style={styles.loadingText}>{ui("Finding verified homes…")}</AppText>
           </View>
         ) : featuredCards.length ? (
-          <ScrollView
-            horizontal
-            contentContainerStyle={styles.featuredRow}
-            decelerationRate="fast"
-            snapToInterval={312}
-            showsHorizontalScrollIndicator={false}>
-            {featuredCards.map((item) => (
-              <View key={item.id} style={styles.featuredCard}>
-                <PropertyCard
-                  property={item}
-                  isSaved={savedIds.has(item.id)}
-                  onSave={savingId === item.id ? undefined : toggleSave}
-                  onPress={() => navigation.navigate('PropertyDetail', { id: item.id })}
-                />
-              </View>
-            ))}
-          </ScrollView>
+          <View onLayout={({ nativeEvent }) => {
+            featuredRowLayout.current = nativeEvent.layout;
+            checkFeaturedPosition();
+          }}>
+            <FlatList
+              horizontal
+              data={featuredCards}
+              keyExtractor={(item) => String(item.id)}
+              contentContainerStyle={styles.featuredRow}
+              ItemSeparatorComponent={FeaturedSeparator}
+              initialNumToRender={6}
+              removeClippedSubviews={false}
+              decelerationRate="fast"
+              snapToInterval={featuredWidth + featuredGap}
+              showsHorizontalScrollIndicator={false}
+              viewabilityConfig={featuredViewability}
+              onViewableItemsChanged={updateVisibleFeatured}
+              renderItem={({ item, index }) => (
+                <FeaturedHomeEntry enabled={motionEnabled} visible={featuredReached && visibleFeaturedIds.has(item.id)} index={index} width={featuredWidth}>
+                  <PropertyCard
+                    property={item}
+                    isSaved={savedIds.has(item.id)}
+                    onSave={savingId === item.id ? undefined : toggleSave}
+                    onPress={() => navigation.navigate('PropertyDetail', { id: item.id })}
+                  />
+                </FeaturedHomeEntry>
+              )}
+            />
+          </View>
         ) : (
           <View style={styles.emptyState}>
             <Icon name="home-outline" size={25} color={colors.blue} />
@@ -365,14 +438,14 @@ const HomeScreen = ({ navigation }) => {
 
         {showAllStates ? (
           <View style={styles.locationGrid}>
-            {locations.map((item, index) => (
+            {locations.map((item) => (
               <TouchableOpacity
                 key={item.id || item.state_name}
                 activeOpacity={0.82}
                 onPress={() => goToPropertyList({ state_id: item.state_id || item.id })}
-                style={[styles.locationGridCard, index % 2 === 1 && styles.locationCardAlt]}>
+                style={styles.locationGridCard}>
                 <View style={styles.locationIcon}>
-                  <Icon name="location" size={17} color={colors.white} />
+                  <Icon name="location" size={17} color={colors.blue} />
                 </View>
                 <AppText style={styles.locationName} numberOfLines={1}>
                   {item.state_name || item.name}
@@ -388,14 +461,14 @@ const HomeScreen = ({ navigation }) => {
             horizontal
             contentContainerStyle={styles.locationRow}
             showsHorizontalScrollIndicator={false}>
-            {locations.slice(0, 8).map((item, index) => (
+            {locations.slice(0, 8).map((item) => (
               <TouchableOpacity
                 key={item.id || item.state_name}
                 activeOpacity={0.82}
                 onPress={() => goToPropertyList({ state_id: item.state_id || item.id })}
-                style={[styles.locationCard, index % 2 === 1 && styles.locationCardAlt]}>
+                style={styles.locationCard}>
                 <View style={styles.locationIcon}>
-                  <Icon name="location" size={18} color={colors.white} />
+                  <Icon name="location" size={18} color={colors.blue} />
                 </View>
                 <AppText style={styles.locationName} numberOfLines={1}>
                   {item.state_name || item.name}
@@ -406,7 +479,7 @@ const HomeScreen = ({ navigation }) => {
                 <Icon
                   name="arrow-forward-circle-outline"
                   size={23}
-                  color="rgba(255,255,255,0.78)"
+                  color={colors.blue}
                   style={styles.locationArrow}
                 />
               </TouchableOpacity>
@@ -487,17 +560,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: 44,
   },
-  notificationDot: {
-    backgroundColor: colors.gold,
-    borderColor: colors.white,
-    borderRadius: 5,
-    borderWidth: 2,
-    height: 10,
-    position: 'absolute',
-    right: 7,
-    top: 7,
-    width: 10,
-  },
   brandWrap: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -541,38 +603,61 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 14,
   },
-  intro: {
+  hero: {
+    marginTop: 12,
+    overflow: 'hidden',
+    backgroundColor: '#08172C',
+  },
+  heroPhoto: {
+    width: '100%',
+    height: '86%',
+  },
+  heroShade: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  heroContent: {
+    alignSelf: 'center',
+    maxWidth: 580,
+    width: '100%',
     paddingHorizontal: 20,
-    paddingTop: 35,
+    paddingBottom: 16,
   },
   greeting: {
-    color: colors.blue,
+    color: colors.gold,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     marginBottom: 7,
+    textAlign: 'left',
   },
   title: {
-    alignSelf: 'center',
-    textAlign: 'center',
-    width: '100%',
-    maxWidth: 420,
-    color: colors.ink,
-    fontFamily: typography.semibold,
-    fontSize: typeScale.xxl,
-    letterSpacing: -0.3,
-    lineHeight: 36,
+    textAlign: 'left',
+    maxWidth: 440,
+    color: colors.white,
+    fontFamily: typography.bold,
+    fontSize: typeScale.hero + 2,
+    letterSpacing: -0.7,
+    lineHeight: 39,
+  },
+  heroRule: {
+    alignSelf: 'flex-start',
+    width: 44,
+    height: 3,
+    marginVertical: 10,
+    backgroundColor: colors.gold,
+    borderRadius: radius.pill,
   },
   subtitle: {
-    alignSelf: 'center',
-    textAlign: 'center',
-    width: '100%',
-    maxWidth: 360,
-    color: colors.muted,
+    textAlign: 'left',
+    color: '#F1F4F9',
     fontFamily: typography.regular,
     fontSize: typeScale.base,
-    lineHeight: 24,
-    marginTop: 10,
+    lineHeight: 23,
+  },
+  rightAligned: {
+    textAlign: 'right',
   },
   searchCard: {
     alignItems: 'center',
@@ -581,12 +666,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: 'row',
-    marginHorizontal: 20,
-    marginTop: 25,
-    minHeight: 58,
-    paddingLeft: 16,
-    paddingRight: 9,
-    ...shadows.soft,
+    marginTop: 16,
+    minHeight: 48,
+    paddingHorizontal: 12,
   },
   searchInput: {
     color: colors.ink,
@@ -596,16 +678,36 @@ const styles = StyleSheet.create({
     fontSize: typeScale.sm,
     lineHeight: 20,
     paddingHorizontal: 11,
-    paddingVertical: 10,
+    paddingVertical: 7,
     textAlignVertical: 'center',
   },
   searchButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
-    borderRadius: 20,
-    height: 40,
+    backgroundColor: '#FFD16A',
+    borderRadius: radius.md,
+    minHeight: 48,
     justifyContent: 'center',
-    width: 40,
+    marginTop: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchButtonText: {
+    color: colors.navy,
+    fontFamily: typography.bold,
+    fontSize: typeScale.base,
+  },
+  heroRequest: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
+    maxWidth: '100%',
+    marginTop: 4,
+  },
+  heroRequestText: {
+    color: colors.white,
+    fontFamily: typography.semibold,
+    fontSize: typeScale.sm,
+    textDecorationLine: 'underline',
   },
   typeRow: {
     gap: 10,
@@ -643,7 +745,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
     marginHorizontal: 20,
-    marginTop: 34,
+    marginTop: 27,
   },
   sectionEyebrow: {
     color: colors.blue,
@@ -654,7 +756,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.ink,
-    fontFamily: typography.semibold,
+    fontFamily: typography.bold,
     fontSize: typeScale.xl,
     lineHeight: 32,
     letterSpacing: -0.5,
@@ -679,7 +781,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     justifyContent: 'center',
     marginHorizontal: 20,
-    minHeight: 180,
+    minHeight: 320,
   },
   loadingText: {
     color: colors.muted,
@@ -689,11 +791,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   featuredRow: {
-    gap: 12,
     paddingHorizontal: 20,
   },
-  featuredCard: {
-    width: 300,
+  featuredSeparator: {
+    width: featuredGap,
   },
   emptyState: {
     alignItems: 'center',
@@ -733,7 +834,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   locationGridCard: {
-    backgroundColor: colors.navySoft,
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: radius.md,
     minHeight: 118,
     overflow: 'hidden',
@@ -741,33 +844,32 @@ const styles = StyleSheet.create({
     width: '48%',
   },
   locationCard: {
-    backgroundColor: colors.navySoft,
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: radius.md,
     minHeight: 145,
     overflow: 'hidden',
     padding: 16,
     width: 156,
   },
-  locationCardAlt: {
-    backgroundColor: '#164FA4',
-  },
   locationIcon: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.surfaceBlue,
     borderRadius: 17,
     height: 34,
     justifyContent: 'center',
     width: 34,
   },
   locationName: {
-    color: colors.white,
+    color: colors.navy,
     fontFamily: typography.bold,
     fontSize: typeScale.md,
     lineHeight: 26,
     marginTop: 15,
   },
   locationMeta: {
-    color: '#B6C9E6',
+    color: colors.muted,
     fontFamily: typography.medium,
     fontSize: typeScale.xs,
     lineHeight: 18,

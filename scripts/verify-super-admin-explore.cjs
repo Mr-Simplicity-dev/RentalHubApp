@@ -20,6 +20,7 @@ const context = {
   React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }) },
   Stack: { Navigator: 'Navigator', Screen: 'Screen' },
   screenOptions: {},
+  ui: (text) => text,
 };
 for (const name of components) context[name] = function ScreenComponent() {};
 for (const match of declaration.matchAll(/\{(common\w+)\(\)\}/g)) context[match[1]] = () => [];
