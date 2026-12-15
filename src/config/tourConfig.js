@@ -250,7 +250,7 @@ export const getTourStepsForRole = (role, language = 'en') => {
   if (['super_transportation_admin','super_fumigation_admin'].includes(role)) return localizeSteps(serviceAdminSteps.filter(step => step.id !== 'service_payments'), language);
   if (role === 'marketing_agent') return localizeSteps(marketingSteps, language);
   if (role === 'super_admin') return localizeSteps(superAdminSteps, language);
-  if (['lga_support_admin', 'state_support_admin', 'super_support_admin'].includes(role)) return localizeSteps(supportSteps, language);
+  if (['lga_support_admin', 'state_support_admin', 'zonal_support_admin', 'super_support_admin'].includes(role)) return localizeSteps(supportSteps, language);
   if (role === 'recruitment_admin') return localizeSteps(recruitmentSteps, language);
   if (role === 'zonal_admin') return localizeSteps(zonalAdminSteps, language);
   if (role === 'lga_admin') return localizeSteps(lgaAdminSteps, language);

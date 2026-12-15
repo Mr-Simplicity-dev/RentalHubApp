@@ -5,7 +5,7 @@ import {RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  View,} from 'react-native';
+  useWindowDimensions, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
@@ -96,7 +96,7 @@ export const DashboardHero = ({
         </View>
       </View>
       <AppText minFontSize={11} style={[styles.eyebrow, { fontSize: 11 }]}>{eyebrow}</AppText>
-      <AppText style={[styles.heroTitle, { fontSize: 24, lineHeight: 30 }]}>{title}</AppText>
+      <AppText accessibilityRole="header" style={[styles.heroTitle, { fontSize: 24, lineHeight: 30 }]}>{title}</AppText>
       <AppText style={[styles.heroSubtitle, { fontSize: 13, lineHeight: 20 }]}>{subtitle}</AppText>
     </View>
   );
@@ -123,6 +123,8 @@ export const MetricCard = ({
 }) => {
   useInterfaceLanguage();
   const Container = onPress ? TouchableOpacity : View;
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width / Math.max(1, fontScale || 1) < 300;
   const { hitSlop } = useAccessibilityPreferences();
   const tourTargetProps = useTourTarget(tourTarget, {
     label,
@@ -136,14 +138,14 @@ export const MetricCard = ({
       {...tourTargetProps}
       accessibilityRole={onPress ? 'button' : undefined}
       hitSlop={onPress ? hitSlop : undefined}
-      style={styles.metricCard}
+      style={[styles.metricCard, singleColumn && styles.metricCardWide]}
       onPress={onPress}
     >
       <View style={[styles.metricIcon, { backgroundColor: `${color}16` }]}>
         <Icon name={icon} size={17} color={color} />
       </View>
-      <AppText minFontSize={12} numberOfLines={1} style={[styles.metricLabel, { fontSize: 12 }]}>{label}</AppText>
-      <AppText numberOfLines={1} adjustsFontSizeToFit style={[styles.metricValue, { fontSize: 19 }]}>{value}</AppText>
+      <AppText minFontSize={12} style={[styles.metricLabel, { fontSize: 12 }]}>{label}</AppText>
+      <AppText style={[styles.metricValue, { fontSize: 19 }]}>{value}</AppText>
     </Container>
   );
 };
@@ -159,7 +161,7 @@ export const DashboardSection = ({ title, subtitle, children, tourTarget }) => {
   return (
     <View style={styles.section}>
       <View {...tourTargetProps}>
-        <AppText style={[styles.sectionTitle, { fontSize: 17 }]}>{title}</AppText>
+        <AppText accessibilityRole="header" style={[styles.sectionTitle, { fontSize: 17 }]}>{title}</AppText>
         {subtitle ? <AppText minFontSize={12} style={[styles.sectionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
       </View>
       <View style={styles.sectionBody}>{children}</View>
@@ -257,6 +259,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     backgroundColor: colors.navy,
+    borderTopColor: colors.gold,
+    borderTopWidth: 3,
     borderRadius: radius.lg,
     padding: 18,
     marginBottom: 14,
@@ -266,6 +270,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 12,
   },
   heroActions: {
@@ -284,10 +290,10 @@ const styles = StyleSheet.create({
   refreshButton: {
     alignItems: 'center',
     backgroundColor: colors.navySoft,
-    borderRadius: 19,
-    height: 38,
+    borderRadius: 22,
+    height: 44,
     justifyContent: 'center',
-    width: 38,
+    width: 44,
   },
   eyebrow: {
     color: colors.gold,
@@ -323,7 +329,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 98,
     padding: 12,
-    width: '48.4%',
+    width: '48%',
   },
   metricIcon: {
     alignItems: 'center',
@@ -333,6 +339,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     width: 30,
   },
+  metricCardWide: { width: '100%' },
   metricLabel: {
     color: colors.muted,
     fontFamily: typography.medium,
@@ -386,8 +393,9 @@ const styles = StyleSheet.create({
   },
   actionCopy: {
     flex: 1,
-    marginLeft: 10,
-    marginRight: 7,
+    minWidth: 0,
+    marginStart: 10,
+    marginEnd: 7,
   },
   actionTitleRow: {
     alignItems: 'center',

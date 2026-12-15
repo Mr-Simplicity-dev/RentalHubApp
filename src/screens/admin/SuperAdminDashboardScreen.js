@@ -3500,7 +3500,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       <DashboardHero
         eyebrow="PLATFORM OPERATIONS"
         title="Super Admin"
-        subtitle="Choose one focused workspace at a time. Data is loaded only when that workspace is opened."
+        subtitle="Review approvals, monitor services and manage platform settings."
         icon="shield-checkmark-outline"
         onRefresh={() => loadSection(section, true)}
         tourTarget="super_overview"
@@ -3509,7 +3509,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       <AdminAccountActions navigation={navigation} />
       <ActionRow
         title={selectedSection?.label || 'Choose workspace'}
-        subtitle="Tap to switch administrative workspace"
+        subtitle="Switch to approvals, analytics, staff identity or other tools"
         icon="apps-outline"
         badge="Workspace"
         tourTarget="super_workspace"
@@ -3539,13 +3539,13 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       >
         <View style={styles.tourSectionAnchor}>
           <Icon name="sparkles-outline" size={18} color={colors.gold} />
-          <AppText style={styles.tourSectionAnchorText}>
+          <AppText accessibilityRole="header" style={styles.tourSectionAnchorText}>
             {selectedSection?.label || 'Selected workspace'}
           </AppText>
         </View>
       </TourTarget>
       <View>
-        {loading ? <AppText style={styles.meta}>Loading...</AppText> : renderedSection}
+        {loading ? <AppText accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={styles.meta}>Loading workspace…</AppText> : renderedSection}
       </View>
 
       <OperationNoteModal

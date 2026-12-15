@@ -80,7 +80,7 @@ const TourAnalyticsScreen = () => {
       >
         <View style={styles.hero}>
           <AppText style={styles.heroEyebrow}>{ui("PRODUCT ADOPTION INTELLIGENCE")}</AppText>
-          <AppText style={styles.heroTitle}>{ui("Guided tour analytics")}</AppText>
+          <AppText accessibilityRole="header" style={styles.heroTitle}>{ui("Guided tour analytics")}</AppText>
           <AppText style={styles.heroSub}>{ui("See where users succeed, resume, skip, or encounter unavailable controls across web and mobile tours.")}</AppText>
         </View>
 

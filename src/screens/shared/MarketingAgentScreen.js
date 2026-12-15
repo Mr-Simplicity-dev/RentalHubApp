@@ -239,11 +239,13 @@ const MarketingAgentScreen = ({ navigation }) => {
               </TouchableOpacity>
             </TourTarget>
 
-            <View style={styles.metricRow}>
-              {metric(ui('Captured'), Number(summary?.stats?.captured ?? responses.length) || 0)}
-              {metric(ui('In progress'), Number(summary?.stats?.in_progress) || 0)}
-              {metric(ui('With phone'), Number(summary?.stats?.with_phone) || 0)}
-            </View>
+            <TourTarget id="marketing_metrics" label={ui('Dashboard metrics')}>
+              <View style={styles.metricRow}>
+                {metric(ui('Captured'), Number(summary?.stats?.captured ?? responses.length) || 0)}
+                {metric(ui('In progress'), Number(summary?.stats?.in_progress) || 0)}
+                {metric(ui('With phone'), Number(summary?.stats?.with_phone) || 0)}
+              </View>
+            </TourTarget>
 
             {invite?.invite_url ? (
               <PremiumCard>

@@ -23,7 +23,6 @@ import NationalSupportReports from '../../components/dashboard/NationalSupportRe
 
 const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
-const roleLabel = (role = '') => String(role).replace(/_/g, ' ');
 
 const getRoleProfile = (role = '') => {
   const normalized = String(role || '').trim().toLowerCase();
@@ -166,7 +165,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       <DashboardHero
         eyebrow={profile.eyebrow}
         title={profile.title}
-        subtitle={supportDashboard ? "See ticket activity and open your support tools." : `Native mobile workspace for ${roleLabel(user?.user_type) ?? "{value0}"}. Quick numbers and queues are now inside the APK.`}
+        subtitle={supportDashboard ? "Review tickets and open your support tools." : "Review bookings, payments and service queues."}
         icon={profile.icon}
         onRefresh={loadOverview}
       />
@@ -191,7 +190,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       {supportDashboard && isSuperSupport && <NationalSupportReports role={user.user_type} />}
       {supportDashboard && <PropertyProtectionEntry />}
 
-      <DashboardSection title={"Mobile workspaces"}>
+      <DashboardSection title="Work queues">
         <WorkspaceBoard
           collapsible
           groups={[
@@ -234,8 +233,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       </DashboardSection>
 
       <DashboardSection
-        title={"Native operations"}
-        subtitle={"The daily service-admin controls now stay inside the mobile app."}
+        title="Service tools"
       >
         <WorkspaceBoard
           collapsible

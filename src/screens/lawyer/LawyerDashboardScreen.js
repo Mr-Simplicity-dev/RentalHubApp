@@ -107,7 +107,7 @@ const LawyerDashboardScreen = ({ navigation }) => {
           </TouchableOpacity>
         </View>
         <AppText style={styles.heroEyebrow}>{ui("LEGAL WORKSPACE")}</AppText>
-        <AppText style={styles.title}>{ui("Cases and property access")}</AppText>
+        <AppText accessibilityRole="header" style={styles.title}>{ui("Cases and property access")}</AppText>
         <AppText style={styles.heroText}>{ui("Review authorised properties, trace evidence and resolve disputes.")}</AppText>
       </View>
 <PropertyProtectionEntry />

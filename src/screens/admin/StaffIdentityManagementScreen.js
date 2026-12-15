@@ -193,7 +193,7 @@ export default function StaffIdentityManagementScreen({ navigation }) {
 
   const header = <View style={styles.header}>
     <AppText style={styles.eyebrow}>SUPER ADMIN GOVERNANCE</AppText>
-    <AppText style={styles.title}>Staff Identity Management</AppText>
+    <AppText accessibilityRole="header" style={styles.title}>Staff Identity Management</AppText>
     <AppText style={styles.copy}>Manage official staff IDs, approved activities and impersonation investigations. This is not personal staff enrolment.</AppText>
     <AppText style={styles.notice}>A staff ID does not allow payments into a personal account. Use RentalHub’s approved payment channels.</AppText>
     {isImpersonating ? <AppText style={styles.notice}>Return to your own Super Admin account to make changes.</AppText> : null}
@@ -221,7 +221,7 @@ export default function StaffIdentityManagementScreen({ navigation }) {
       contentContainerStyle={styles.list} renderItem={({ item }) => tab === 'identities' ? renderIdentity(item) : tab === 'history' ? renderHistory(item) : renderReport(item)}
       refreshing={loading} onRefresh={() => load()} keyboardShouldPersistTaps="handled"
       ListEmptyComponent={!loading && !error ? <EmptyState title="No records to show" message="Try another filter or register an eligible staff account." /> : null}
-      ListFooterComponent={loading ? <ActivityIndicator color={colors.blue} style={styles.spinner} /> : hasMore && tab === 'identities' ? <Button title="Load more staff IDs" onPress={() => load(true, offset)} variant="outline" /> : null} />
+      ListFooterComponent={loading ? <ActivityIndicator color={colors.blue} accessibilityLabel="Loading staff identity records" style={styles.spinner} /> : hasMore && tab === 'identities' ? <Button title="Load more staff IDs" onPress={() => load(true, offset)} variant="outline" /> : null} />
 
     <Modal visible={!!editor} animationType="slide" onRequestClose={() => { if (!busy) setEditor(null); }}>
       <SafeAreaView style={styles.screen}>
