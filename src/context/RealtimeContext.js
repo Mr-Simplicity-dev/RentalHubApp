@@ -120,7 +120,11 @@ export const RealtimeProvider = ({ children }) => {
     const respondedPush = Notifications.addNotificationResponseReceivedListener(response => onPush(response.notification));
     const appState = AppState.addEventListener('change', state => {
       nativeCalls?.setForeground(state === 'active');
-      if (state === 'active') { void recoverCall(); void answerFromNotification(); }
+      if (state === 'active') {
+        socketRef.current?.emit('call:conference:recover');
+        void recoverCall();
+        void answerFromNotification();
+      }
     });
     const dismissCall = callId => {
       if (callId) nativeCalls?.dismiss(callId);
@@ -202,7 +206,9 @@ export const RealtimeProvider = ({ children }) => {
         });
       });
       socket.on('call:incoming', (call = {}) => {
-        if (!disposed) setActiveCall(current => call.roomInvite && current?.status === 'accepted'
+        if (disposed || (call.roomInvite && Number(call.expiresAt) <= Date.now())) return;
+        setActiveCall(current => call.roomInvite && (current?.status === 'accepted'
+          || (current?.roomInvite && current.callId === call.callId && current.expiresAt === call.expiresAt))
           ? current : { ...call, direction: 'incoming' });
       });
       socket.on('call:outgoing', (call = {}) => {
