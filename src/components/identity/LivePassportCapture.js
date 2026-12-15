@@ -2,6 +2,8 @@ import {nextPhotoStep, holdClosedEyes} from '../../utils/livePhotoSequence.cjs';
 import React, {useEffect, useRef, useState} from 'react';
 import {AppState, Modal, View, StyleSheet, ScrollView} from 'react-native';
 import {CameraView, useCameraPermissions} from 'expo-camera';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {colors, radius, typography, typeScale} from '../../theme';
 import FaceDetection from '@react-native-ml-kit/face-detection';
 import {File} from 'expo-file-system';
 import * as Speech from 'expo-speech';
@@ -93,16 +95,34 @@ export default function LivePassportCapture({consent, onClose, onSaved}) {
     }, 650);
     return () => {cancelled = true; clearInterval(timer);};
   }, [ready, step, error]);
-  return <Modal visible animationType="slide" onRequestClose={() => {if (!saving) onClose();}}><ScrollView contentContainerStyle={styles.content}>
-    <AppText style={styles.title}>{ui('Capture passport photo')}</AppText>
-    <AppText>{ui('Follow the steps. Your photo will be captured and saved automatically. Keep only your face in the frame.')}</AppText>
+  return <Modal visible animationType="slide" onRequestClose={() => {if (!saving) onClose();}}><SafeAreaView style={styles.page}><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.heading}>
+    <AppText accessibilityRole="header" style={styles.title}>{ui('Capture passport photo')}</AppText>
+    <AppText style={styles.help}>{ui('Follow the steps. Your photo will be captured and saved automatically. Keep only your face in the frame.')}</AppText>
+    </View>
     {allowed && step < 3 ? <View style={styles.camera}><CameraView ref={camera} facing="front" style={styles.fill} onCameraReady={() => setReady(true)} onMountError={() => setError(ui('Camera unavailable. Close other camera apps and try again.'))}/></View> : null}
-    <AppText accessibilityLiveRegion="polite">{instruction}</AppText>
+    <AppText accessibilityLiveRegion="polite" style={styles.instruction}>{instruction}</AppText>
     <Button title={ui(voiceEnabled ? 'Mute instructions' : 'Read instructions aloud')} variant="outline" onPress={() => setVoiceEnabled(value => !value)}/>
     {ready && voiceEnabled ? <Button title={ui('Repeat instruction')} variant="outline" onPress={speakInstruction}/> : null}
     {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
     {step === 3 && error ? <Button title={ui('Try saving photo again')} loading={saving} onPress={save}/> : null}
     <Button title={ui('Close')} variant="outline" disabled={saving} onPress={onClose}/>
-  </ScrollView></Modal>;
+  </ScrollView></SafeAreaView></Modal>;
 }
-const styles = StyleSheet.create({content:{padding:24,paddingVertical:48,gap:16},title:{fontSize:22,fontWeight:'700'},camera:{height:330,borderRadius:16,overflow:'hidden'},fill:{flex:1}});
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.surface },
+  content: { padding: 18, paddingBottom: 28, gap: 12 },
+  heading: {
+    backgroundColor: colors.accountNavy,
+    borderRadius: radius.lg,
+    borderTopWidth: 3,
+    borderTopColor: colors.accountGold,
+    padding: 16,
+    gap: 6,
+  },
+  title: { color: colors.white, fontFamily: typography.bold, fontSize: typeScale.xl },
+  help: { color: '#E3ECF8' },
+  instruction: { fontFamily: typography.semibold, color: colors.accountNavy },
+  camera: { aspectRatio: 1, maxHeight: 340, borderRadius: radius.lg, overflow: 'hidden' },
+  fill: { flex: 1 },
+});

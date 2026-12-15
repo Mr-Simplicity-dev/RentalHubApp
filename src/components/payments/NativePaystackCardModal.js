@@ -3,6 +3,7 @@ import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useMemo, useState } from 'react';
 import {ActivityIndicator,
   Modal,
+  ScrollView,
   Platform,
   StyleSheet,
   TouchableOpacity,
@@ -75,16 +76,16 @@ const NativePaystackCardModal = ({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" bounces={false}>
           <View style={styles.header}>
             <View style={styles.brandIcon}>
               <Icon name="shield-checkmark" size={22} color="#ffffff" />
             </View>
             <View style={styles.headerCopy}>
-              <AppText style={styles.title}>{title}</AppText>
+              <AppText accessibilityRole="header" style={styles.title}>{title}</AppText>
               <AppText style={styles.subtitle}>{subtitle}</AppText>
             </View>
-            <TouchableOpacity accessibilityLabel={ui("Close payment")} onPress={onCancel} style={styles.closeButton}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Close payment")} onPress={onCancel} style={styles.closeButton}>
               <Icon name="close" size={22} color="#64748b" />
             </TouchableOpacity>
           </View>
@@ -106,7 +107,7 @@ const NativePaystackCardModal = ({
                 onPress={handleNativeCheckout}
                 style={[styles.primaryButton, (launching || fallbackLoading) && styles.disabled]}>
                 {launching ? (
-                  <ActivityIndicator color="#ffffff" />
+                  <ActivityIndicator color={colors.accountNavy} />
                 ) : (
                   <AppText style={styles.primaryText}>{ui("Continue securely")}</AppText>
                 )}
@@ -138,7 +139,7 @@ const NativePaystackCardModal = ({
           {Platform.OS === 'ios' ? (
             <AppText style={styles.platformNote}>{ui("iOS will use the standard Paystack checkout until the iOS native Paystack bridge is added.")}</AppText>
           ) : null}
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -154,6 +155,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
+    flexGrow: 0,
+    maxHeight: '90%',
+  },
+  sheetContent: {
     padding: 18,
   },
   header: {
@@ -175,9 +182,9 @@ const styles = StyleSheet.create({
   subtitle: { color: '#64748b', fontSize: typeScale.reading, lineHeight: 22, marginTop: 3 },
   closeButton: {
     alignItems: 'center',
-    height: 34,
+    height: 44,
     justifyContent: 'center',
-    width: 34,
+    width: 44,
   },
   amountCard: {
     backgroundColor: '#eff6ff',
@@ -208,12 +215,12 @@ const styles = StyleSheet.create({
   primaryButton: {
     alignItems: 'center',
     alignSelf: 'stretch',
-    backgroundColor: '#0A66C2',
+    backgroundColor: colors.accountGold,
     borderRadius: 14,
     marginTop: 14,
     paddingVertical: 14,
   },
-  primaryText: { fontFamily: typography.bold, color: '#ffffff', fontSize: typeScale.base, lineHeight: 24 },
+  primaryText: { fontFamily: typography.bold, color: colors.accountNavy, fontSize: typeScale.base, lineHeight: 24 },
   secondaryButton: {
     alignItems: 'center',
     borderColor: '#0A66C2',

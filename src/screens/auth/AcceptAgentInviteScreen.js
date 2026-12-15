@@ -75,8 +75,9 @@ const AcceptAgentInviteScreen = ({ navigation, route }) => {
   };
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Agent onboarding")}
         title={ui("Activate your agent profile")}
         subtitle={ui("Complete your delegated access setup and start managing assigned RentalHub work from mobile.")}
@@ -111,7 +112,7 @@ const AcceptAgentInviteScreen = ({ navigation, route }) => {
           icon="lock-closed-outline"
         />
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Accept invite")}
           onPress={onSubmit}
           loading={loading}

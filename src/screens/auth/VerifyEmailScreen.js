@@ -70,8 +70,9 @@ const VerifyEmailScreen = ({ navigation, route }) => {
   }, [route?.params?.token]);
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Email security")}
         title={ui("Verify your email")}
         subtitle={ui("Confirm your email to unlock safer payments, applications and account recovery.")}
@@ -80,7 +81,7 @@ const VerifyEmailScreen = ({ navigation, route }) => {
 
       <PremiumCard>
         <Input label={ui('Email address')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-        <PremiumButton title={copy.email_send} onPress={resendEmail} loading={sending} disabled={!email.trim() || loading} icon="mail-outline" />
+        <PremiumButton variant="gold" title={copy.email_send} onPress={resendEmail} loading={sending} disabled={!email.trim() || loading} icon="mail-outline" />
         <Input
           label={ui("Email verification token")}
           value={token}
@@ -92,7 +93,7 @@ const VerifyEmailScreen = ({ navigation, route }) => {
 
         {message ? <AppText style={styles.message}>{message}</AppText> : null}
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Verify email")}
           onPress={() => verifyEmail()}
           loading={loading}

@@ -240,7 +240,7 @@ const LoginScreen = ({ navigation }) => {
 
           <View style={[styles.header, compact && styles.headerCompact, short && styles.headerShort, keyboardOpen && styles.hidden]}>
             <AppText style={[styles.eyebrow, compact && styles.eyebrowCompact]}>{ui("WELCOME BACK")}</AppText>
-            <AppText style={[styles.title, compact && styles.titleCompact, short && styles.titleShort]}>{ui("Good to see you again.")}</AppText>
+            <AppText accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, short && styles.titleShort]}>{ui("Good to see you again.")}</AppText>
             <AppText style={[styles.subtitle, compact && styles.subtitleCompact]}>{ui("Sign in to continue managing your RentalHub experience.")}</AppText>
           </View>
 
@@ -279,6 +279,7 @@ const LoginScreen = ({ navigation }) => {
 
             <Button
               title={ui("Sign in")}
+              variant="gold"
               onPress={handleLogin}
               loading={loading}
               size={short ? 'md' : 'lg'}
@@ -370,8 +371,13 @@ const styles = StyleSheet.create({
     width: 42,
   },
   header: {
-    marginBottom: 25,
-    marginTop: 35,
+    backgroundColor: colors.accountNavy,
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
+    borderRadius: radius.lg,
+    marginBottom: 16,
+    marginTop: 14,
+    padding: 18,
   },
   headerCompact: {
     marginBottom: 14,
@@ -380,9 +386,10 @@ const styles = StyleSheet.create({
   headerShort: {
     marginBottom: 10,
     marginTop: 6,
+    padding: 12,
   },
   eyebrow: {
-    color: colors.blue,
+    color: colors.accountGold,
     fontFamily: typography.bold,
     fontSize: typeScale.xs,
     lineHeight: 18,
@@ -394,8 +401,8 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   title: {
-    color: colors.ink,
-    fontFamily: typography.semibold,
+    color: colors.white,
+    fontFamily: typography.bold,
     fontSize: typeScale.xxl,
     letterSpacing: -0.3,
     lineHeight: 36,
@@ -409,7 +416,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   subtitle: {
-    color: colors.muted,
+    color: '#E3ECF8',
     fontFamily: typography.regular,
     fontSize: typeScale.base,
     lineHeight: 24,
@@ -465,6 +472,7 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     marginTop: 27,
   },

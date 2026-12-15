@@ -77,16 +77,17 @@ export default function RegistrationCardCheckout({
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <TouchableOpacity
+            accessibilityRole="button"
             accessibilityLabel={ui("Close payment")}
             onPress={handleClose}
             style={styles.closeIconBtn}
           >
             <Icon name="close" size={20} color={colors.ink} />
           </TouchableOpacity>
-          <AppText style={styles.title} numberOfLines={1}>
+          <AppText accessibilityRole="header" style={styles.title}>
             {title || ui("Complete payment")}
           </AppText>
-          <TouchableOpacity onPress={triggerReturn} style={styles.doneBtn}>
+          <TouchableOpacity accessibilityRole="button" onPress={triggerReturn} style={styles.doneBtn}>
             <AppText style={styles.doneText}>
               {doneLabel || ui("I have paid")}
             </AppText>
@@ -117,8 +118,9 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#ffffff' },
   header: {
     alignItems: 'center',
-    borderBottomColor: '#e2e8f0',
-    borderBottomWidth: 1,
+    backgroundColor: colors.accountNavy,
+    borderBottomColor: colors.accountGold,
+    borderBottomWidth: 3,
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'space-between',
@@ -127,28 +129,33 @@ const styles = StyleSheet.create({
   },
   closeIconBtn: {
     alignItems: 'center',
-    height: 34,
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    height: 44,
     justifyContent: 'center',
-    width: 34,
+    width: 44,
   },
   title: {
-    color: colors.ink,
+    color: colors.white,
     flex: 1,
     fontFamily: typography.bold,
     fontSize: typeScale.sm,
   },
   doneBtn: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#0A66C2',
+    backgroundColor: colors.accountGold,
     borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    flexShrink: 1,
+    justifyContent: 'center',
+    maxWidth: '42%',
+    minHeight: 44,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   doneText: {
-    color: '#0A66C2',
+    color: colors.accountNavy,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
+    textAlign: 'center',
   },
   loading: {
     alignItems: 'center',

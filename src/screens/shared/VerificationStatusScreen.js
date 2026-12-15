@@ -452,6 +452,7 @@ const VerificationStatusScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.surface, flex: 1 },
   header: {
+    backgroundColor: colors.accountNavy,
     alignItems: 'center',
     borderBottomColor: colors.border,
     borderBottomWidth: 1,
@@ -472,14 +473,14 @@ const styles = StyleSheet.create({
   headerCopy: { alignItems: 'center', flex: 1 },
   headerSpacer: { width: 42 },
   eyebrow: {
-    color: colors.blue,
+    color: colors.accountGold,
     fontFamily: typography.bold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
   },
   title: {
-    color: colors.ink,
+    color: colors.white,
     fontFamily: typography.semibold,
     fontSize: typeScale.lg,
     lineHeight: 28,

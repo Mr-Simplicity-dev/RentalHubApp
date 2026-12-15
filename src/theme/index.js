@@ -7,6 +7,8 @@ export const colors = {
   blueBright: '#2F80ED',
   sky: '#DCEEFF',
   gold: '#FFC928',
+  accountNavy: '#08172C',
+  accountGold: '#FFD16A',
   white: '#FFFFFF',
   surface: '#F6F8FC',
   surfaceBlue: '#EEF5FF',

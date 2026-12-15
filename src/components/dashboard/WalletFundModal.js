@@ -46,14 +46,14 @@ const WalletFundModal = ({
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Icon name="wallet-outline" size={22} color="#0d9488" />
-              <AppText style={styles.title}>{ui("Fund Wallet")}</AppText>
+              <AppText accessibilityRole="header" style={styles.title}>{ui("Fund Wallet")}</AppText>
             </View>
             <TouchableOpacity onPress={handleClose}>
               <Icon name="close" size={24} color="#64748b" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {selectedBalance !== null && selectedBalance !== undefined ? (
               <View style={styles.balanceCard}>
                 <AppText style={styles.balanceLabel}>{ui("Current Balance")}</AppText>
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
-  sheet: {
+  sheet: { borderTopWidth: 3, borderTopColor: colors.accountGold,
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

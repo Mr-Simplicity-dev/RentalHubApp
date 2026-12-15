@@ -70,8 +70,9 @@ const ResetPasswordScreen = ({ navigation, route }) => {
   };
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Secure access")}
         title={ui("Create a fresh password")}
         subtitle={ui("Choose a strong password so your RentalHub wallet, bookings and property records stay protected.")}
@@ -98,7 +99,7 @@ const ResetPasswordScreen = ({ navigation, route }) => {
           icon="lock-closed-outline"
         />
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Reset password")}
           onPress={handleSubmit}
           loading={loading}

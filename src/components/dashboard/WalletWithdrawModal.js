@@ -201,14 +201,14 @@ const WalletWithdrawModal = ({
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Icon name="cash-outline" size={22} color="#4f46e5" />
-              <AppText style={styles.title}>{ui("Withdraw Funds")}</AppText>
+              <AppText accessibilityRole="header" style={styles.title}>{ui("Withdraw Funds")}</AppText>
             </View>
             <TouchableOpacity onPress={handleClose}>
               <Icon name="close" size={24} color="#64748b" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {userType === "tenant" ? (
               <View style={styles.balanceCard}>
                 <AppText style={styles.balanceLabel}>{ui("Available Wallet Balance")}</AppText>
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
-  sheet: {
+  sheet: { borderTopWidth: 3, borderTopColor: colors.accountGold,
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

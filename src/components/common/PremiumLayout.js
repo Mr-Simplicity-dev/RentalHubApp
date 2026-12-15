@@ -19,7 +19,7 @@ export const formatNaira = (value, fallback = '—') => {
   return `₦${numeric.toLocaleString()}`;
 };
 
-export const PremiumScreen = ({ children, contentStyle, scroll = true, statusBarStyle = 'dark-content', scrollRef }) => {
+export const PremiumScreen = ({ children, contentStyle, scroll = true, statusBarStyle = 'dark-content', scrollRef, keyboardShouldPersistTaps }) => {
   const Content = scroll ? ScrollView : View;
 
   return (
@@ -29,6 +29,7 @@ export const PremiumScreen = ({ children, contentStyle, scroll = true, statusBar
         ref={scroll ? scrollRef : undefined}
         style={styles.screen}
         contentContainerStyle={scroll ? [styles.content, contentStyle] : undefined}
+        keyboardShouldPersistTaps={scroll ? keyboardShouldPersistTaps : undefined}
         showsVerticalScrollIndicator={false}
       >
         {scroll ? children : <View style={[styles.content, contentStyle]}>{children}</View>}
@@ -77,8 +78,8 @@ export const PremiumPageHeader = ({eyebrow,title,subtitle,actions}) => (
   </View>
 );
 
-export const PremiumHero = ({ eyebrow, title, subtitle, icon = 'sparkles-outline', right }) => (
-  <View style={styles.hero}>
+export const PremiumHero = ({ eyebrow, title, subtitle, icon = 'sparkles-outline', right, variant }) => (
+  <View style={[styles.hero, variant === 'account' && styles.accountHero]}>
     <View style={styles.heroTop}>
       <View style={styles.heroIcon}>
         <Icon name={icon} size={24} color={colors.gold} />
@@ -86,7 +87,7 @@ export const PremiumHero = ({ eyebrow, title, subtitle, icon = 'sparkles-outline
       {right}
     </View>
     {eyebrow ? <AppText style={styles.eyebrow}>{eyebrow}</AppText> : null}
-    <AppText style={styles.heroTitle}>{title}</AppText>
+    <AppText accessibilityRole="header" style={styles.heroTitle}>{title}</AppText>
     {subtitle ? <AppText style={styles.heroSubtitle}>{subtitle}</AppText> : null}
   </View>
 );
@@ -128,7 +129,8 @@ export const PremiumButton = ({
   const isDanger = variant === 'danger';
   const isGhost = variant === 'ghost';
   const isSecondary = variant === 'secondary';
-  const contentColor = isGhost ? colors.danger : isSecondary ? colors.blue : colors.white;
+  const isGold = variant === 'gold';
+  const contentColor = isGold ? colors.accountNavy : isGhost ? colors.danger : isSecondary ? colors.blue : colors.white;
 
   return (
     <TouchableOpacity
@@ -142,6 +144,7 @@ export const PremiumButton = ({
         isDanger && styles.buttonDanger,
         isGhost && styles.buttonGhost,
         isSecondary && styles.buttonSecondary,
+        isGold && styles.accountButton,
         (disabled || loading) && styles.buttonDisabled,
         style,
       ]}
@@ -155,6 +158,7 @@ export const PremiumButton = ({
             styles.buttonText,
             isGhost && styles.buttonTextDanger,
             isSecondary && styles.buttonTextSecondary,
+            isGold && styles.accountButtonText,
           ]}>{title}</AppText>
         </>
       )}
@@ -215,6 +219,13 @@ export const PremiumListScreen = ({
 );
 
 const styles = StyleSheet.create({
+  accountHero: {
+    backgroundColor: colors.accountNavy,
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
+  },
+  accountButton: { backgroundColor: colors.accountGold },
+  accountButtonText: { color: colors.accountNavy },
   safeArea: {
     flex: 1,
     backgroundColor: colors.surface,

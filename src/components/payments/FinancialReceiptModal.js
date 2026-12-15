@@ -138,7 +138,7 @@ const FinancialReceiptModal = ({ visible, kind, recordId, onClose }) => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {loading ? (
               <View style={styles.centerBox}>
                 <ActivityIndicator size="large" color={colors.navy} />
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'flex-end',
   },
-  sheet: {
+  sheet: { borderTopWidth: 3, borderTopColor: colors.accountGold,
     maxHeight: '90%',
     backgroundColor: colors.white,
     borderTopLeftRadius: 20,

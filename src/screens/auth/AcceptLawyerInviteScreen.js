@@ -108,8 +108,9 @@ const AcceptLawyerInviteScreen = ({ navigation, route }) => {
   };
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Legal partner")}
         title={ui("Activate lawyer access")}
         subtitle={ui("Set up your verified legal profile for RentalHub agreements, reviews and dispute support.")}
@@ -171,7 +172,7 @@ const AcceptLawyerInviteScreen = ({ navigation, route }) => {
           icon="lock-closed-outline"
         />
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Activate lawyer account")}
           onPress={handleAcceptInvite}
           loading={loading}

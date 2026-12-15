@@ -18,6 +18,7 @@ const Button = ({
   const buttonStyle = [
     styles.button,
     variant === 'primary' && styles.primaryButton,
+    variant === 'gold' && styles.goldButton,
     variant === 'secondary' && styles.secondaryButton,
     variant === 'outline' && styles.outlineButton,
     variant === 'danger' && styles.dangerButton,
@@ -30,6 +31,7 @@ const Button = ({
   const computedTextStyle = [
     styles.text,
     variant === 'primary' && styles.primaryText,
+    variant === 'gold' && styles.goldText,
     variant === 'secondary' && styles.secondaryText,
     variant === 'outline' && styles.outlineText,
     variant === 'danger' && styles.dangerText,
@@ -49,7 +51,7 @@ const Button = ({
       disabled={disabled || loading}
       activeOpacity={0.84}>
       {loading ? (
-        <ActivityIndicator color={variant === 'outline' ? colors.blue : colors.white} />
+        <ActivityIndicator color={variant === 'gold' ? colors.accountNavy : variant === 'outline' ? colors.blue : colors.white} />
       ) : (
         <AppText style={computedTextStyle}>{title}</AppText>
       )}
@@ -68,6 +70,9 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: colors.blue,
+  },
+  goldButton: {
+    backgroundColor: colors.accountGold,
   },
   secondaryButton: {
     backgroundColor: colors.surfaceBlue,
@@ -92,6 +97,9 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: colors.white,
+  },
+  goldText: {
+    color: colors.accountNavy,
   },
   secondaryText: {
     color: colors.ink,

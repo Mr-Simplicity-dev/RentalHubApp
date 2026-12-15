@@ -72,7 +72,7 @@ const NinCaptureModal = () => {
           <View style={styles.iconWrap}>
             <AppText style={styles.icon}>🪪</AppText>
           </View>
-          <AppText style={styles.title}>{ui("Add your NIN")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Add your NIN")}</AppText>
           <AppText style={styles.subtitle}>{ui("Your account was created before NIN was required. Enter your 11-digit NIN and date of birth to complete identity verification.")}</AppText>
 
           <AppText style={styles.label}>{ui("NIN")}</AppText>
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   },
   viewport: { flex: 1 },
   dialogContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  sheet: {
+  sheet: { borderTopWidth: 3, borderTopColor: colors.accountGold,
     width: '100%',
     maxWidth: 440,
     backgroundColor: colors.surface,

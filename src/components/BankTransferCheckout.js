@@ -7,7 +7,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import Button from './common/Button';
 import Input from './common/Input';
 import AppText from './common/AppText';
-import { radius, typography, typeScale } from '../theme';
+import { colors, radius, typography, typeScale } from '../theme';
 import { cameraService } from '../services/cameraService';
 import bankTransferService from '../services/bankTransferService';
 import api from '../services/api';
@@ -244,7 +244,7 @@ export default function BankTransferCheckout({
             <View style={styles.header}>
               <View style={styles.headerTitle}>
                 <Icon name="time-outline" size={22} color="#0d9488" />
-                <AppText style={styles.title}>{ui("Awaiting approval")}</AppText>
+                <AppText accessibilityRole="header" style={styles.title}>{ui("Awaiting approval")}</AppText>
               </View>
               <TouchableOpacity onPress={handleClose}>
                 <Icon name="close" size={24} color="#64748b" />
@@ -379,7 +379,7 @@ export default function BankTransferCheckout({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '92%' },
+  sheet: { borderTopWidth: 3, borderTopColor: colors.accountGold, backgroundColor: '#fff', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '92%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: typography.semibold, fontSize: typeScale.md, lineHeight: 26, color: '#0f172a' },

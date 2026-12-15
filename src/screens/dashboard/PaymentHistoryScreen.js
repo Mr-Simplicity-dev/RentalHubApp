@@ -265,7 +265,7 @@ const PaymentHistoryScreen = ({ navigation, route }) => {
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("TRANSACTIONS")}</AppText>
-          <AppText style={styles.title}>{ui("Payment history")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("Payment history")}</AppText>
         </View>
         <View style={styles.headerSpacer} />
       </View>
@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: 'rgba(7, 26, 61, 0.55)',
   },
-  receiptSheet: {
+  receiptSheet: { borderTopWidth: 3, borderTopColor: colors.accountGold,
     backgroundColor: colors.surface,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,

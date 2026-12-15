@@ -105,8 +105,9 @@ const VerifyPhoneScreen = ({ navigation }) => {
   };
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Phone security")}
         title={ui("Verify your mobile number")}
         subtitle={ui("Use a one-time code to protect bookings, calls and payment alerts on your account.")}
@@ -130,12 +131,13 @@ const VerifyPhoneScreen = ({ navigation }) => {
           value={otp}
           onChangeText={setOtp}
           keyboardType="number-pad"
+          autoComplete="one-time-code"
           placeholder={ui("Enter code")}
           icon="keypad-outline"
           containerStyle={styles.inputGap}
         />
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Verify phone")}
           onPress={verifyOtp}
           loading={verifying}

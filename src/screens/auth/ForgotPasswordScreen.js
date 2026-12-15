@@ -61,8 +61,9 @@ const ForgotPasswordScreen = ({ navigation }) => {
   };
 
   return (
-    <PremiumScreen>
+    <PremiumScreen keyboardShouldPersistTaps="handled">
       <PremiumHero
+        variant="account"
         eyebrow={ui("Account recovery")}
         title={ui("Reset your password securely")}
         subtitle={ui("Enter the email linked to your RentalHub account and we will send you the next step.")}
@@ -80,7 +81,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
           icon="mail-outline"
         />
 
-        <PremiumButton
+        <PremiumButton variant="gold"
           title={ui("Send reset link")}
           onPress={handleSubmit}
           loading={loading}

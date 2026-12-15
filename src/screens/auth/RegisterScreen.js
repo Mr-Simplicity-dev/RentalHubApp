@@ -1035,7 +1035,7 @@ const RegisterScreen = ({ navigation, route }) => {
           <AppText style={styles.stepCount}>{ui("STEP ")}{currentStep + 1}{ui(" OF ")}{steps.length}</AppText>
           <AppText style={styles.stepPercent}>{Math.round(((currentStep + 1) / steps.length) * 100)}%</AppText>
         </View>
-        <View style={[styles.progressTrack, compact && styles.progressTrackCompact]}>
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: currentStep + 1 }} style={[styles.progressTrack, compact && styles.progressTrackCompact]}>
           <View
             style={[
               styles.progressFill,
@@ -1043,8 +1043,9 @@ const RegisterScreen = ({ navigation, route }) => {
             ]}
           />
         </View>
+        <View style={[styles.stepIntro, compact && styles.stepIntroCompact]}>
         <AppText style={[styles.eyebrow, currentStep !== 1 && styles.aboutEyebrow, compact && styles.eyebrowCompact]}>{steps[currentStep].short.toUpperCase()}</AppText>
-        <AppText style={[styles.title, currentStep !== 1 && styles.aboutTitle, currentStep === 1 && styles.supportTitle, compact && styles.titleCompact, tiny && styles.titleTiny]}>{steps[currentStep].title}</AppText>
+        <AppText accessibilityRole="header" style={[styles.title, currentStep !== 1 && styles.aboutTitle, currentStep === 1 && styles.supportTitle, compact && styles.titleCompact, tiny && styles.titleTiny]}>{steps[currentStep].title}</AppText>
         <AppText style={[styles.subtitle, currentStep !== 1 && styles.aboutSubtitle, compact && styles.subtitleCompact, tiny && styles.subtitleTiny]}>
           {currentStep === 0
             ? ui("Choose how you'll use RentalHub and tell us how to reach you.")
@@ -1056,6 +1057,7 @@ const RegisterScreen = ({ navigation, route }) => {
                   ? ui('Check your details and the amount due before setting your password.')
                   : ui('Create a strong password to finish your registration.')}
         </AppText>
+        </View>
 
         {!registrationFlags.loaded ? (
           <View style={styles.noticeCard}>
@@ -1495,6 +1497,7 @@ Your legal representative's email
 
           <Button
             title={requiresPayment ? ui("Proceed to Payment") : ui("Create Account")}
+            variant="gold"
             onPress={() => handleRegister()}
             loading={loading || paymentLoading}
             style={styles.cta}
@@ -1539,6 +1542,7 @@ Your legal representative's email
           {currentStep < steps.length - 1 ? (
             <Button
               title={ui("Continue")}
+              variant="gold"
               onPress={continueRegistration}
               style={styles.stepNavButton}
               disabled={!registrationFlags.loaded || (currentStep === 2 && locationRegistrationBlocked)}
@@ -1704,9 +1708,9 @@ const styles = StyleSheet.create({
   supportOptionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   supportOptionLabel: { flexShrink: 1 },
   supportOptionDescription: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18, textAlign: 'center', marginTop: 4 },
-  aboutEyebrow: { textAlign: 'center', marginTop: 12 },
+  aboutEyebrow: { textAlign: 'center' },
   aboutTitle: { textAlign: 'center', lineHeight: 34, marginTop: 6 },
-  aboutSubtitle: { alignSelf: 'center', textAlign: 'center', maxWidth: 360, fontSize: typeScale.reading, lineHeight: 22, marginBottom: 16, marginTop: 6 },
+  aboutSubtitle: { alignSelf: 'center', textAlign: 'center', maxWidth: 360, fontSize: typeScale.reading, lineHeight: 22, marginTop: 6 },
   aboutCard: { padding: 12, marginBottom: 12 },
   lastAboutField: { marginBottom: 0 },
   container: { flex: 1, backgroundColor: colors.surface },
@@ -1769,25 +1773,33 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   progressFill: {
-    backgroundColor: colors.blue,
+    backgroundColor: '#A96806',
     borderRadius: 4,
     height: 5,
   },
+  stepIntro: {
+    backgroundColor: colors.accountNavy,
+    borderRadius: radius.lg,
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
+    marginTop: 14,
+    marginBottom: 16,
+    padding: 16,
+  },
+  stepIntroCompact: { marginTop: 9, marginBottom: 10, padding: 12 },
   eyebrow: {
-    color: colors.blue,
+    color: colors.accountGold,
     fontFamily: typography.bold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
-    marginTop: 16,
   },
   eyebrowCompact: {
     lineHeight: 15,
-    marginTop: 8,
   },
   title: {
-    color: colors.ink,
-    fontFamily: typography.semibold,
+    color: colors.white,
+    fontFamily: typography.bold,
     fontSize: typeScale.xxl,
     lineHeight: 36,
     letterSpacing: -0.3,
@@ -1804,7 +1816,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitle: {
-    color: colors.muted,
+    color: '#E3ECF8',
     fontFamily: typography.regular,
     fontSize: typeScale.base,
     lineHeight: 24,

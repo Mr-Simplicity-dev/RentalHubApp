@@ -911,6 +911,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   heroCard: {
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
     backgroundColor: colors.navy,
     borderRadius: 16,
     padding: 18,
