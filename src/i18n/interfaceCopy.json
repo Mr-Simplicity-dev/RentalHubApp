@@ -1,4 +1,34 @@
 {
+  "your transfer proof was received. listing assistance will be queued after approval.": {
+    "en": "Your transfer proof was received. Listing assistance will be queued after approval.",
+    "fr": "Nous avons reçu votre justificatif de virement. Après approbation, votre demande d’aide à la publication sera mise en attente de traitement.",
+    "ar": "استلمنا إثبات التحويل. بعد الموافقة، سيُدرج طلب المساعدة في نشر إعلان العقار ضمن قائمة الانتظار.",
+    "ru": "Мы получили подтверждение перевода. После одобрения ваш запрос на помощь с публикацией объявления будет поставлен в очередь.",
+    "zh": "我们已收到您的转账凭证。审核通过后，您的房源发布协助申请将进入处理队列。",
+    "ha": "Mun karɓi shaidar tura kuɗinka. Bayan an amince, za a saka buƙatarka ta taimakon wallafa tallan gida a jerin masu jira.",
+    "yo": "A ti gba ẹ̀rí ìfiránṣẹ́ owó rẹ. Lẹ́yìn tí a bá fọwọ́ sí i, a ó fi ìbéèrè ìrànlọ́wọ́ rẹ láti tẹ ìpolówó ilé jáde sínú ìlà iṣẹ́.",
+    "ig": "Anyị anatala ihe akaebe nke nnyefe ego gị. Mgbe akwadoro ya, a ga-etinye arịrịọ enyemaka gị maka ibipụta mgbasa ozi ụlọ n’ahịrị nchere."
+  },
+  "your transfer proof was submitted. an admin will review it and your listing-assistance request will be sent for assignment after approval.": {
+    "en": "Your transfer proof was submitted. An admin will review it and your listing-assistance request will be sent for assignment after approval.",
+    "fr": "Votre justificatif de virement a été transmis. Un administrateur le vérifiera. Après approbation, votre demande d’aide à la publication sera envoyée pour attribution.",
+    "ar": "تم إرسال إثبات التحويل. سيراجعه أحد المشرفين، وبعد الموافقة سيُرسل طلب المساعدة في نشر إعلان العقار لإسناده إلى الجهة المختصة.",
+    "ru": "Подтверждение перевода отправлено. Администратор проверит его, и после одобрения ваш запрос на помощь с публикацией объявления передадут для назначения исполнителя.",
+    "zh": "您的转账凭证已提交。管理员会进行审核。审核通过后，您的房源发布协助申请将转交分派。",
+    "ha": "An miƙa shaidar tura kuɗinka. Wani mai gudanarwa zai duba ta. Bayan an amince, za a tura buƙatarka ta taimakon wallafa tallan gida domin a ba wani aikin.",
+    "yo": "A ti fi ẹ̀rí ìfiránṣẹ́ owó rẹ sílẹ̀. Alábòójútó kan yóò ṣàyẹ̀wò rẹ̀. Lẹ́yìn ìfọwọ́sí, a ó fi ìbéèrè ìrànlọ́wọ́ rẹ láti tẹ ìpolówó ilé jáde ránṣẹ́ fún yíyan ẹni tó máa bójú tó o.",
+    "ig": "E zigara ihe akaebe nke nnyefe ego gị. Onye nchịkwa ga-enyocha ya. Mgbe akwadoro ya, a ga-eziga arịrịọ enyemaka gị maka ibipụta mgbasa ozi ụlọ ka e kenye ya onye ga-elekọta ya."
+  },
+  "your transfer proof was submitted. a super admin will confirm it and the featured badge will appear after approval.": {
+    "en": "Your transfer proof was submitted. A super admin will confirm it and the featured badge will appear after approval.",
+    "fr": "Votre justificatif de virement a été transmis. Un super administrateur le vérifiera. Après approbation, le badge « À la une » apparaîtra sur votre annonce.",
+    "ar": "تم إرسال إثبات التحويل. سيتحقق منه المسؤول العام، وستظهر شارة «عقار مميز» على إعلانك بعد الموافقة.",
+    "ru": "Подтверждение перевода отправлено. Суперадминистратор проверит его. После одобрения у объявления появится значок «Рекомендуемое».",
+    "zh": "您的转账凭证已提交。超级管理员会核实，审核通过后您的房源将显示“精选”标记。",
+    "ha": "An miƙa shaidar tura kuɗinka. Babban mai gudanarwa zai tabbatar da ita. Bayan an amince, alamar tallan gida na musamman za ta bayyana a kan tallanka.",
+    "yo": "A ti fi ẹ̀rí ìfiránṣẹ́ owó rẹ sílẹ̀. Olórí alábòójútó yóò jẹ́rìí sí i. Lẹ́yìn ìfọwọ́sí, àmì ìpolówó àkànṣe yóò hàn lórí ìpolówó ilé rẹ.",
+    "ig": "E zigara ihe akaebe nke nnyefe ego gị. Onye isi nchịkwa ga-akwado ya. Mgbe akwadoro ya, akara pụrụ iche ga-apụta na mgbasa ozi ụlọ gị."
+  },
   "find your next home in nigeria.": {
     "en": "Find your next home in Nigeria.",
     "ar": "اعثر على منزلك القادم في نيجيريا.",
