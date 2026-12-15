@@ -186,17 +186,19 @@ const MyPropertiesScreen = ({ navigation, route }) => {
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View {...agentPropertiesTarget} style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Go back")} onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-back" size={22} color={colors.navy} />
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.eyebrow}>{ui("PORTFOLIO")}</AppText>
-          <AppText style={styles.title}>{ui("My properties")}</AppText>
+          <AppText accessibilityRole="header" style={styles.title}>{ui("My properties")}</AppText>
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={ui("Add Property")}
           onPress={() => navigation.navigate('AddProperty')}
           style={styles.addButton}>
-          <Icon name="add" size={23} color={colors.white} />
+          <Icon name="add" size={23} color={colors.accountNavy} />
         </TouchableOpacity>
       </View>
 
@@ -222,10 +224,12 @@ const MyPropertiesScreen = ({ navigation, route }) => {
               {['all', 'available', 'pending', 'unavailable', 'rejected'].map((value) => (
                 <TouchableOpacity
                   key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === value }}
                   onPress={() => setFilter(value)}
                   style={[styles.filterChip, filter === value && styles.filterChipActive]}>
                   <AppText style={[styles.filterText, filter === value && styles.filterTextActive]}>
-                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                    {ui(value.charAt(0).toUpperCase() + value.slice(1))}
                   </AppText>
                 </TouchableOpacity>
               ))}
@@ -282,6 +286,7 @@ const MyPropertiesScreen = ({ navigation, route }) => {
           return (
             <View style={styles.card}>
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.84}
                 onPress={() => navigation.navigate('PropertyDetail', { id: item.id })}>
                 {cover ? (
@@ -290,7 +295,7 @@ const MyPropertiesScreen = ({ navigation, route }) => {
                   <BrandImagePlaceholder compact style={styles.image} />
                 )}
                 <View style={[styles.statusPill, { backgroundColor: statusBg }]}>
-                  <AppText style={[styles.statusText, { color: statusColor }]}>{status}</AppText>
+                  <AppText style={[styles.statusText, { color: statusColor }]}>{ui(status.charAt(0).toUpperCase() + status.slice(1))}</AppText>
                 </View>
                 {isFeatured(item) ? (
                   <View style={styles.featuredPill}>
@@ -419,7 +424,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontFamily: typography.semibold, fontSize: typeScale.lg, lineHeight: 28, marginTop: 2 },
   addButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accountGold,
     borderRadius: 21,
     height: 42,
     justifyContent: 'center',
@@ -429,7 +434,9 @@ const styles = StyleSheet.create({
   emptyList: { flexGrow: 1 },
   summaryCard: {
     alignItems: 'center',
-    backgroundColor: colors.navy,
+    backgroundColor: colors.accountNavy,
+    borderTopColor: colors.accountGold,
+    borderTopWidth: 3,
     borderRadius: radius.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -452,6 +459,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.pill,
     borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 44,
     paddingHorizontal: 9,
     paddingVertical: 7,
   },

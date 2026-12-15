@@ -444,7 +444,7 @@ const AddPropertyScreen = ({ navigation }) => {
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Go back")} onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-back" size={22} color={colors.navy} />
         </TouchableOpacity>
         <View style={styles.headerCopy}>
@@ -462,7 +462,7 @@ const AddPropertyScreen = ({ navigation }) => {
         <View style={styles.introIcon}>
           <Icon name="business-outline" size={23} color={colors.gold} />
         </View>
-        <AppText style={styles.title}>{ui("Create a verified listing")}</AppText>
+        <AppText accessibilityRole="header" style={styles.title}>{ui("Create a verified listing")}</AppText>
         <AppText style={styles.subtitle}>{ui("Provide accurate property and map information for review.")}</AppText>
       </View>
       <View style={styles.card}><AppText style={styles.fieldLabel}>{draft.restored?ui('Unfinished property listing restored'):ui('Your property draft')}</AppText><AppText style={styles.photoHint}>{ui(({synced:'Draft saved on device and server.',local:'Draft saved on device. Server sync will retry.',conflict:'Another device changed this draft. Your local copy is preserved. Reopen to review before syncing.', 'local-error':'Draft storage is unavailable. Do not close the form until you have submitted it.',empty:'Your work will be saved automatically.'})[draft.status]||'Your work will be saved automatically.')}</AppText><TouchableOpacity disabled={loading} accessibilityRole="button" onPress={()=>Alert.alert(ui('Start a new listing?'),ui('This removes the unfinished draft and its captures.'),[{text:ui('Cancel'),style:'cancel'},{text:ui('Start new listing'),style:'destructive',onPress:async()=>{if(!await draft.clear())Toast.show({type:'error',text1:ui('Could not remove draft. Check your connection and try again.')});}}])}><AppText style={styles.locationError}>{ui('Start a new listing')}</AppText></TouchableOpacity>{missingMedia.length>0&&<><AppText style={styles.locationError}>{ui('Some captures are not available on this device. Reopen on the original device to sync them or remove and retake them.')}</AppText><TouchableOpacity onPress={()=>Alert.alert(ui('Remove missing captures?'),ui('You can retake these captures.'),[{text:ui('Cancel')},{text:ui('Remove'),style:'destructive',onPress:()=>setMissingMedia([])}])}><AppText>{ui('Remove missing captures')}</AppText></TouchableOpacity></>}</View>
@@ -485,6 +485,8 @@ const AddPropertyScreen = ({ navigation }) => {
         {propertyTypes.map((type) => (
           <TouchableOpacity
             key={type}
+            accessibilityRole="button"
+            accessibilityState={{ selected: form.property_type === type }}
             onPress={() => onChange('property_type', type)}
             style={[styles.chip, form.property_type === type && styles.chipActive]}>
             <AppText style={[styles.chipText, form.property_type === type && styles.chipTextActive]}>
@@ -520,65 +522,6 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
 
       <AppText style={styles.sectionLabel}>{ui('PROPERTY FEATURES')}</AppText><View style={styles.card}><Input label={ui('Amenities (comma separated)')} value={form.amenities} multiline onChangeText={value=>onChange('amenities',value)} /><PropertyFeaturesForm value={structuredFeatures} onChange={setStructuredFeatures} /><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><AppText style={styles.fieldLabel}>{ui('Available for rent')}</AppText><Switch accessibilityLabel={ui('Available for rent')} value={form.is_available===true} onValueChange={value=>onChange('is_available',value)} /></View></View>
-      <AppText style={styles.sectionLabel}>{ui("PROPERTY PHOTOS")}</AppText>
-      <View style={styles.card}>
-        <AppText style={styles.fieldLabel}>{ui("Live photos") + ' *'}</AppText>
-        <AppText style={styles.photoHint}>{ui("Property photos must be captured live in the app. Gallery images are not accepted. Up to 8 photos. Add optional clips in photo/clip mode.")}</AppText>
-        {Number.isFinite(captureDeadline) && !createdPropertyId && <AppText style={captureMinutesLeft <= 5 ? styles.locationError : styles.photoHint}>{captureMinutesLeft === 0 ? ui('Some captures have expired. Retake expired items.') : `${ui('Oldest capture expires in')} ${captureMinutesLeft} ${ui('minutes')}${captureMinutesLeft <= 5 ? ` — ${ui('Submit soon')}` : ''}`}</AppText>}
-
-        {images.length > 0 || clips.length > 0 ? (
-          <View style={styles.photoGrid}>
-            {images.map((photo, index) => (
-              <View key={`${photo.uri}-${index}`} style={styles.photoItem}>
-                <Image source={{ uri: photo.uri }} style={styles.photoThumb} />
-                {photo.captureExpiresAt && photo.captureExpiresAt <= Date.now() ? <AppText style={styles.locationError}>{ui('Expired — retake')}</AppText> : null}
-                <TouchableOpacity
-                  accessibilityLabel={ui("Remove photo {value0}", {value0: (index + 1)})}
-                  onPress={() => handleRemovePhoto(index)}
-                  style={styles.photoRemove}>
-                  <Icon name="close" size={13} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-            ))}
-            {clips.map((clip, index) => (
-              <View key={`${clip.uri}-${index}`} style={styles.clipItem}>
-                <TouchableOpacity accessibilityLabel={ui('Preview clip {value0}', {value0: index + 1})} onPress={() => setPreviewClip(clip.uri)} style={styles.clipIcon}>
-                  <Icon name="videocam" size={16} color={colors.white} />
-                </TouchableOpacity>
-                <AppText style={styles.clipLabel} numberOfLines={1}>{ui("Clip")}{index + 1}
-                </AppText>
-                <TouchableOpacity
-                  accessibilityLabel={ui("Remove clip {value0}", {value0: (index + 1)})}
-                  onPress={() => handleRemoveClip(index)}
-                  style={styles.photoRemove}>
-                  <Icon name="close" size={13} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {previewClip && <View>
-          <PropertyVideoPlayer key={previewClip} uri={previewClip} title={ui('Preview recorded clip')} />
-          <Button title={ui('Close preview')} variant="outline" onPress={() => setPreviewClip(null)} />
-        </View>}
-
-        <TouchableOpacity
-          accessibilityLabel={ui("Open live camera")}
-          onPress={() => { setPreviewClip(null); setCaptureOpen(true); }}
-          disabled={images.length >= MAX_PROPERTY_PHOTOS && clips.length >= MAX_PROPERTY_CLIPS}
-          style={[
-            styles.captureButton,
-            images.length >= MAX_PROPERTY_PHOTOS && clips.length >= MAX_PROPERTY_CLIPS && styles.captureButtonDisabled,
-          ]}>
-          <Icon name="camera-outline" size={19} color={colors.white} />
-          <AppText style={styles.captureButtonText}>
-            {images.length === 0 && clips.length === 0
-              ? ui('Open live camera (Photos & Clips)')
-              : ui("Add more (Photos {value0}/{value1} • Clips {value2}/{value3})", {value0: (images.length), value1: (MAX_PROPERTY_PHOTOS), value2: (clips.length), value3: (MAX_PROPERTY_CLIPS)})}
-          </AppText>
-        </TouchableOpacity>
-      </View>
-
       <AppText style={styles.sectionLabel}>{ui("LOCATION")}</AppText>
       <View style={styles.card}>
       {locationOptionsError ? (
@@ -700,7 +643,6 @@ const AddPropertyScreen = ({ navigation }) => {
       </View>
       </View>
 
-      <View style={styles.card}><AppText style={styles.fieldLabel}>{ui('Optional property video')}</AppText><Button title={video?ui('Replace video'):ui('Choose video')} onPress={selectVideo} disabled={loading} /><AppText style={styles.photoHint}>{video?.fileName||ui('Optional prepared property video, up to 25 MB.')}</AppText>{video&&<TouchableOpacity onPress={()=>setVideo(null)}><AppText style={styles.locationError}>{ui('Remove video')}</AppText></TouchableOpacity>}</View>
       <AppText style={styles.sectionLabel}>{ui("PRICING")}</AppText>
       <View style={styles.card}>
       <Input
@@ -715,21 +657,85 @@ const AddPropertyScreen = ({ navigation }) => {
         {['monthly', 'yearly'].map((frequency) => (
           <TouchableOpacity
             key={frequency}
+            accessibilityRole="button"
+            accessibilityState={{ selected: form.payment_frequency === frequency }}
             onPress={() => onChange('payment_frequency', frequency)}
             style={[styles.frequency, form.payment_frequency === frequency && styles.frequencyActive]}>
             <AppText style={[styles.frequencyText, form.payment_frequency === frequency && styles.frequencyTextActive]}>
-              {frequency.charAt(0).toUpperCase() + frequency.slice(1)}
+              {ui(frequency.charAt(0).toUpperCase() + frequency.slice(1))}
             </AppText>
           </TouchableOpacity>
         ))}
       </View>
       </View>
 
+      <AppText style={styles.sectionLabel}>{ui("PROPERTY PHOTOS")}</AppText>
+      <View style={styles.card}>
+        <AppText style={styles.fieldLabel}>{ui("Live photos") + ' *'}</AppText>
+        <AppText style={styles.photoHint}>{ui("Property photos must be captured live in the app. Gallery images are not accepted. Up to 8 photos. Add optional clips in photo/clip mode.")}</AppText>
+        {Number.isFinite(captureDeadline) && !createdPropertyId && <AppText style={captureMinutesLeft <= 5 ? styles.locationError : styles.photoHint}>{captureMinutesLeft === 0 ? ui('Some captures have expired. Retake expired items.') : `${ui('Oldest capture expires in')} ${captureMinutesLeft} ${ui('minutes')}${captureMinutesLeft <= 5 ? ` — ${ui('Submit soon')}` : ''}`}</AppText>}
+
+        {images.length > 0 || clips.length > 0 ? (
+          <View style={styles.photoGrid}>
+            {images.map((photo, index) => (
+              <View key={`${photo.uri}-${index}`} style={styles.photoItem}>
+                <Image source={{ uri: photo.uri }} style={styles.photoThumb} />
+                {photo.captureExpiresAt && photo.captureExpiresAt <= Date.now() ? <AppText style={styles.locationError}>{ui('Expired — retake')}</AppText> : null}
+                <TouchableOpacity
+                  accessibilityLabel={ui("Remove photo {value0}", {value0: (index + 1)})}
+                  onPress={() => handleRemovePhoto(index)}
+                  style={styles.photoRemove}>
+                  <Icon name="close" size={13} color={colors.white} />
+                </TouchableOpacity>
+              </View>
+            ))}
+            {clips.map((clip, index) => (
+              <View key={`${clip.uri}-${index}`} style={styles.clipItem}>
+                <TouchableOpacity accessibilityLabel={ui('Preview clip {value0}', {value0: index + 1})} onPress={() => setPreviewClip(clip.uri)} style={styles.clipIcon}>
+                  <Icon name="videocam" size={16} color={colors.white} />
+                </TouchableOpacity>
+                <AppText style={styles.clipLabel} numberOfLines={1}>{ui("Clip")}{index + 1}
+                </AppText>
+                <TouchableOpacity
+                  accessibilityLabel={ui("Remove clip {value0}", {value0: (index + 1)})}
+                  onPress={() => handleRemoveClip(index)}
+                  style={styles.photoRemove}>
+                  <Icon name="close" size={13} color={colors.white} />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {previewClip && <View>
+          <PropertyVideoPlayer key={previewClip} uri={previewClip} title={ui('Preview recorded clip')} />
+          <Button title={ui('Close preview')} variant="outline" onPress={() => setPreviewClip(null)} />
+        </View>}
+
+        <TouchableOpacity
+          accessibilityLabel={ui("Open live camera")}
+          onPress={() => { setPreviewClip(null); setCaptureOpen(true); }}
+          disabled={images.length >= MAX_PROPERTY_PHOTOS && clips.length >= MAX_PROPERTY_CLIPS}
+          style={[
+            styles.captureButton,
+            images.length >= MAX_PROPERTY_PHOTOS && clips.length >= MAX_PROPERTY_CLIPS && styles.captureButtonDisabled,
+          ]}>
+          <Icon name="camera-outline" size={19} color={colors.white} />
+          <AppText style={styles.captureButtonText}>
+            {images.length === 0 && clips.length === 0
+              ? ui('Open live camera (Photos & Clips)')
+              : ui("Add more (Photos {value0}/{value1} • Clips {value2}/{value3})", {value0: (images.length), value1: (MAX_PROPERTY_PHOTOS), value2: (clips.length), value3: (MAX_PROPERTY_CLIPS)})}
+          </AppText>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.card}><AppText style={styles.fieldLabel}>{ui('Optional property video')}</AppText><Button title={video?ui('Replace video'):ui('Choose video')} onPress={selectVideo} disabled={loading} /><AppText style={styles.photoHint}>{video?.fileName||ui('Optional prepared property video, up to 25 MB.')}</AppText>{video&&<TouchableOpacity onPress={()=>setVideo(null)}><AppText style={styles.locationError}>{ui('Remove video')}</AppText></TouchableOpacity>}</View>
+
       {!!validationMessage && <AppText accessibilityRole="alert" style={styles.locationError}>{validationMessage}</AppText>}
       {loading && uploadProgress !== null && <AppText accessibilityLiveRegion="polite" style={styles.fieldLabel}>{uploadProgress < 100 ? `${ui('Uploading photos…')} ${uploadProgress}%` : ui('Photos sent. Waiting for the server…')}</AppText>}
       <Button
         title={createdPropertyId ? (clips.length ? ui("Retry optional clip upload") : ui("Continue to My Properties")) : ui("Submit for review")}
         onPress={handleSubmit}
+        variant="gold"
         loading={loading}
         size="lg"
       />
@@ -789,9 +795,9 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.blue, fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18, letterSpacing: 0.8 },
   headerTitle: { color: colors.ink, fontFamily: typography.semibold, fontSize: typeScale.lg, lineHeight: 28, marginTop: 2 },
   content: { padding: 18, paddingBottom: 30 },
-  intro: { backgroundColor: colors.navy, borderRadius: radius.lg, marginBottom: 23, padding: 19 },
+  intro: { backgroundColor: colors.accountNavy, borderRadius: radius.lg, borderTopColor: colors.accountGold, borderTopWidth: 3, marginBottom: 16, padding: 17 },
   introIcon: { alignItems: 'center', backgroundColor: 'rgba(255,201,40,0.14)', borderRadius: 20, height: 40, justifyContent: 'center', width: 40 },
-  title: { color: colors.white, fontFamily: typography.semibold, fontSize: typeScale.xl, lineHeight: 32, marginTop: 14 },
+  title: { color: colors.white, fontFamily: typography.bold, fontSize: typeScale.xl, lineHeight: 32, marginTop: 11 },
   subtitle: { color: '#AFC2DF', fontFamily: typography.regular, fontSize: typeScale.reading, lineHeight: 22, marginTop: 6 },
   sectionLabel: { color: colors.blue, fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18, letterSpacing: 0.8, marginBottom: 8, marginLeft: 2 },
   card: { backgroundColor: colors.white, borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, marginBottom: 20, padding: 17, ...shadows.soft },
@@ -802,7 +808,7 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18 },
   chipTextActive: { color: colors.white, fontFamily: typography.semibold },
   numberRow: { flexDirection: 'row', gap: 10 },
-  numberField: { flex: 1 },
+  numberField: { flex: 1, minWidth: 0 },
   coordinateHint: { color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.reading, lineHeight: 22, marginBottom: 10 },
   locationError: { color: colors.danger, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18, marginBottom: 10 },
   propertyMap: { borderRadius: radius.md, height: 240, marginBottom: 12, overflow: 'hidden' },

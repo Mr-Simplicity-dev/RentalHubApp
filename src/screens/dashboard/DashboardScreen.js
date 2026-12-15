@@ -45,7 +45,7 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
-const StatCard = ({ title, value, icon, onPress, tourTarget }) => {
+const StatCard = ({ title, value, icon, onPress, tourTarget, primary = false }) => {
   useInterfaceLanguage();
   const tourTargetProps = useTourTarget(tourTarget, {
     label: title,
@@ -59,13 +59,13 @@ const StatCard = ({ title, value, icon, onPress, tourTarget }) => {
       {...tourTargetProps}
       accessibilityRole="button"
       activeOpacity={0.84}
-      style={styles.statCard}
+      style={[styles.statCard, primary && styles.primaryStatCard]}
       onPress={onPress}
     >
       <View style={styles.statCardContent}>
         <View style={styles.statCopy}>
-          <AppText numberOfLines={2} style={styles.statTitle}>{title}</AppText>
-          <AppText adjustsFontSizeToFit numberOfLines={2} style={styles.statValue}>{value ?? 0}</AppText>
+          <AppText style={[styles.statTitle, primary && styles.primaryStatTitle]}>{title}</AppText>
+          <AppText style={styles.statValue}>{value ?? 0}</AppText>
         </View>
         <View style={styles.statIcon}>
           <Icon name={icon} size={19} color={colors.blue} />
@@ -817,10 +817,11 @@ const DashboardScreen = ({ navigation }) => {
           tintColor={colors.blue}
         />
       }>
+      <View style={styles.welcomePanel}>
       <View style={styles.topBar}>
-        <View>
+        <View style={styles.welcomeCopy}>
           <AppText style={styles.topEyebrow}>{ui("MY HUB")}</AppText>
-          <AppText style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+          <AppText accessibilityRole="header" style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
         </View>
         <View style={styles.topActions}>
           <HeadphoneSupportButton variant="light" />
@@ -834,6 +835,12 @@ const DashboardScreen = ({ navigation }) => {
         </View>
       </View>
       <AppText style={styles.subtitle}>{ui("Everything about your rental journey, in one place.")}</AppText>
+      {isTenant ? (
+        <StatCard primary title={ui("Browse properties")} value={ui("Verified homes")} icon="search-outline" onPress={() => navigation.navigate('PropertyList')} />
+      ) : (
+        <StatCard primary title={ui("Add Property")} value={ui("Create a new listing")} icon="add-circle-outline" tourTarget="landlord_add_property" onPress={() => navigation.navigate('AddProperty')} />
+      )}
+      </View>
 
       <EmailVerificationNotice navigation={navigation} />
       {verificationBanner ? (
@@ -852,7 +859,7 @@ const DashboardScreen = ({ navigation }) => {
         <StatusBanner
           icon="checkmark-circle-outline"
           title={ui("Pay per property details")}
-          description={ui("Save properties first, then pay to unlock each property's full details and landlord contact.")}
+          description={ui("Pay to unlock full property details")}
           actionLabel={ui("Browse properties")}
           colors={{
             background: '#eff6ff',
@@ -1008,7 +1015,6 @@ const DashboardScreen = ({ navigation }) => {
           </>
         ) : (
           <>
-            <StatCard title={ui("Add Property")} value={ui("Create a new listing")} icon="add-circle-outline" tourTarget="landlord_add_property" onPress={() => navigation.navigate('AddProperty')} />
             <StatCard
               title={ui("Total Properties")}
               value={stats.total_properties}
@@ -1158,14 +1164,7 @@ const DashboardScreen = ({ navigation }) => {
             icon="heart-outline"
             onPress={() => navigation.navigate('SavedProperties')}
           />
-        ) : (
-          <ActionRow
-            title={ui("Add Property")}
-            subtitle={ui("Create and publish a new listing.")}
-            icon="add-circle-outline"
-            onPress={() => navigation.navigate('AddProperty')}
-          />
-        )}
+        ) : null}
         {(isTenant || isLandlord) ? (
           <ActionRow
             title={ui("Tenancy Agreements")}
@@ -1438,20 +1437,23 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  welcomePanel: { backgroundColor: colors.accountNavy, borderRadius: radius.lg, padding: 14, marginBottom: 18 },
+  welcomeCopy: { flex: 1, minWidth: 0 },
   topBar: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 8,
   },
   topEyebrow: {
-    color: colors.blue,
+    color: colors.accountGold,
     fontFamily: typography.bold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
   },
   topTitle: {
-    color: colors.ink,
+    color: colors.white,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
     lineHeight: 30,
@@ -1460,7 +1462,7 @@ const styles = StyleSheet.create({
   },
   topActions: {
     flexDirection: 'row',
-    gap: 9,
+    gap: 6,
   },
   topButton: {
     alignItems: 'center',
@@ -1488,11 +1490,11 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: typeScale.xl, lineHeight: 32, fontFamily: typography.semibold, color: colors.ink },
   subtitle: {
-    color: colors.muted,
+    color: '#E3ECF8',
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
     lineHeight: 22,
-    marginBottom: 18,
+    marginBottom: 12,
     marginTop: 7,
   },
   banner: {
@@ -1598,6 +1600,8 @@ const styles = StyleSheet.create({
     width: '48%',
     justifyContent: 'space-between',
   },
+  primaryStatCard: { backgroundColor: colors.accountGold, borderColor: colors.accountGold, width: '100%', minHeight: 62 },
+  primaryStatTitle: { color: colors.accountNavy },
   statCardContent: {
     alignItems: 'center',
     flexDirection: 'row',
