@@ -57,7 +57,7 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
       icon: 'shield-checkmark-outline',
       color: colors.success,
     },
-    { label: "Active Providers", value: String(activeProviders), icon: 'people-outline', color: '#7C3AED' },
+    { label: "Active Providers", value: String(activeProviders), icon: 'people-outline', color: colors.navy },
   ];
 
   return (

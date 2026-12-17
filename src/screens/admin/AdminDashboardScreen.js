@@ -54,7 +54,7 @@ const AdminDashboardScreen = ({ navigation }) => {
 
   const cards = [
     { label: "Users", value: stats.totalUsers ?? stats.total_tenants ?? '-', route: 'AdminUsers', icon: 'people-outline', color: colors.blue },
-    { label: "Properties", value: stats.totalProperties ?? stats.total_properties ?? '-', route: 'AdminProperties', params: { pending: false }, icon: 'business-outline', color: '#7C3AED' },
+    { label: "Properties", value: stats.totalProperties ?? stats.total_properties ?? '-', route: 'AdminProperties', params: { pending: false }, icon: 'business-outline', color: colors.navy },
     { label: 'Property Approvals', value: 'Review', route: 'AdminProperties', params: { pending: true }, icon: 'checkmark-circle-outline', color: colors.success },
     { label: "Applications", value: stats.applications ?? stats.total_applications ?? '-', route: 'AdminApplications', icon: 'documents-outline', color: '#A66B00' },
     { label: "Verifications", value: stats.pendingVerifications ?? stats.pending_verification ?? '-', route: 'AdminVerifications', icon: 'shield-checkmark-outline', color: colors.success },

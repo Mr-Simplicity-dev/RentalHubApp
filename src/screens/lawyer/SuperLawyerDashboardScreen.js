@@ -60,7 +60,7 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
 
   const summaryCards = [
     { label: ui("Authorized Properties"), value: String(properties.length), icon: 'business-outline', color: colors.blue },
-    { label: ui("Represented Clients"), value: String(representedClients), icon: 'people-outline', color: '#7C3AED' },
+    { label: ui("Represented Clients"), value: String(representedClients), icon: 'people-outline', color: colors.success },
     { label: ui("Covered States"), value: String(coveredStates), icon: 'map-outline', color: '#A66B00' },
   ];
 

@@ -55,7 +55,7 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
       color: colors.success,
     },
     { label: "Pending", value: stats.pending_bookings ?? '-', icon: 'time-outline', color: '#A66B00' },
-    { label: "Revenue", value: `₦${Number(stats.total_revenue ?? stats.totalRevenue ?? 0).toLocaleString()}`, icon: 'cash-outline', color: '#7C3AED' },
+    { label: "Revenue", value: `₦${Number(stats.total_revenue ?? stats.totalRevenue ?? 0).toLocaleString()}`, icon: 'cash-outline', color: colors.success },
   ];
 
   return (

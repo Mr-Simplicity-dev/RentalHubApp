@@ -55,7 +55,7 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
 
   const summaryCards = [
     { label: "Total Bookings", value: String(totalBookings), icon: 'calendar-outline', color: colors.blue },
-    { label: "Completed", value: String(completedBookings), icon: 'checkmark-circle-outline', color: '#7C3AED' },
+    { label: "Completed", value: String(completedBookings), icon: 'checkmark-circle-outline', color: colors.success },
     { label: "Revenue", value: formatCurrency(totalRevenue), icon: 'cash-outline', color: colors.success },
     { label: "Pending", value: String(pendingBookings), icon: 'alert-circle-outline', color: '#A66B00' },
   ];

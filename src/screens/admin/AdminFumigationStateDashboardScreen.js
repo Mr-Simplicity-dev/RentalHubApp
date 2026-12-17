@@ -53,7 +53,7 @@ const AdminFumigationStateDashboardScreen = ({ navigation }) => {
       icon: 'shield-checkmark-outline',
       color: colors.success,
     },
-    { label: "Total Bookings", value: stats.total_bookings ?? stats.totalBookings ?? '-', icon: 'calendar-outline', color: '#7C3AED' },
+    { label: "Total Bookings", value: stats.total_bookings ?? stats.totalBookings ?? '-', icon: 'calendar-outline', color: colors.navy },
   ];
 
   return (
