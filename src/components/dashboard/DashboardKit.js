@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React from 'react';
+import React, { useState } from 'react';
 import {RefreshControl,
   ScrollView,
   StyleSheet,
@@ -243,6 +243,106 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
   );
 };
 
+
+// --- Reference-style design system (RentalHub colours) ---
+export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, rightValue, footer, onPress }) => {
+  useInterfaceLanguage();
+  const [hidden, setHidden] = useState(true);
+  const show = (v) => (hidden ? '***' : String(v ?? '—'));
+  return (
+    <View style={styles.statusCard}>
+      <View style={styles.statusTop}>
+        <Icon name="home-outline" size={18} color={colors.navy} />
+        <AppText numberOfLines={1} style={styles.statusName}>{name}</AppText>
+        {meta ? <AppText style={styles.statusMeta}>{meta}</AppText> : null}
+      </View>
+      <View style={styles.statusRow}>
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppText style={styles.statusLabel}>{leftLabel}</AppText>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={hidden ? ui('Show balance') : ui('Hide balance')} accessibilityState={{ selected: !hidden }} onPress={() => setHidden((v) => !v)} style={styles.eyeBtn}>
+              <Icon name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center' }}>
+            <AppText style={styles.statusValue}>{show(leftValue)} ›</AppText>
+          </TouchableOpacity>
+        </View>
+        {rightLabel ? (
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.statusLabel}>{rightLabel}</AppText>
+            <View style={{ minHeight: 48, justifyContent: 'center' }}><AppText style={styles.statusValue}>{show(rightValue)} ›</AppText></View>
+          </View>
+        ) : null}
+      </View>
+      {footer ? <View style={styles.statusFooter}><AppText style={styles.statusFooterText}>{footer}</AppText></View> : null}
+    </View>
+  );
+};
+export const MainActions = ({ actions = [] }) => {
+  useInterfaceLanguage();
+  return (
+    <View style={styles.mainActions}>
+      {actions.slice(0, 4).map((a) => (
+        <TouchableOpacity key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} style={styles.mainAction}>
+          <View style={[styles.mainCircle, { backgroundColor: a.color || colors.blue }]}>
+            <Icon name={a.icon} size={26} color={colors.white} />
+            {a.badge ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
+          </View>
+          <AppText numberOfLines={1} style={styles.mainLabel}>{a.label}</AppText>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+};
+export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress }) => {
+  useInterfaceLanguage();
+  if (!title) return null;
+  return (
+    <View style={styles.alertBanner}>
+      <Icon name={icon} size={22} color="#B45309" />
+      <AppText style={styles.alertTitle}>{title}</AppText>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Go')} onPress={onPress} style={styles.goBtn}>
+        <AppText style={styles.goText}>{ui('GO')}</AppText>
+      </TouchableOpacity>
+    </View>
+  );
+};
+export const ServiceGrid = ({ services = [] }) => {
+  useInterfaceLanguage();
+  return (
+    <View style={styles.serviceCard}>
+      <View style={styles.serviceGrid}>
+        {services.map((s) => (
+          <TouchableOpacity key={s.label} accessibilityRole="button" accessibilityLabel={s.badge ? `${s.label}, ${s.badge}` : s.label} onPress={s.onPress} style={styles.serviceItem}>
+            <View style={styles.serviceIcon}>
+              <Icon name={s.icon} size={24} color={colors.navy} />
+              {s.badge ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
+            </View>
+            <AppText numberOfLines={2} style={styles.serviceLabel}>{s.label}</AppText>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+};
+export const PromoCard = ({ title, subtitle, actionLabel, onPress }) => {
+  useInterfaceLanguage();
+  return (
+    <View style={styles.promoCard}>
+      <View style={{ flex: 1 }}>
+        <AppText accessibilityRole="header" style={styles.promoTitle}>{title}</AppText>
+        {subtitle ? <AppText style={styles.promoSub}>{subtitle}</AppText> : null}
+      </View>
+      {actionLabel ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onPress} style={styles.promoBtn}>
+          <AppText style={styles.promoBtnText}>{actionLabel}</AppText>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -258,7 +358,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   hero: {
-    backgroundColor: colors.navy,
+    backgroundColor: '#E6F4EA',
     borderTopColor: colors.gold,
     borderTopWidth: 3,
     borderRadius: radius.lg,
@@ -296,21 +396,21 @@ const styles = StyleSheet.create({
     width: 44,
   },
   eyebrow: {
-    color: colors.gold,
+    color: colors.success,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
   },
   heroTitle: {
-    color: colors.white,
+    color: colors.navy,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
     lineHeight: 32,
     marginTop: 7,
   },
   heroSubtitle: {
-    color: '#B9C9E5',
+    color: colors.text,
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
     lineHeight: 22,
@@ -459,6 +559,39 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 4,
   },
+
+  statusCard:{backgroundColor:'#E6F4EA',borderRadius:20,padding:16,marginBottom:14,...shadows.soft},
+  statusTop:{flexDirection:'row',alignItems:'center',gap:8,marginBottom:12},
+  statusName:{flex:1,color:colors.navy,fontFamily:typography.bold,fontSize:15},
+  statusMeta:{color:colors.text,fontFamily:typography.semibold,fontSize:13},
+  statusRow:{flexDirection:'row',gap:12},
+  statusLabel:{color:colors.muted,fontFamily:typography.regular,fontSize:13},
+  statusValue:{color:colors.ink,fontFamily:typography.bold,fontSize:19},
+  eyeBtn:{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'},
+  statusFooter:{backgroundColor:colors.white,borderRadius:12,padding:12,marginTop:8},
+  statusFooterText:{color:colors.text,fontFamily:typography.semibold,fontSize:13},
+  mainActions:{flexDirection:'row',justifyContent:'space-between',marginBottom:14},
+  mainAction:{flex:1,alignItems:'center',minHeight:96},
+  mainCircle:{width:64,height:64,borderRadius:32,alignItems:'center',justifyContent:'center'},
+  mainLabel:{color:colors.ink,fontFamily:typography.medium,fontSize:13,marginTop:8,textAlign:'center'},
+  hotBadge:{position:'absolute',top:-6,right:-10,backgroundColor:'#F43F5E',borderRadius:999,paddingHorizontal:7,paddingVertical:2},
+  hotBadgeText:{color:colors.white,fontFamily:typography.bold,fontSize:11},
+  alertBanner:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF7D6',borderRadius:16,padding:12,marginBottom:14,minHeight:64},
+  alertTitle:{flex:1,color:colors.ink,fontFamily:typography.bold,fontSize:14},
+  goBtn:{backgroundColor:colors.success,borderRadius:999,minHeight:48,minWidth:64,alignItems:'center',justifyContent:'center',paddingHorizontal:16},
+  goText:{color:colors.white,fontFamily:typography.bold,fontSize:14},
+  serviceCard:{backgroundColor:colors.white,borderRadius:20,padding:14,marginBottom:14,...shadows.soft},
+  serviceGrid:{flexDirection:'row',flexWrap:'wrap'},
+  serviceItem:{width:'25%',alignItems:'center',minHeight:92,paddingVertical:8},
+  serviceIcon:{width:52,height:52,borderRadius:26,backgroundColor:colors.surfaceBlue,alignItems:'center',justifyContent:'center'},
+  serviceLabel:{color:colors.ink,fontFamily:typography.medium,fontSize:12,textAlign:'center',marginTop:6},
+  serviceBadge:{position:'absolute',top:-8,right:-14,backgroundColor:'#F43F5E',borderRadius:999,paddingHorizontal:6,paddingVertical:2},
+  serviceBadgeText:{color:colors.white,fontFamily:typography.bold,fontSize:10},
+  promoCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#EAF6EE',borderRadius:20,padding:16,marginBottom:14},
+  promoTitle:{color:colors.ink,fontFamily:typography.bold,fontSize:16},
+  promoSub:{color:colors.muted,fontFamily:typography.regular,fontSize:13,marginTop:4},
+  promoBtn:{backgroundColor:colors.success,borderRadius:999,minHeight:48,minWidth:72,alignItems:'center',justifyContent:'center',paddingHorizontal:18},
+  promoBtnText:{color:colors.white,fontFamily:typography.bold,fontSize:14},
   noticeMessageWarning: {
     color: '#B45309',
   },
