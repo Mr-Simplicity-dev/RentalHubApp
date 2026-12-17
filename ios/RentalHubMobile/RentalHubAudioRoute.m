@@ -17,6 +17,17 @@
 @property(nonatomic, copy) NSString *guardedAudio;
 @property(nonatomic, copy) NSString *guardedCamera;
 @property(nonatomic, copy) NSString *guardedScreen;
+@property(nonatomic, assign) BOOL callActive;
+- (void)updateProximity;
+- (void)updateProximity
+{
+  // iOS equivalent of Android proximity screen-off: blank at the ear only
+  // for earpiece audio calls; never on speaker/Bluetooth/video.
+  BOOL earpiece = [[self routeState][@"route"] isEqualToString:@"earpiece"];
+  BOOL video = self.guardedCamera.length > 0;
+  [UIDevice currentDevice].proximityMonitoringEnabled = self.callActive && earpiece && !video;
+  [UIApplication sharedApplication].idleTimerDisabled = self.callActive;
+}
 - (void)protectMedia:(NSString *)state;
 @end
 
@@ -93,6 +104,15 @@ RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
   }
 }
 
+- (void)updateProximity
+{
+  // iOS equivalent of Android proximity screen-off: blank at the ear only
+  // for earpiece audio calls; never on speaker/Bluetooth/video.
+  BOOL earpiece = [[self routeState][@"route"] isEqualToString:@"earpiece"];
+  BOOL video = self.guardedCamera.length > 0;
+  [UIDevice currentDevice].proximityMonitoringEnabled = self.callActive && earpiece && !video;
+  [UIApplication sharedApplication].idleTimerDisabled = self.callActive;
+}
 - (void)protectMedia:(NSString *)state
 {
   if ([state isEqualToString:@"idle"]) return;
@@ -118,6 +138,7 @@ RCT_EXPORT_METHOD(setCallMediaTracks:(NSString *)audioId cameraId:(NSString *)ca
     self.guardedAudio = audioId;
     self.guardedCamera = cameraId;
     self.guardedScreen = screenId;
+    [self updateProximity];
     if (self.watchingCalls) [self protectMedia:[self interruptionState]];
   });
 }
@@ -172,6 +193,7 @@ RCT_EXPORT_METHOD(watchCallInterruptions:(BOOL)enabled resolver:(RCTPromiseResol
 
 - (void)handleRouteChange:(NSNotification *)notification
 {
+  [self updateProximity];
   [self sendEventWithName:@"RentalHubAudioRouteChanged" body:[self routeState]];
 }
 
@@ -261,6 +283,7 @@ RCT_EXPORT_METHOD(setRoute:(NSString *)route resolver:(RCTPromiseResolveBlock)re
       return;
     }
 
+    [self updateProximity];
     [self sendEventWithName:@"RentalHubAudioRouteChanged" body:[self routeState]];
     resolve([self routeState]);
   });
@@ -276,6 +299,7 @@ RCT_EXPORT_METHOD(prepareVoiceAudio:(RCTPromiseResolveBlock)resolve rejecter:(RC
                     mode:AVAudioSessionModeVoiceChat
                  options:AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP
                    error:&error];
+    if (!error) { self.callActive = YES; [session setActive:YES error:nil]; [self updateProximity]; }
     resolve(@(error == nil));
   });
 }
@@ -283,6 +307,7 @@ RCT_EXPORT_METHOD(prepareVoiceAudio:(RCTPromiseResolveBlock)resolve rejecter:(RC
 RCT_EXPORT_METHOD(restore:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{
+    self.callActive = NO; [UIDevice currentDevice].proximityMonitoringEnabled = NO; [UIApplication sharedApplication].idleTimerDisabled = NO;
     if (![[self interruptionState] isEqualToString:@"idle"]) { resolve([self routeState]); return; }
     AVAudioSession *session = AVAudioSession.sharedInstance;
     NSError *error = nil;
