@@ -147,7 +147,8 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
   useInterfaceLanguage();
   const navigation = useNavigation();
   const { user, isAuthenticated } = useContext(AuthContext);
-  const { connected, inviteCall, inviteSupportCall, callHistoryVersion } = useRealtime();
+  const { connected, inviteCall, inviteSupportCall, callHistoryVersion, isUserOnline } = useRealtime();
+  const liveOnline = (person) => connected ? isUserOnline(person?.id) : Boolean(person?.online);
   const { hitSlop } = useAccessibilityPreferences();
   const insets = useSafeAreaInsets();
 
@@ -707,7 +708,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
     const contactSubtitle = territory
       ? `${item.role_label || item.user_type} • ${territory}`
       : item.role_label || item.user_type;
-    const presenceText = item.online ? ui('Online now') : ui('Offline');
+    const presenceText = liveOnline(item) ? ui('Online now') : ui('Offline');
 
     return (
       <View style={styles.contactRow}>
@@ -718,7 +719,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
           <View
             style={[
               styles.presenceDot,
-              { backgroundColor: item.online ? '#10b981' : '#cbd5e1' },
+              { backgroundColor: liveOnline(item) ? '#10b981' : '#cbd5e1' },
             ]}
           />
         </View>
@@ -739,7 +740,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
           <AppText
             style={[
               styles.presenceLabel,
-              { color: item.online ? '#059669' : colors.muted },
+              { color: liveOnline(item) ? '#059669' : colors.muted },
             ]}
           >
             {presenceText}
@@ -1171,7 +1172,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
                                 <View
                                   style={[
                                     styles.smallDot,
-                                    { backgroundColor: member.online ? '#10b981' : '#cbd5e1' },
+                                    { backgroundColor: liveOnline(member) ? '#10b981' : '#cbd5e1' },
                                   ]}
                                 />
                                 <View style={styles.flexOne}>
@@ -1224,7 +1225,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
                                 <View
                                   style={[
                                     styles.smallDot,
-                                    { backgroundColor: boss.online ? '#10b981' : '#cbd5e1' },
+                                    { backgroundColor: liveOnline(boss) ? '#10b981' : '#cbd5e1' },
                                   ]}
                                 />
                                 <View style={styles.flexOne}>
