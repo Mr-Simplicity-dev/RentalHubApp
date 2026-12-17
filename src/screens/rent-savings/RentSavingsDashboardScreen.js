@@ -10,6 +10,7 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
+import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
 const RentSavingsDashboardScreen = ({ navigation }) => {
@@ -77,6 +78,35 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
           </View>
         </View>
       </View>
+
+      <StatusCard
+        name={ui('RENT SAVINGS')}
+        meta={ui('RentalHub')}
+        leftLabel={ui('Total saved')}
+        leftValue={formatCurrency(totalSaved)}
+        rightLabel={ui('Active plans')}
+        rightValue={String(activeGoals)}
+        footer={`${ui('Total plans')}: ${totalGoals} · ${ui('Upcoming')}: ${dashboard?.upcoming_due?.length || 0}`}
+        onPress={() => navigation.navigate('SavingsGoalList')}
+      />
+      <MainActions actions={[
+        { label: ui('Create'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('SavingsGoalCreate') },
+        { label: ui('My plans'), icon: 'list-outline', color: colors.blue, badge: activeGoals ? String(activeGoals) : undefined, onPress: () => navigation.navigate('SavingsGoalList') },
+        { label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
+        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, onPress: onRefresh },
+      ]} />
+      <AlertBanner
+        title={dashboard?.upcoming_due?.length ? `${dashboard.upcoming_due.length} ${ui('rent plan(s) coming due')}` : ui('Start a rent savings plan today')}
+        icon="leaf-outline"
+        onPress={() => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalCreate')}
+      />
+      <ServiceGrid services={[
+        { label: ui('New plan'), icon: 'add-circle-outline', onPress: () => navigation.navigate('SavingsGoalCreate') },
+        { label: ui('All plans'), icon: 'list-outline', badge: totalGoals ? String(totalGoals) : undefined, onPress: () => navigation.navigate('SavingsGoalList') },
+        { label: ui('Due soon'), icon: 'calendar-outline', onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
+        { label: ui('Refresh'), icon: 'refresh-outline', onPress: onRefresh },
+      ]} />
+      <PromoCard title={ui('Save for rent steadily')} subtitle={ui('Build your next rent payment steadily and confidently.')} actionLabel={ui('Create')} onPress={() => navigation.navigate('SavingsGoalCreate')} />
 
       <View style={styles.actionsGrid}>
         <TouchableOpacity
