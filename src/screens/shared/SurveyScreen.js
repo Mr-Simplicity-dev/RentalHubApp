@@ -91,7 +91,7 @@ const SurveyScreen = ({ navigation }) => {
       startTimeRef.current = Date.now();
 
       const partADone = st.part_a_done || Boolean(response.part_a_completed_at);
-      const remaining = buildRemaining(defQuestions, savedAnswers, partADone ? 'full' : 'gate');
+      const remaining = st.chunk?.gate ? defQuestions.filter(q => (st.chunk.next_keys || []).includes(q.key)) : buildRemaining(defQuestions, savedAnswers, partADone ? 'full' : 'gate');
 
       if (stage === 'gate' && partADone) {
         setPhase('info');
@@ -179,6 +179,7 @@ const SurveyScreen = ({ navigation }) => {
     setBusy(true);
     try {
       await persist();
+      if (status?.chunk?.gate && !screenedOut) { navigation.goBack(); return; }
       if (status && !status.part_a_done) {
         // completing the part A gate
         const completeRes = await surveyService.completePartA(responseId);
