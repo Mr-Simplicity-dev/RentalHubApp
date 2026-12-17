@@ -886,6 +886,18 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}{isIncoming ? <AppText style={styles.subtitle}>{['video','virtual_tour'].includes(callType) ? ui('Video call') : ui('Audio call')}</AppText> : null}
 
       {isIncoming ? (
+        <View style={{ alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          {[ui("Can't talk now"), ui('Please send a message'), ui('Call me later')].map((preset) => (
+            <TouchableOpacity key={preset} accessibilityRole="button" accessibilityLabel={`${ui('Decline with message')}: ${preset}`}
+              onPress={() => void safeAction(() => rejectCall(activeCall.callId, preset), ui('Could not reject call'))}
+              style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)' }}>
+              <AppText style={{ color: colors.white, fontSize: 14 }}>{preset}</AppText>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+      {activeCall.declineMessage ? <AppText style={styles.subtitle}>{activeCall.declineMessage}</AppText> : null}
+      {isIncoming ? (
         <View style={styles.actions}>
           <TouchableOpacity
             accessibilityLabel={ui('Reject call')}
