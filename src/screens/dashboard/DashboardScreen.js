@@ -64,8 +64,8 @@ const StatCard = ({ title, value, icon, onPress, tourTarget, primary = false }) 
     >
       <View style={styles.statCardContent}>
         <View style={styles.statCopy}>
-          <AppText style={[styles.statTitle, primary && styles.primaryStatTitle]}>{title}</AppText>
-          <AppText style={styles.statValue}>{value ?? 0}</AppText>
+          <AppText minFontSize={12} style={[styles.statTitle, primary && styles.primaryStatTitle]}>{title}</AppText>
+          <AppText minFontSize={12} style={styles.statValue}>{value ?? 0}</AppText>
         </View>
         <View style={styles.statIcon}>
           <Icon name={icon} size={19} color={colors.blue} />
@@ -191,9 +191,9 @@ const getLawyerInviteSummary = (stats = {}) => {
       colors: {
         background: '#fffbeb',
         border: '#fde68a',
-        icon: '#d97706',
+        icon: '#b45309',
         title: '#92400e',
-        text: '#b45309',
+        text: '#92400e',
       },
     };
   }
@@ -215,18 +215,8 @@ const getLawyerInviteSummary = (stats = {}) => {
     };
   }
 
-  return {
-    icon: 'document-text-outline',
-    title: ui("Lawyer invitation unavailable"),
-    description: ui("No lawyer invitation record is available for this account yet."),
-    colors: {
-      background: '#f8fafc',
-      border: '#e2e8f0',
-      icon: '#475569',
-      title: '#1e293b',
-      text: '#475569',
-    },
-  };
+  // No status card when there is no lawyer-invite record to report.
+  return null;
 };
 
 const getTenantSubscriptionValue = (stats = {}) => {
@@ -784,95 +774,14 @@ const DashboardScreen = ({ navigation }) => {
               colors: {
                 background: '#fefce8',
                 border: '#fde68a',
-                icon: '#ca8a04',
+                icon: '#a16207',
                 title: '#854d0e',
-                text: '#a16207',
+                text: '#854d0e',
               },
             }
           : null;
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0284c7" />
-      </View>
-    );
-  }
-
-  return (
-    <SafeAreaView edges={['top']} style={styles.safeArea}>
-    <TourScrollProvider controller={tourScroll}>
-    <ScrollView
-      ref={tourScroll.scrollRef}
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      onScroll={tourScroll.onScroll}
-      scrollEventThrottle={16}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => loadDashboard({ refresh: true })}
-          colors={[colors.blue]}
-          tintColor={colors.blue}
-        />
-      }>
-      <View style={styles.welcomePanel}>
-      <View style={styles.topBar}>
-        <View style={styles.welcomeCopy}>
-          <AppText style={styles.topEyebrow}>{ui("MY HUB")}</AppText>
-          <AppText accessibilityRole="header" style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
-        </View>
-        <View style={styles.topActions}>
-          <HeadphoneSupportButton variant="light" />
-          <NotificationBell variant="light" style={styles.topButton} />
-          <TouchableOpacity
-            accessibilityLabel={ui("Open profile")}
-            onPress={() => navigation.navigate('Profile')}
-            style={styles.avatar}>
-            <UserAvatar user={user} size={42} />
-          </TouchableOpacity>
-        </View>
-      </View>
-      <AppText style={styles.subtitle}>{ui("Everything about your rental journey, in one place.")}</AppText>
-      {isTenant ? (
-        <StatCard primary title={ui("Browse properties")} value={ui("Verified homes")} icon="search-outline" onPress={() => navigation.navigate('PropertyList')} />
-      ) : (
-        <StatCard primary title={ui("Add Property")} value={ui("Create a new listing")} icon="add-circle-outline" tourTarget="landlord_add_property" onPress={() => navigation.navigate('AddProperty')} />
-      )}
-      </View>
-
-      <EmailVerificationNotice navigation={navigation} />
-      {verificationBanner ? (
-        <StatusBanner
-          {...verificationBanner}
-          onPress={() => navigation.navigate('VerificationStatus')}
-        />
-      ) : null}
-
-      <StatusBanner
-        {...lawyerInviteSummary}
-        onPress={() => navigation.navigate('Profile')}
-      />
-
-      {isTenant ? (
-        <StatusBanner
-          icon="checkmark-circle-outline"
-          title={ui("Pay per property details")}
-          description={ui("Pay to unlock full property details")}
-          actionLabel={ui("Browse properties")}
-          colors={{
-            background: '#eff6ff',
-            border: '#bfdbfe',
-            icon: '#2563eb',
-            title: '#1d4ed8',
-            text: '#1d4ed8',
-          }}
-          onPress={() => navigation.navigate('PropertyList')}
-        />
-      ) : null}
-
-      {isTenant ? (
+  const locationSection = isTenant ? (
         <View
           {...locationTourTargetProps}
           style={[
@@ -931,13 +840,142 @@ const DashboardScreen = ({ navigation }) => {
                 <Icon
                   name={isActive ? 'open-outline' : 'lock-closed-outline'}
                   size={22}
-                  color={isActive ? '#047857' : '#94a3b8'}
+                  color={isActive ? '#047857' : '#64748b'}
                 />
               </TouchableOpacity>
             );
           })}
         </View>
+      ) : null;
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#0284c7" />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <TourScrollProvider controller={tourScroll}>
+    <ScrollView
+      ref={tourScroll.scrollRef}
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      onScroll={tourScroll.onScroll}
+      scrollEventThrottle={16}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => loadDashboard({ refresh: true })}
+          colors={[colors.blue]}
+          tintColor={colors.blue}
+        />
+      }>
+      <View style={styles.welcomePanel}>
+      <View style={styles.topBar}>
+        <View style={styles.welcomeCopy}>
+          <AppText style={styles.topEyebrow}>{ui("MY HUB")}</AppText>
+          <AppText accessibilityRole="header" style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+        <View style={styles.topActions}>
+          <HeadphoneSupportButton variant="light" />
+          <NotificationBell variant="light" style={styles.topButton} />
+          <TouchableOpacity
+            accessibilityLabel={ui("Open profile")}
+            onPress={() => navigation.navigate('Profile')}
+            style={styles.avatar}>
+            <UserAvatar user={user} size={42} />
+          </TouchableOpacity>
+        </View>
+      </View>
+      <AppText style={styles.subtitle}>{ui("Everything about your rental journey, in one place.")}</AppText>
+      </View>
+
+      <EmailVerificationNotice navigation={navigation} />
+      {verificationBanner ? (
+        <StatusBanner
+          {...verificationBanner}
+          onPress={() => navigation.navigate('VerificationStatus')}
+        />
       ) : null}
+
+      {lawyerInviteSummary ? (
+        <StatusBanner
+          {...lawyerInviteSummary}
+          onPress={() => navigation.navigate('Profile')}
+        />
+      ) : null}
+
+      {/* Status first: required survey / tenancy grace and a paid-property
+          location (when that data exists) precede browsing and the grid. */}
+      {surveyStatus &&
+      (isTenant || isLandlord) &&
+      surveyStatus.required &&
+      !surveyStatus.exempt &&
+      !surveyStatus.completed ? (
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('Survey')}
+          style={{
+            backgroundColor: surveyStatus.part_a_done ? colors.navy : colors.blue,
+            borderRadius: radius.lg,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            marginBottom: 16,
+            padding: 14,
+            ...shadows.soft,
+          }}
+        >
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: 'rgba(255,255,255,0.18)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="chatbubbles-outline" size={20} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText style={{ color: '#fff', fontFamily: typography.bold, fontSize: typeScale.reading, lineHeight: 22 }}>
+              {surveyStatus.part_a_done ? ui("Continue survey") : ui('Market research survey')}
+            </AppText>
+            <AppText
+              style={{
+                color: 'rgba(255,255,255,0.88)',
+                fontFamily: typography.regular,
+                fontSize: typeScale.xs,
+                lineHeight: 18,
+                marginTop: 2,
+              }}
+            >
+              {surveyStatus.part_a_done
+                ? ui('You have one more step to finish the survey.')
+                : ui('Please complete Part A — this survey is required.')}
+            </AppText>
+          </View>
+          <Icon name="chevron-forward" size={20} color="#fff" />
+        </TouchableOpacity>
+      ) : null}
+
+      {(isTenant || isLandlord) ? (
+        <TenancyGracePanel userType={user?.user_type} />
+      ) : null}
+
+      {hasActivePropertyLocation ? locationSection : null}
+      <View style={{ marginBottom: 12 }}>
+      {isTenant ? (
+        <StatCard primary title={ui("Browse properties")} value={ui("Pay to unlock full property details")} icon="search-outline" onPress={() => navigation.navigate('PropertyList')} />
+      ) : (
+        <StatCard primary title={ui("Add Property")} value={ui("Create a new listing")} icon="add-circle-outline" tourTarget="landlord_add_property" onPress={() => navigation.navigate('AddProperty')} />
+      )}
+      </View>
 
       <View style={styles.grid}>
         {isTenant ? (
@@ -968,9 +1006,6 @@ const DashboardScreen = ({ navigation }) => {
               icon="card-outline"
               onPress={() => navigation.navigate('Subscribe')}
             />
-            <StatCard title={ui("Disputes")} tourTarget={isTenant?'tenant_disputes':'landlord_disputes'} value="Track cases" icon="shield-half-outline" onPress={() => navigation.navigate('MyDisputes')} />
-            <StatCard title={ui("Property Reports")} tourTarget={isTenant?'tenant_reports':'landlord_reports'} value="Report an issue" icon="home-outline" onPress={() => navigation.navigate('MyDamageReports')} />
-            <StatCard title={ui("Support")} value="Get help" icon="headset-outline" onPress={() => navigation.navigate('Support')} />
             {showAllCards ? (
               <>
                 <StatCard
@@ -984,12 +1019,6 @@ const DashboardScreen = ({ navigation }) => {
                   value={getRentSavingsValue()}
                   icon="cash-outline"
                   onPress={() => navigation.navigate('RentSavingsDashboard')}
-                />
-                <StatCard
-                  title={ui("Rent Calculator")}
-                  value="Plan your rent"
-                  icon="calculator-outline"
-                  onPress={() => navigation.navigate('RentCalculator')}
                 />
                 <StatCard
                   title={ui("Wallet")}
@@ -1042,9 +1071,6 @@ const DashboardScreen = ({ navigation }) => {
               tourTarget="landlord_messages"
               onPress={() => navigation.navigate('Messages')}
             />
-            <StatCard title={ui("Disputes")} value="Track cases" icon="shield-half-outline" onPress={() => navigation.navigate('MyDisputes')} />
-            <StatCard title={ui("Property Reports")} value="Report an issue" icon="home-outline" onPress={() => navigation.navigate('MyDamageReports')} />
-            <StatCard title={ui("Support")} value="Get help" icon="headset-outline" onPress={() => navigation.navigate('Support')} />
             {showAllCards ? (
               <>
                 <StatCard
@@ -1077,6 +1103,8 @@ const DashboardScreen = ({ navigation }) => {
         )}
       </View>
 
+      {isTenant && !hasActivePropertyLocation ? locationSection : null}
+
       {isLandlord && landlordPropertyFee?.reserve_required &&
       Number(landlordPropertyFee?.amount_due || 0) > 0 ? (
         <StatusBanner
@@ -1088,9 +1116,9 @@ const DashboardScreen = ({ navigation }) => {
           colors={{
             background: '#fffbeb',
             border: '#fde68a',
-            icon: '#d97706',
+            icon: '#b45309',
             title: '#92400e',
-            text: '#b45309',
+            text: '#92400e',
           }}
         />
       ) : null}
@@ -1151,18 +1179,12 @@ const DashboardScreen = ({ navigation }) => {
       ) : null}
 
       <DashboardSection title={ui("Property tools")}>
-        <ActionRow
-          title={ui("Browse Properties")}
-          subtitle={ui("Find listings and review property details.")}
-          icon="search-outline"
-          onPress={() => navigation.navigate('PropertyList')}
-        />
-        {isTenant ? (
+        {isLandlord ? (
           <ActionRow
-            title={ui("Saved Properties")}
-            subtitle={ui("Return to your shortlist.")}
-            icon="heart-outline"
-            onPress={() => navigation.navigate('SavedProperties')}
+            title={ui("Browse Properties")}
+            subtitle={ui("Find listings and review property details.")}
+            icon="search-outline"
+            onPress={() => navigation.navigate('PropertyList')}
           />
         ) : null}
         {(isTenant || isLandlord) ? (
@@ -1179,12 +1201,14 @@ const DashboardScreen = ({ navigation }) => {
 
       {isTenant ? (
         <DashboardSection title={ui("Home services")} tourTarget="tenant_services">
+          {!showAllCards ? (
           <ActionRow
             title={ui("Rent Savings")}
             subtitle={ui("Create goals and track your rent plan.")}
             icon="cash-outline"
             onPress={() => navigation.navigate('RentSavingsDashboard')}
           />
+          ) : null}
           <ActionRow
             title={ui("Rent Calculator")}
             subtitle={ui("See your real monthly rent and move-in cost.")}
@@ -1229,7 +1253,7 @@ const DashboardScreen = ({ navigation }) => {
             onPress={() => navigation.navigate('RequestRentHelp')}
           />
         ) : null}
-        {(isTenant || isLandlord) ? <ActionRow title={ui("Wallet")} subtitle={ui("View your balance, fund your wallet or withdraw funds.")} icon="wallet-outline" onPress={() => setShowWallet(true)} /> : null}
+        {((isTenant || isLandlord) && !showAllCards) ? <ActionRow title={ui("Wallet")} subtitle={ui("View your balance, fund your wallet or withdraw funds.")} icon="wallet-outline" onPress={() => setShowWallet(true)} /> : null}
       </DashboardSection>
 
       <DashboardSection title={ui("Support")}>
@@ -1284,63 +1308,6 @@ const DashboardScreen = ({ navigation }) => {
           onPress={() => navigation.navigate('NativeTools')}
         />
       </DashboardSection>
-
-      {surveyStatus &&
-      (isTenant || isLandlord) &&
-      surveyStatus.required &&
-      !surveyStatus.exempt &&
-      !surveyStatus.completed ? (
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('Survey')}
-          style={{
-            backgroundColor: surveyStatus.part_a_done ? colors.navy : colors.blue,
-            borderRadius: radius.lg,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            marginBottom: 16,
-            padding: 14,
-            ...shadows.soft,
-          }}
-        >
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: 'rgba(255,255,255,0.18)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="chatbubbles-outline" size={20} color="#fff" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppText style={{ color: '#fff', fontFamily: typography.bold, fontSize: typeScale.reading, lineHeight: 22 }}>
-              {surveyStatus.part_a_done ? ui("Continue survey") : ui('Market research survey')}
-            </AppText>
-            <AppText
-              style={{
-                color: 'rgba(255,255,255,0.88)',
-                fontFamily: typography.regular,
-                fontSize: typeScale.xs,
-                lineHeight: 18,
-                marginTop: 2,
-              }}
-            >
-              {surveyStatus.part_a_done
-                ? ui('You have one more step to finish the survey.')
-                : ui('Please complete Part A — this survey is required.')}
-            </AppText>
-          </View>
-          <Icon name="chevron-forward" size={20} color="#fff" />
-        </TouchableOpacity>
-      ) : null}
-
-      {(isTenant || isLandlord) ? (
-        <TenancyGracePanel userType={user?.user_type} />
-      ) : null}
 
       <AppText style={styles.sectionTitle}>{ui("Recent Activities")}</AppText>
       {activities.length === 0 ? (
@@ -1462,6 +1429,7 @@ const styles = StyleSheet.create({
   },
   topActions: {
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 6,
   },
   topButton: {
@@ -1494,7 +1462,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
     lineHeight: 22,
-    marginBottom: 12,
+    marginBottom: 2,
     marginTop: 7,
   },
   banner: {
@@ -1533,7 +1501,7 @@ const styles = StyleSheet.create({
   locationSectionLocked: { borderColor: '#e2e8f0' },
   locationHeader: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginBottom: 10 },
   locationTitle: { fontFamily: typography.bold, color: '#0f172a', fontSize: typeScale.base, lineHeight: 24 },
-  locationHint: { color: '#475569', marginTop: 3, lineHeight: 18 },
+  locationHint: { color: '#334155', fontSize: typeScale.xs, marginTop: 3, lineHeight: 18 },
   locationCard: {
     borderWidth: 1,
     borderColor: '#d1fae5',
@@ -1548,17 +1516,16 @@ const styles = StyleSheet.create({
   locationCardLocked: {
     borderColor: '#e2e8f0',
     backgroundColor: '#f1f5f9',
-    opacity: 0.82,
   },
-  locationCardTitle: { fontFamily: typography.bold, color: '#0f172a' },
-  locationCardTitleLocked: { color: '#64748b' },
-  locationAddress: { color: '#475569', marginTop: 4, lineHeight: 18 },
+  locationCardTitle: { fontFamily: typography.bold, color: '#0f172a', fontSize: typeScale.reading, lineHeight: 21 },
+  locationCardTitleLocked: { color: '#334155' },
+  locationAddress: { color: '#334155', fontSize: typeScale.xs, marginTop: 4, lineHeight: 18 },
   locationBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   locationBadge: {
     overflow: 'hidden',
     borderRadius: 999,
     backgroundColor: '#dcfce7',
-    color: '#15803d',
+    color: '#166534',
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 13,
@@ -1579,7 +1546,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 999,
     backgroundColor: '#fef3c7',
-    color: '#b45309',
+    color: '#92400e',
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 13,
@@ -1597,10 +1564,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 12,
     minHeight: 96,
-    width: '48%',
+    // Two columns when they fit, one full-width column on narrow phones
+    // instead of two cramped 48% cards.
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 140,
+    maxWidth: '100%',
     justifyContent: 'space-between',
   },
-  primaryStatCard: { backgroundColor: colors.accountGold, borderColor: colors.accountGold, width: '100%', minHeight: 62 },
+  primaryStatCard: { backgroundColor: colors.accountGold, borderColor: colors.accountGold, width: '100%', flexBasis: '100%', minWidth: 0, minHeight: 62 },
   primaryStatTitle: { color: colors.accountNavy },
   statCardContent: {
     alignItems: 'center',
@@ -1619,7 +1591,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 36,
   },
-  statTitle: { color: colors.muted, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18 },
+  statTitle: { color: colors.text, fontFamily: typography.medium, fontSize: typeScale.xs, lineHeight: 18 },
   statValue: { fontSize: typeScale.md, lineHeight: 24, fontFamily: typography.bold, color: colors.ink, marginTop: 3 },
   quickActions: {
     flexDirection: 'row',
@@ -1634,7 +1606,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     minHeight: 88,
     padding: 13,
-    width: '48%',
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 140,
+    maxWidth: '100%',
   },
   quickTitle: { color: colors.navy, fontFamily: typography.bold, fontSize: typeScale.xs, lineHeight: 18 },
   quickText: { marginTop: 5, color: colors.muted, fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18 },
@@ -1646,7 +1621,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.semibold,
     color: colors.ink,
   },
-  emptyText: { color: '#64748b' },
+  emptyText: { color: '#475569', fontSize: typeScale.sm, lineHeight: 20 },
   activityItem: {
     backgroundColor: '#ffffff',
     borderRadius: 10,
@@ -1655,9 +1630,9 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
-  activityType: { color: '#0284c7', fontSize: typeScale.xs, lineHeight: 18, fontWeight: '700' },
-  activityText: { marginTop: 4, color: '#0f172a', fontWeight: '600' },
-  activityDate: { marginTop: 4, color: '#64748b', fontSize: typeScale.xs, lineHeight: 18 },
+  activityType: { color: '#0369a1', fontSize: typeScale.xs, lineHeight: 18, fontWeight: '700' },
+  activityText: { marginTop: 4, color: '#0f172a', fontSize: typeScale.sm, lineHeight: 20, fontWeight: '600' },
+  activityDate: { marginTop: 4, color: '#475569', fontSize: typeScale.xs, lineHeight: 18 },
   referralCard: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
@@ -1668,7 +1643,7 @@ const styles = StyleSheet.create({
   },
   referralHeader: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   referralEyebrow: {
-    color: '#059669',
+    color: '#047857',
     fontSize: typeScale.xs,
     lineHeight: 18,
     fontFamily: typography.bold,
@@ -1688,14 +1663,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
-  referralStatsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  referralStatsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   referralStat: {
     flex: 1,
+    flexBasis: '30%',
+    minWidth: 84,
     borderLeftWidth: 2,
     borderLeftColor: '#6ee7b7',
     paddingLeft: 8,
   },
-  referralStatLabel: { color: '#64748b', fontSize: typeScale.xs, lineHeight: 18, fontWeight: '600' },
+  referralStatLabel: { color: '#475569', fontSize: typeScale.xs, lineHeight: 18, fontWeight: '600' },
   referralStatValue: { fontFamily: typography.bold, color: '#0f172a', fontSize: typeScale.base, lineHeight: 24, marginTop: 2 },
   referralLinkLabel: { marginTop: 12, color: '#334155', fontWeight: '700', fontSize: typeScale.xs, lineHeight: 18 },
   referralLinkInput: {
@@ -1713,12 +1690,12 @@ const styles = StyleSheet.create({
   referralActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   referralBtnPrimary: {
     flex: 1,
-    backgroundColor: '#0284c7',
+    backgroundColor: '#0369a1',
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  referralBtnPrimaryText: { color: '#fff', fontFamily: typography.bold },
+  referralBtnPrimaryText: { color: '#fff', fontFamily: typography.bold, fontSize: typeScale.sm, lineHeight: 20 },
   referralBtnSecondary: {
     flex: 1,
     backgroundColor: '#ecfdf5',
@@ -1728,8 +1705,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#bbf7d0',
   },
-  referralBtnSecondaryText: { color: '#047857', fontFamily: typography.bold },
-  referralLoading: { color: '#64748b', marginBottom: 12 },
+  referralBtnSecondaryText: { color: '#065f46', fontFamily: typography.bold, fontSize: typeScale.sm, lineHeight: 20 },
+  referralLoading: { color: '#475569', fontSize: typeScale.xs, lineHeight: 18, marginBottom: 12 },
 });
 
 export default DashboardScreen;
