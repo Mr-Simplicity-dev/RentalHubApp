@@ -372,8 +372,8 @@ export const RealtimeProvider = ({ children }) => {
     return response;
   }, [emitWithAck]);
 
-  const rejectCall = useCallback(async (callId) => {
-    const response = await emitWithAck('call:reject', { callId });
+  const rejectCall = useCallback(async (callId, message) => {
+    const response = await emitWithAck('call:reject', { callId, ...(message ? { message: String(message).slice(0, 200) } : {}) });
     setActiveCall(null);
     return response;
   }, [emitWithAck]);
