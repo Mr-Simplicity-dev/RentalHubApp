@@ -196,6 +196,7 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
       // Use Android's communication audio path, which supports voice echo/noise
       // processing, rather than the normal media playback path.
       audio.mode = AudioManager.MODE_IN_COMMUNICATION
+      RentalHubCallService.start(reactApplicationContext, routeState().getString("route") == "earpiece")
       promise.resolve(true)
     } catch (_: Exception) { promise.resolve(false) }
   }
@@ -238,6 +239,7 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
         }
       }
       emitState()
+      RentalHubCallService.setProximity(reactApplicationContext, route == "earpiece")
       promise.resolve(routeState())
     } catch (error: Exception) {
       promise.reject("AUDIO_ROUTE_FAILED", error.message)
@@ -247,6 +249,7 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   @ReactMethod
   fun restore(promise: Promise) {
     try {
+      RentalHubCallService.stop(reactApplicationContext)
       if (interruptionState() != "idle") { promise.resolve(routeState()); return }
       audio.isSpeakerphoneOn = false
       audio.isBluetoothScoOn = false
@@ -262,6 +265,7 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   override fun onCatalystInstanceDestroy() {
+    RentalHubCallService.stop(reactApplicationContext)
     watchingCalls = false
     interruptionHandler.removeCallbacks(interruptionPoll)
     try {
