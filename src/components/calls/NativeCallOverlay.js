@@ -883,7 +883,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             : ui('With {value0}', { value0: otherPartyName(activeCall) }))}
       </AppText>
       {!isIncoming && !isClosing && <AppText style={styles.subtitle}>{outgoingStatusLabel}</AppText>}
-      {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}
+      {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}{isIncoming ? <AppText style={styles.subtitle}>{['video','virtual_tour'].includes(callType) ? ui('Video call') : ui('Audio call')}</AppText> : null}
 
       {isIncoming ? (
         <View style={styles.actions}>
@@ -893,7 +893,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             style={[styles.roundButton, styles.rejectButton]}
             onPress={() => void safeAction(() => rejectCall(activeCall.callId), ui('Could not reject call'))}
           >
-            <Icon name="close" size={24} color={colors.white} />
+            <Icon name="close" size={24} color={colors.white} /><AppText style={{color:colors.white,fontSize:12}}>{ui('Reject')}</AppText>
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityLabel={ui('Accept call')}
@@ -901,7 +901,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             style={[styles.roundButton, styles.acceptButton]}
             onPress={() => void safeAction(() => acceptCall(activeCall.callId), ui('Could not accept call'))}
           >
-            <Icon name="call" size={24} color={colors.white} />
+            <Icon name="call" size={24} color={colors.white} /><AppText style={{color:colors.white,fontSize:12}}>{ui('Accept')}</AppText>
           </TouchableOpacity>
         </View>
       ) : isClosing ? (
@@ -933,8 +933,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         </AppText>
         {isIncoming ? (
           <View style={styles.controlBar}>
-            {renderControl({ label: ui('Accept call'), icon: 'call-outline', onPress: () => void safeAction(() => acceptCall(activeCall.callId), ui('Could not accept call')) })}
             {renderControl({ label: ui('Reject call'), icon: 'close', danger: true, onPress: () => void safeAction(() => rejectCall(activeCall.callId), ui('Could not reject call')) })}
+            {renderControl({ label: ui('Accept call'), icon: 'call-outline', onPress: () => void safeAction(() => acceptCall(activeCall.callId), ui('Could not accept call')) })}
           </View>
         ) : isAccepted ? (
           <View style={styles.controlBar}>
