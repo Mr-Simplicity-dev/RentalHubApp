@@ -7,12 +7,14 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -61,13 +63,35 @@ const AdminTransportationStateDashboardScreen = ({ navigation }) => {
         onRefresh={loadStats}
       />
 
+      <StatusCard
+        name={'TRANSPORT OVERSIGHT'}
+        meta={'State Transportation'}
+        leftLabel={cards[0].label}
+        leftValue={cards[0].value}
+        rightLabel={cards[1].label}
+        rightValue={cards[1].value}
+        footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_state' })}
+      />
+      <MainActions actions={[
+        { label: 'Bookings', icon: 'business-outline', color: colors.blue, badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Revenue', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Services', icon: 'navigate-outline', color: colors.blue, badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Pending', icon: 'time-outline', color: colors.success, badge: cards[3].value !== '-' ? String(cards[3].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+      ]} />
+      <AlertBanner title={'Review pending state transportation bookings'} icon="car-sport-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_state' })} />
+      <ServiceGrid services={[
+        { label: 'Booking Queue', icon: 'list-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Bookings', icon: 'business-outline', badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Revenue', icon: 'cash-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Services', icon: 'navigate-outline', badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Pending', icon: 'time-outline', badge: cards[3].value !== '-' ? String(cards[3].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_state' }) },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
+      ]} />
+      <PromoCard title={'Transport oversight'} subtitle={'Oversee LGA transportation bookings, revenue and active routes.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_state' })} />
+
       <TransportShortcuts navigation={navigation} />
 
-      <MetricGrid>
-        {cards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection title={"Mobile workspaces"}>
         <WorkspaceBoard
