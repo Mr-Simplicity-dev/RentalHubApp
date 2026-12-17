@@ -7,12 +7,14 @@ import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
@@ -128,13 +130,36 @@ const SuperFinancialAdminDashboardScreen = ({ navigation }) => {
         icon="analytics-outline"
         onRefresh={loadOverview}
       />
+
+      <StatusCard
+        name={String(user?.full_name || 'National financial control').toUpperCase()}
+        meta={'Super Financial'}
+        leftLabel={summaryCards[0].label}
+        leftValue={summaryCards[0].value}
+        rightLabel={summaryCards[1].label}
+        rightValue={summaryCards[1].value}
+        footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('FinancialTransactions')}
+      />
+      <MainActions actions={[
+        { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialRevenueReport') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.success, onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Withdrawals', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialWithdrawals') },
+        { label: 'Commissions', icon: 'people-outline', color: colors.success, onPress: () => navigation.navigate('FinancialCommissions') },
+      ]} />
+      <AlertBanner title={'Review pending settlements and payout requests'} icon="time-outline" onPress={() => navigation.navigate('FinancialWithdrawals')} />
+      <ServiceGrid services={[
+        { label: 'Revenue Reports', icon: 'trending-up-outline', onPress: () => navigation.navigate('FinancialRevenueReport') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Withdrawals', icon: 'cash-outline', onPress: () => navigation.navigate('FinancialWithdrawals') },
+        { label: 'Commissions', icon: 'people-outline', onPress: () => navigation.navigate('FinancialCommissions') },
+        { label: 'Controls', icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('FinancialControls') },
+        ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
+      ]} />
+      <PromoCard title={'National financial control'} subtitle={'Oversee revenue, settlements, frozen funds and commission activity nationwide.'} actionLabel={'Go'} onPress={() => navigation.navigate('FinancialRevenueReport')} />
       <AdminAccountActions navigation={navigation} />
 
-      <MetricGrid tourTarget="financial_overview" tourLabel={"National financial overview"}>
-        {summaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection
         title={"Financial operations"}
