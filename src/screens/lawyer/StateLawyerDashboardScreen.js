@@ -10,11 +10,14 @@ import { colors } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 import {
   ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 
 const StateLawyerDashboardScreen = ({ navigation }) => {
@@ -73,14 +76,36 @@ const StateLawyerDashboardScreen = ({ navigation }) => {
         icon="scale-outline"
         onRefresh={loadDashboard}
       />
+
+      <StatusCard
+        name={ui('STATE LEGAL OVERSIGHT')}
+        meta={ui('State Lawyer')}
+        leftLabel={summaryCards[0].label}
+        leftValue={summaryCards[0].value}
+        rightLabel={summaryCards[1].label}
+        rightValue={summaryCards[1].value}
+        footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('LawyerDashboard')}
+      />
+      <MainActions actions={[
+        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Clients'), icon: 'people-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Locations'), icon: 'location-outline', color: colors.blue, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
+      ]} />
+      <AlertBanner title={ui('Review authorized properties and client matters')} icon="scale-outline" onPress={() => navigation.navigate('LawyerDashboard')} />
+      <ServiceGrid services={[
+        { label: ui('Properties & disputes'), icon: 'business-outline', onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Verify evidence'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('VerifyCase') },
+        { label: ui('Authorized'), icon: 'folder-outline', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Clients'), icon: 'people-outline', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Locations'), icon: 'map-outline', badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Refresh'), icon: 'refresh-outline', onPress: loadDashboard },
+      ]} />
+      <PromoCard title={ui('State legal oversight')} subtitle={ui('Review the property assignments and client matters you are authorised to access in your state.')} actionLabel={ui('Go')} onPress={() => navigation.navigate('LawyerDashboard')} />
 <PropertyProtectionEntry />
 
       <LawyerTransfers />
-      <MetricGrid>
-        {summaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection title={ui("Legal tools")}>
         <ActionRow
