@@ -224,11 +224,13 @@ export const RealtimeProvider = ({ children }) => {
       });
 
       socket.on('connect', () => {
-        if (!disposed) { setConnected(true); void recoverCall(); void answerFromNotification(); }
+        if (!disposed) { setConnected(true); setOnlineUserIds((cur)=>{const n=new Set(cur); n.add(String(user.id)); return n;}); void recoverCall(); void answerFromNotification(); }
       });
       socket.on('disconnect', () => {
-        if (!disposed) setConnected(false);
+        if (!disposed) { setConnected(false); setOnlineUserIds(new Set()); }
       });
+      const presenceHeartbeat = setInterval(() => { if (socket.connected) socket.emit('presence:ping', {}); }, 25000);
+      socket.on('disconnect', () => clearInterval(presenceHeartbeat));
       socket.on('connect_error', () => {
         if (!disposed) setConnected(false);
       });
