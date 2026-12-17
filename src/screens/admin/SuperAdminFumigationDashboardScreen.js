@@ -7,12 +7,14 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -68,13 +70,34 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
         onRefresh={loadStats}
       />
 
+      <StatusCard
+        name={'NATIONAL FUMIGATION OVERSIGHT'}
+        meta={'Fumigation'}
+        leftLabel={summaryCards[0].label}
+        leftValue={summaryCards[0].value}
+        rightLabel={summaryCards[1].label}
+        rightValue={summaryCards[1].value}
+        footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })}
+      />
+      <MainActions actions={[
+        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Compliance', icon: 'shield-checkmark-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Providers', icon: 'people-outline', color: colors.blue, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadStats },
+      ]} />
+      <AlertBanner title={'Review nationwide fumigation bookings'} icon="sparkles-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
+      <ServiceGrid services={[
+        { label: 'Booking Queue', icon: 'list-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Bookings', icon: 'calendar-outline', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Compliance', icon: 'shield-checkmark-outline', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Providers', icon: 'people-outline', badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
+      ]} />
+      <PromoCard title={'National fumigation oversight'} subtitle={'Monitor nationwide bookings, provider compliance and active service providers.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
+
       <TransportShortcuts navigation={navigation} service="fumigation" />
 
-      <MetricGrid tourTarget="service_dashboard" tourLabel={"National service overview"}>
-        {summaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection title={"Mobile workspaces"}>
         <WorkspaceBoard
