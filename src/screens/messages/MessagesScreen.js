@@ -488,6 +488,7 @@ const MessagesScreen = ({ navigation, route }) => {
           style={styles.keyboardView}>
           <View {...messageTourTarget} style={styles.threadHeader}>
             <TouchableOpacity
+              accessibilityRole="button"
               accessibilityLabel={ui("Back to conversations")}
               onPress={closeThread}
               style={styles.backButton}>
@@ -509,7 +510,9 @@ const MessagesScreen = ({ navigation, route }) => {
               </AppText>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
               accessibilityLabel={ui("Refresh conversation")}
+              accessibilityState={{ busy: threadLoading }}
               onPress={() => loadConversation(selected.other_user_id, { refresh: true })}
               style={styles.refreshButton}>
               <Icon name="refresh" size={20} color={colors.muted} />
@@ -518,6 +521,9 @@ const MessagesScreen = ({ navigation, route }) => {
 
           {selected.property_title ? (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={ui("Open property {value0}", {value0: (selected.property_title)})}
+              accessibilityState={{ disabled: !selected.property_id }}
               disabled={!selected.property_id}
               onPress={() =>
                 selected.property_id &&
@@ -632,7 +638,9 @@ const MessagesScreen = ({ navigation, route }) => {
                 value={messageText}
               />
               <TouchableOpacity
+                accessibilityRole="button"
                 accessibilityLabel={ui("Send message")}
+                accessibilityState={{ disabled: !messageText.trim() || sending, busy: sending }}
                 disabled={!messageText.trim() || sending}
                 onPress={send}
                 style={[
@@ -694,7 +702,11 @@ const MessagesScreen = ({ navigation, route }) => {
                 value={query}
               />
               {query ? (
-                <TouchableOpacity onPress={() => setQuery('')}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={ui("Clear search")}
+                  onPress={() => setQuery('')}
+                  style={styles.clearSearch}>
                   <Icon name="close-circle" size={19} color={colors.muted} />
                 </TouchableOpacity>
               ) : null}
@@ -723,6 +735,8 @@ const MessagesScreen = ({ navigation, route }) => {
             </AppText>
             {canCompose && !query ? (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={ui("New conversation")}
                 onPress={showNewConversation}
                 style={styles.startButton}>
                 <AppText style={styles.startButtonText}>{ui("New conversation")}</AppText>
@@ -742,6 +756,8 @@ const MessagesScreen = ({ navigation, route }) => {
         renderItem={({ item }) => (
           <TouchableOpacity
             activeOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={(item.other_user_name || ui('RentalHub user')) + (Number(item.unread_count || 0) > 0 ? '. ' + item.unread_count + ' ' + ui("unread") : '')}
             onPress={() => pickConversation(item)}
             style={styles.conversation}>
             <View style={styles.avatar}>
@@ -859,19 +875,20 @@ const styles = StyleSheet.create({
   newButton: {
     alignItems: 'center',
     backgroundColor: colors.gold,
-    borderRadius: 22,
-    height: 44,
+    borderRadius: 24,
+    height: 48,
     justifyContent: 'center',
-    width: 44,
+    width: 48,
   },
   headerIcon: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBlue,
-    borderRadius: 22,
-    height: 44,
+    borderRadius: 24,
+    height: 48,
     justifyContent: 'center',
-    width: 44,
+    width: 48,
   },
+  clearSearch: { alignItems: 'center', height: 48, justifyContent: 'center', width: 48 },
   list: { padding: 16, paddingBottom: 28 },
   emptyList: { flexGrow: 1 },
   searchField: {
@@ -999,6 +1016,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginTop: 19,
+    minHeight: 48,
     paddingHorizontal: 17,
     paddingVertical: 12,
   },
@@ -1013,9 +1031,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignItems: 'center',
-    height: 40,
+    height: 48,
     justifyContent: 'center',
-    width: 38,
+    width: 48,
   },
   smallAvatar: {
     alignItems: 'center',
@@ -1039,9 +1057,9 @@ const styles = StyleSheet.create({
   },
   refreshButton: {
     alignItems: 'center',
-    height: 40,
+    height: 48,
     justifyContent: 'center',
-    width: 40,
+    width: 48,
   },
   propertyContext: {
     alignItems: 'center',
@@ -1049,6 +1067,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#CFE1FB',
     borderBottomWidth: 1,
     flexDirection: 'row',
+    minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
@@ -1163,10 +1182,10 @@ const styles = StyleSheet.create({
   sendButton: {
     alignItems: 'center',
     backgroundColor: colors.blue,
-    borderRadius: 22,
-    height: 44,
+    borderRadius: 24,
+    height: 48,
     justifyContent: 'center',
-    width: 44,
+    width: 48,
   },
   sendButtonDisabled: { opacity: 0.45 },
   readOnlyBar: {
