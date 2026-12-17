@@ -18,6 +18,7 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
+import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 const LawyerDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [properties, setProperties] = useState([]);
@@ -111,6 +112,35 @@ const LawyerDashboardScreen = ({ navigation }) => {
         <AppText style={styles.heroText}>{ui("Review authorised properties, trace evidence and resolve disputes.")}</AppText>
       </View>
 <PropertyProtectionEntry />
+
+      <StatusCard
+        name={ui('LEGAL WORKSPACE')}
+        meta={selectedProperty?.title || ui('Lawyer')}
+        leftLabel={ui('Authorised properties')}
+        leftValue={String(properties.length)}
+        rightLabel={ui('Disputes')}
+        rightValue={String(disputes.length)}
+        footer={selectedProperty ? `${ui('Selected')}: ${selectedProperty.title}` : ui('Review authorised properties and resolve disputes')}
+        onPress={() => navigation.navigate('VerifyCase')}
+      />
+      <MainActions actions={[
+        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
+        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.blue, badge: properties.length ? String(properties.length) : undefined, onPress: loadProperties },
+        { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('StateMigration') },
+        { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
+      ]} />
+      <AlertBanner
+        title={properties.length ? `${properties.length} ${ui('authorised properties to review')}` : ui('No authorized properties.')}
+        icon="scale-outline"
+        onPress={properties.length ? () => navigation.navigate('VerifyCase') : loadProperties}
+      />
+      <ServiceGrid services={[
+        { label: ui('Verify evidence'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('VerifyCase') },
+        { label: ui('State migration'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('StateMigration') },
+        { label: ui('Refresh cases'), icon: 'refresh-outline', onPress: loadProperties },
+        { label: ui('Trace dispute'), icon: 'document-text-outline', badge: disputes.length ? String(disputes.length) : undefined, onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
+      ]} />
+      <PromoCard title={ui('Verify evidence integrity')} subtitle={ui('Trace evidence and resolve disputes.')} actionLabel={ui('Verify')} onPress={() => navigation.navigate('VerifyCase')} />
 
       <TouchableOpacity
         activeOpacity={0.85}
