@@ -7,12 +7,14 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -68,13 +70,35 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
         onRefresh={loadDashboard}
       />
 
+      <StatusCard
+        name={'NATIONAL TRANSPORT OVERSIGHT'}
+        meta={'Transportation'}
+        leftLabel={summaryCards[0].label}
+        leftValue={summaryCards[0].value}
+        rightLabel={summaryCards[1].label}
+        rightValue={summaryCards[1].value}
+        footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })}
+      />
+      <MainActions actions={[
+        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Completed', icon: 'checkmark-circle-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Revenue', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Pending', icon: 'alert-circle-outline', color: colors.success, badge: summaryCards[3].value !== '-' ? String(summaryCards[3].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+      ]} />
+      <AlertBanner title={'Review pending national transportation bookings'} icon="car-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })} />
+      <ServiceGrid services={[
+        { label: 'Booking Queue', icon: 'list-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Bookings', icon: 'calendar-outline', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Completed', icon: 'checkmark-circle-outline', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Revenue', icon: 'cash-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Pending', icon: 'alert-circle-outline', badge: summaryCards[3].value !== '-' ? String(summaryCards[3].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadDashboard },
+      ]} />
+      <PromoCard title={'National transport oversight'} subtitle={'Monitor nationwide bookings, active LGAs, revenue and pending operational issues.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })} />
+
       <TransportShortcuts navigation={navigation} />
 
-      <MetricGrid tourTarget="service_dashboard" tourLabel={"National service overview"}>
-        {summaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection title={"Mobile workspaces"}>
         <WorkspaceBoard
