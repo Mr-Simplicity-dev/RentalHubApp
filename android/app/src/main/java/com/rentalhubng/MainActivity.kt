@@ -47,6 +47,7 @@ class MainActivity : ReactActivity() {
     private var instance = java.lang.ref.WeakReference<MainActivity>(null)
     fun currentInstance(): MainActivity? = instance.get()?.takeUnless { it.isFinishing || it.isDestroyed }
   }
+  @Suppress("DEPRECATION")
   fun setCallAboveLock(enabled: Boolean) {
     if (Build.VERSION.SDK_INT >= 27) {
       setShowWhenLocked(enabled)

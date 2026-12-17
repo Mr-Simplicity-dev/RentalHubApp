@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
 package com.rentalhubng
 import android.content.res.Configuration
 import expo.modules.ApplicationLifecycleDispatcher
@@ -30,6 +31,7 @@ class MainApplication : Application(), ReactApplication {
           add(RentalHubAudioRoutePackage())
       }
 
+  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
   override val reactNativeHost: ReactNativeHost =
       object : DefaultReactNativeHost(this) {
         override fun getPackages(): List<ReactPackage> = allPackages
