@@ -2,6 +2,7 @@
 #import <PushKit/PushKit.h>
 #import <CallKit/CallKit.h>
 #import <AVFoundation/AVFoundation.h>
+#import <UIKit/UIKit.h>
 
 @interface RentalHubVoIP () <PKPushRegistryDelegate, CXProviderDelegate>
 @property (nonatomic, strong) PKPushRegistry *registry;
@@ -74,8 +75,13 @@ RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTProm
 }
 - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession *)audioSession {
   NSError *error = nil;
-  [audioSession setCategory:AVAudioSessionCategoryPlayAndRecord mode:AVAudioSessionModeVoiceChat options:AVAudioSessionCategoryOptionAllowBluetooth error:&error];
+  [audioSession setCategory:AVAudioSessionCategoryPlayAndRecord mode:AVAudioSessionModeVoiceChat options:AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP error:&error];
   [audioSession setActive:YES error:&error];
+}
+- (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSession *)audioSession {
+  [UIDevice currentDevice].proximityMonitoringEnabled = NO;
+  [UIApplication sharedApplication].idleTimerDisabled = NO;
+  [audioSession setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
 }
 - (void)providerDidReset:(CXProvider *)provider { [self.calls removeAllObjects]; }
 @end
