@@ -4,6 +4,7 @@
 #import <React/RCTLinkingManager.h>
 #import <React/RCTI18nUtil.h>
 #import "RentalHubAudioRoute.h"
+#import "RentalHubVoIP.h"
 
 @implementation AppDelegate
 
@@ -16,6 +17,7 @@
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+  [RentalHubVoIP start];
   [[RCTI18nUtil sharedInstance] allowRTL:NO];
   [[RCTI18nUtil sharedInstance] forceRTL:NO];
   [[RCTI18nUtil sharedInstance] swapLeftAndRightInRTL:NO];
