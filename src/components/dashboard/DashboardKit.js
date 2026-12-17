@@ -253,7 +253,7 @@ export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, right
   return (
     <View {...tourTargetProps} style={styles.statusCard}>
       <View style={styles.statusTop}>
-        <Icon name="home-outline" size={18} color={colors.gold} />
+        <Icon name="home-outline" size={18} color={colors.navy} />
         <AppText numberOfLines={1} style={styles.statusName}>{name}</AppText>
         {meta ? <AppText style={styles.statusMeta}>{meta}</AppText> : null}
       </View>
@@ -262,7 +262,7 @@ export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, right
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <AppText style={styles.statusLabel}>{leftLabel}</AppText>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={hidden ? ui('Show balance') : ui('Hide balance')} accessibilityState={{ selected: !hidden }} onPress={() => setHidden((v) => !v)} style={styles.eyeBtn}>
-              <Icon name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color="#E6F4EA" />
+              <Icon name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.muted} />
             </TouchableOpacity>
           </View>
           <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center' }}>
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   hero: {
-    backgroundColor: colors.navy,
+    backgroundColor: '#E6F4EA',
     borderTopColor: colors.gold,
     borderTopWidth: 3,
     borderRadius: radius.lg,
@@ -408,21 +408,21 @@ const styles = StyleSheet.create({
     width: 44,
   },
   eyebrow: {
-    color: colors.gold,
+    color: colors.success,
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
   },
   heroTitle: {
-    color: colors.white,
+    color: colors.navy,
     fontFamily: typography.semibold,
     fontSize: typeScale.xl,
     lineHeight: 32,
     marginTop: 7,
   },
   heroSubtitle: {
-    color: '#B9C9E5',
+    color: colors.text,
     fontFamily: typography.regular,
     fontSize: typeScale.reading,
     lineHeight: 22,
@@ -572,16 +572,16 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  statusCard:{backgroundColor:colors.navy,borderTopColor:colors.gold,borderTopWidth:3,borderRadius:20,padding:16,marginBottom:14,...shadows.soft},
+  statusCard:{backgroundColor:'#E6F4EA',borderRadius:20,padding:16,marginBottom:14,...shadows.soft},
   statusTop:{flexDirection:'row',alignItems:'center',gap:8,marginBottom:12},
-  statusName:{flex:1,color:colors.white,fontFamily:typography.bold,fontSize:15},
-  statusMeta:{color:colors.gold,fontFamily:typography.semibold,fontSize:13},
+  statusName:{flex:1,color:colors.navy,fontFamily:typography.bold,fontSize:15},
+  statusMeta:{color:colors.text,fontFamily:typography.semibold,fontSize:13},
   statusRow:{flexDirection:'row',gap:12},
-  statusLabel:{color:'#E6F4EA',fontFamily:typography.regular,fontSize:13},
-  statusValue:{color:colors.white,fontFamily:typography.bold,fontSize:19},
+  statusLabel:{color:colors.muted,fontFamily:typography.regular,fontSize:13},
+  statusValue:{color:colors.ink,fontFamily:typography.bold,fontSize:19},
   eyeBtn:{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'},
-  statusFooter:{backgroundColor:'#E6F4EA',borderRadius:12,padding:12,marginTop:8},
-  statusFooterText:{color:colors.navy,fontFamily:typography.semibold,fontSize:13},
+  statusFooter:{backgroundColor:colors.white,borderRadius:12,padding:12,marginTop:8},
+  statusFooterText:{color:colors.text,fontFamily:typography.semibold,fontSize:13},
   mainActions:{flexDirection:'row',justifyContent:'space-between',marginBottom:14},
   mainAction:{flex:1,alignItems:'center',minHeight:96},
   mainCircle:{width:64,height:64,borderRadius:32,alignItems:'center',justifyContent:'center'},
