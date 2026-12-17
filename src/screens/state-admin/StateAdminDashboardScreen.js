@@ -12,13 +12,15 @@ import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import PropertyRequestWorkflowSection from '../../components/admin/PropertyRequestWorkflowSection';
 import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSection';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 
@@ -81,6 +83,36 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         icon="map-outline"
         onRefresh={loadDashboard}
       />
+
+      <StatusCard
+        name={String(user?.full_name || stateName || 'State operations').toUpperCase()}
+        meta={stateName}
+        leftLabel={overviewCards[0].label}
+        leftValue={overviewCards[0].value}
+        rightLabel={overviewCards[1].label}
+        rightValue={overviewCards[1].value}
+        footer={overviewCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('AdminUsers')}
+      />
+      <MainActions actions={[
+        { label: 'Approvals', icon: 'business-outline', color: colors.blue, onPress: () => navigation.navigate('StateAdminMigrations') },
+        { label: 'Users', icon: 'people-outline', color: colors.success, badge: overviewCards[0].value !== '-' ? String(overviewCards[0].value) : undefined, onPress: () => navigation.navigate('AdminUsers') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Commissions', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('StateAdminFinance') },
+      ]} />
+      <AlertBanner title={'Review state approvals, users and commissions'} icon="map-outline" onPress={() => navigation.navigate('StateAdminMigrations')} />
+      <ServiceGrid services={[
+        { label: 'Property Approvals', icon: 'business-outline', onPress: () => navigation.navigate('StateAdminMigrations') },
+        { label: 'Users', icon: 'people-outline', onPress: () => navigation.navigate('AdminUsers') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Commissions', icon: 'cash-outline', onPress: () => navigation.navigate('StateAdminFinance') },
+        { label: 'Oversight', icon: 'shield-outline', onPress: () => navigation.navigate('AdminCompliance') },
+        { label: 'Calculator Fees', icon: 'calculator-outline', onPress: () => navigation.navigate('RentCalculatorFeesAdmin') },
+        { label: 'Appeals', icon: 'document-text-outline', onPress: () => navigation.navigate('AdminAppeals') },
+        ...(hasRecruitmentAccess ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadDashboard },
+      ]} />
+      <PromoCard title={'State command centre'} subtitle={'Manage local users, approvals, tenancy workflows and commissions.'} actionLabel={'Go'} onPress={() => navigation.navigate('AdminUsers')} />
 <PropertyProtectionEntry />
       <AdminAccountActions navigation={navigation} />
 
@@ -92,11 +124,6 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         />
       ) : null}
 
-      <MetricGrid tourTarget="state_overview" tourLabel={"State operations overview"}>
-        {overviewCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection
         title={"Management tools"}
