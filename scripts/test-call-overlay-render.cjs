@@ -57,6 +57,7 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
       if (name === './SharedScreenViewer') return () => React.createElement('span', null, 'Shared screen viewer');
       if (name === './CallParticipantPicker') return () => React.createElement('span', null, 'Call participant picker');
       if (name.endsWith('/utils/callConferencePeers.cjs')) return require('../src/utils/callConferencePeers.cjs');
+      if (name.endsWith('/utils/callDeviceOwnership.cjs')) return require('../src/utils/callDeviceOwnership.cjs');
       if (name.endsWith('/i18n/interfaceRuntime.cjs')) return { translateUi: value => value };
       if (name.endsWith('/i18n/useInterfaceLanguage')) return noop;
       if (name.endsWith('/theme')) return load('src/theme/index.js');
@@ -64,7 +65,7 @@ function loadOverlay(os, routes = { added: 0, removed: 0 }, activeCall = null) {
       if (name.endsWith('/common/AppText')) return ({ children }) => React.createElement('span', null, children);
       throw Error('Unexpected overlay dependency: ' + name);
     };
-    vm.runInNewContext(code, { module, exports: module.exports, require: get, console, setTimeout, clearTimeout }, { filename });
+    vm.runInNewContext(code, { module, exports: module.exports, require: get, console, setTimeout, clearTimeout, setInterval, clearInterval }, { filename });
     return module.exports;
   }
   return load('src/components/calls/NativeCallOverlay.js').default;

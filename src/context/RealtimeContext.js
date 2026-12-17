@@ -13,6 +13,13 @@ import React, {
 import { io } from 'socket.io-client';
 import { API_ORIGIN } from '../services/api';
 import { storageService } from '../services/storageService';
+import { getDeviceId, peekDeviceId } from '../services/deviceIdentityService';
+import {
+  answeredOnAnotherDevice,
+  isCallOwner,
+  normalizeCallStatus,
+  PASSIVE_CALL_STATUS,
+} from '../utils/callDeviceOwnership.cjs';
 import { AuthContext } from './AuthContext';
 
 export const RealtimeContext = createContext(null);
@@ -24,6 +31,19 @@ export const RealtimeProvider = ({ children }) => {
   const [connected, setConnected] = useState(false);
   const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
   const [activeCall, setActiveCall] = useState(null);
+  const [deviceId, setDeviceId] = useState(() => peekDeviceId());
+  const deviceIdRef = useRef(deviceId);
+  // Bumped whenever a call ends or its persisted record changes, so call
+  // history surfaces refetch and show the final duration.
+  const [callHistoryVersion, setCallHistoryVersion] = useState(0);
+  const [lastCallRecord, setLastCallRecord] = useState(null);
+  const passiveCallIdsRef = useRef(new Set());
+  const activeCallRef = useRef(null);
+  activeCallRef.current = activeCall;
+  const bumpCallHistory = useCallback((record) => {
+    if (record) setLastCallRecord(record);
+    setCallHistoryVersion((version) => version + 1);
+  }, []);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
 
   useEffect(() => {
@@ -32,19 +52,30 @@ export const RealtimeProvider = ({ children }) => {
   }, []);
   useEffect(() => {
     if (foreground && connected && activeCall?.direction === 'incoming' && activeCall?.status === 'ringing') {
-      socketRef.current?.emit('call:alert-presented', { callId: activeCall.callId });
+      socketRef.current?.emit('call:alert-presented', { callId: activeCall.callId, deviceId: deviceIdRef.current || undefined });
     }
   }, [foreground, connected, activeCall?.callId, activeCall?.direction, activeCall?.status]);
 
-  const emitWithAck = useCallback((eventName, payload = {}) =>
-    new Promise((resolve, reject) => {
+  const emitWithAck = useCallback(async (eventName, payload = {}) => {
+    // Every call-scoped emit identifies this device so the backend can
+    // apply first-answer-wins across the user's phones/tablets/web.
+    let outgoing = payload;
+    if (String(eventName).startsWith('call:') && !payload.deviceId) {
+      const id = deviceIdRef.current || await getDeviceId().catch(() => null);
+      if (id) {
+        deviceIdRef.current = id;
+        setDeviceId(id);
+        outgoing = { ...payload, deviceId: id };
+      }
+    }
+    return new Promise((resolve, reject) => {
       const socket = socketRef.current;
       if (!socket?.connected) {
         reject(new Error('Realtime connection is not available'));
         return;
       }
 
-      socket.emit(eventName, payload, (response = {}) => {
+      socket.emit(eventName, outgoing, (response = {}) => {
         if (response.success === false) {
           const error = new Error(response.message || 'Realtime action failed');
           error.code = response.code;
@@ -53,7 +84,8 @@ export const RealtimeProvider = ({ children }) => {
         }
         resolve(response);
       });
-    }), []);
+    });
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -84,13 +116,22 @@ export const RealtimeProvider = ({ children }) => {
           let ackTimer;
           try {
             await Promise.race([
-              emitWithAck('call:accept', { callId: call.callId }),
+              emitWithAck('call:accept', { callId: call.callId, deviceId: deviceIdRef.current || undefined }),
               new Promise((_, reject) => { ackTimer = setTimeout(() => reject(new Error('Answer timed out')), 8000); }),
             ]);
           } finally { clearTimeout(ackTimer); }
         }
         recoveryGeneration++;
-        if (!disposed && !terminalCalls.has(chosen.callId)) setActiveCall({ ...call, direction: 'incoming', status: 'accepted' });
+        if (!disposed && !terminalCalls.has(chosen.callId)) {
+          setActiveCall({
+            ...call,
+            direction: 'incoming',
+            status: 'accepted',
+            ownerDeviceId: deviceIdRef.current || undefined,
+            answeredByDeviceId: deviceIdRef.current || undefined,
+            acceptedAt: call.acceptedAt || call.answeredAt || new Date().toISOString(),
+          });
+        }
         nativeCalls.dismiss(call.callId);
         pendingAnswer = null;
       } catch { /* Keep a recovered call available for the normal Answer button if connection failed. */ }
@@ -108,7 +149,7 @@ export const RealtimeProvider = ({ children }) => {
       try {
         const response = await api.get(callId ? '/voice/calls/' + encodeURIComponent(callId) : '/voice/calls/ringing');
         const call = response.data?.data;
-        if (disposed || generation !== recoveryGeneration || call?.status !== 'ringing' || !(Date.parse(call.expiresAt) > Date.now())) return;
+        if (disposed || generation !== recoveryGeneration || passiveCallIdsRef.current.has(String(call?.callId)) || call?.status !== 'ringing' || !(Date.parse(call.expiresAt) > Date.now())) return;
         setActiveCall(current => current?.status === 'accepted' ? current : { ...call, direction: 'incoming' });
       } catch { /* Expired, ended and unauthorized calls are not reopened. */ }
     };
@@ -161,9 +202,15 @@ export const RealtimeProvider = ({ children }) => {
 
       const token = await storageService.getToken();
       if (!token || disposed) return;
+      const localDeviceId = await getDeviceId().catch(() => null);
+      if (disposed) return;
+      if (localDeviceId) {
+        deviceIdRef.current = localDeviceId;
+        setDeviceId(localDeviceId);
+      }
 
       const socket = io(API_ORIGIN, {
-        auth: { token, callConference: 1 },
+        auth: { token, callConference: 1, ...(localDeviceId ? { deviceId: localDeviceId } : {}) },
         reconnection: true,
         reconnectionAttempts: Infinity,
         reconnectionDelay: 800,
@@ -207,21 +254,89 @@ export const RealtimeProvider = ({ children }) => {
       });
       socket.on('call:incoming', (call = {}) => {
         if (disposed || (call.roomInvite && Number(call.expiresAt) <= Date.now())) return;
+        // Ring only on the device the backend targeted (when it targets one)
+        // and never re-ring a call another device already answered.
+        const targetDeviceId = call.targetDeviceId;
+        if (targetDeviceId && localDeviceId && String(targetDeviceId) !== String(localDeviceId)
+          && normalizeCallStatus(call.status) !== 'accepted') return;
+        if (call.callId && passiveCallIdsRef.current.has(String(call.callId))) return;
         setActiveCall(current => call.roomInvite && (current?.status === 'accepted'
           || (current?.roomInvite && current.callId === call.callId && current.expiresAt === call.expiresAt))
-          ? current : { ...call, direction: 'incoming' });
+          ? current : { ...call, direction: 'incoming', status: normalizeCallStatus(call.status) || 'ringing' });
       });
       socket.on('call:outgoing', (call = {}) => {
-        if (!disposed) setActiveCall({ ...call, direction: 'outgoing' });
+        if (disposed) return;
+        // Another device of mine placed this call: do not mirror it here.
+        const callerDeviceId = call.callerDeviceId || call.initiatorDeviceId;
+        if (callerDeviceId && localDeviceId && String(callerDeviceId) !== String(localDeviceId)) return;
+        setActiveCall({ ...call, direction: 'outgoing', status: normalizeCallStatus(call.status) || 'ringing' });
       });
       socket.on('call:alert-presented', ({ callId } = {}) => {
         if (!disposed) setActiveCall(current => current?.callId === callId && current.direction === 'outgoing' && current.status === 'ringing'
           ? { ...current, receiverAlerted: true } : current);
       });
-      socket.on('call:accepted', (call = {}) => {
+      const goPassive = (call = {}) => {
+        // First answer wins: stop ringing here, run no media, and ignore
+        // later signals for this call (see emitCallSignal / overlay guards).
+        if (call.callId) passiveCallIdsRef.current.add(String(call.callId));
         recoveryGeneration++;
         dismissCall(call.callId);
-        if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'accepted' }));
+        if (!disposed) {
+          setActiveCall((current) => (current?.callId && String(current.callId) !== String(call.callId)
+            ? current
+            : {
+              ...(current || {}),
+              ...call,
+              direction: current?.direction || call.direction || 'incoming',
+              status: PASSIVE_CALL_STATUS,
+              passive: true,
+              answeredElsewhere: true,
+            }));
+        }
+        scheduleCallClear(1800, call.callId);
+        bumpCallHistory(call.record || call);
+      };
+      socket.on('call:answered-elsewhere', (call = {}) => {
+        if (disposed) return;
+        const answeredBy = call.answeredByDeviceId || call.answererDeviceId || call.ownerDeviceId;
+        if (answeredBy && localDeviceId && String(answeredBy) === String(localDeviceId)) return;
+        if (activeCallRef.current?.direction === 'outgoing'
+          && String(activeCallRef.current?.callId) === String(call.callId)) return;
+        goPassive(call);
+      });
+      socket.on('call:accepted', (call = {}) => {
+        if (answeredOnAnotherDevice(activeCallRef.current, call, localDeviceId)) {
+          goPassive(call);
+          return;
+        }
+        recoveryGeneration++;
+        dismissCall(call.callId);
+        if (!disposed) {
+          setActiveCall((current) => ({
+            ...(current || {}),
+            ...call,
+            status: 'accepted',
+            acceptedAt: call.acceptedAt || call.answeredAt || call.connectedAt
+              || current?.acceptedAt || new Date().toISOString(),
+          }));
+        }
+      });
+      socket.on('call:record-updated', (payload = {}) => {
+        if (disposed) return;
+        const record = payload.record || payload.call || payload;
+        bumpCallHistory(record);
+        if (record?.callId || record?.id) {
+          setActiveCall((current) => {
+            if (!current || String(current.callId) !== String(record.callId || record.id)) return current;
+            const status = normalizeCallStatus(record.status);
+            return {
+              ...current,
+              ...(record.durationSeconds != null ? { durationSeconds: record.durationSeconds } : {}),
+              ...(record.duration_seconds != null ? { duration_seconds: record.duration_seconds } : {}),
+              ...(status && ['ended', 'rejected', 'missed'].includes(status) ? { status } : {}),
+            };
+          });
+        }
       });
       socket.on('call:rejected', (call = {}) => {
         terminalCalls.add(call.callId);
@@ -229,6 +344,7 @@ export const RealtimeProvider = ({ children }) => {
         dismissCall(call.callId);
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'rejected' }));
         scheduleCallClear(1800, call.callId);
+        bumpCallHistory(call.record || call);
       });
       socket.on('call:missed', (call = {}) => {
         terminalCalls.add(call.callId);
@@ -236,6 +352,7 @@ export const RealtimeProvider = ({ children }) => {
         dismissCall(call.callId);
         if (!disposed) setActiveCall((current) => ({ ...(current || {}), ...call, status: 'missed' }));
         scheduleCallClear(1800, call.callId);
+        bumpCallHistory(call.record || call);
       });
       socket.on('call:ended', (call = {}) => {
         terminalCalls.add(call.callId);
@@ -244,6 +361,7 @@ export const RealtimeProvider = ({ children }) => {
         if (!disposed) setActiveCall(current => current?.callId && current.callId !== call.callId
           ? current : { ...(current || {}), ...call, status: 'ended' });
         scheduleCallClear(1200, call.callId);
+        bumpCallHistory(call.record || call);
       });
       socket.on('call:conference:invite-expired', ({ callId, expiresAt } = {}) => {
         if (!disposed) setActiveCall(current => current?.roomInvite && current.status === 'ringing'
@@ -259,7 +377,7 @@ export const RealtimeProvider = ({ children }) => {
             ...(current || {}),
             ...room,
             callId: room.callId || current?.callId,
-            status: room.status || current?.status || 'accepted',
+            status: current?.passive ? current.status : (normalizeCallStatus(room.status) || current?.status || 'accepted'),
             participants: room.participants || current?.participants || [],
             callType: room.callType || current?.callType,
             propertyId: room.propertyId ?? current?.propertyId,
@@ -282,7 +400,7 @@ export const RealtimeProvider = ({ children }) => {
       pendingCallTimers.clear();
       disconnect();
     };
-  }, [isAuthenticated, user?.id, authLoading, emitWithAck]);
+  }, [isAuthenticated, user?.id, authLoading, emitWithAck, bumpCallHistory]);
 
   const subscribe = useCallback((eventName, handler) => {
     if (!eventName || typeof handler !== 'function') return () => {};
@@ -306,8 +424,15 @@ export const RealtimeProvider = ({ children }) => {
     });
   }, []);
 
-  const emitCallSignal = useCallback((eventName, payload = {}) =>
-    emitWithAck(eventName, payload), [emitWithAck]);
+  const emitCallSignal = useCallback((eventName, payload = {}) => {
+    // A passive (answered-elsewhere) device must not inject media signals.
+    const callId = payload?.callId;
+    if (callId && passiveCallIdsRef.current.has(String(callId))
+      && /^call:(signal|conference)/.test(String(eventName))) {
+      return Promise.resolve({ success: false, passive: true, message: 'Call answered on another device' });
+    }
+    return emitWithAck(eventName, payload);
+  }, [emitWithAck]);
 
   const checkPresence = useCallback((userIds = []) => {
     const socket = socketRef.current;
@@ -334,6 +459,7 @@ export const RealtimeProvider = ({ children }) => {
   }) => {
     const response = await emitWithAck('call:invite', {
       receiverId,
+      deviceId: deviceIdRef.current || await getDeviceId().catch(() => undefined),
       ...(disputeId?{disputeId}:{}),
       callType,
       propertyId,
@@ -347,6 +473,8 @@ export const RealtimeProvider = ({ children }) => {
         propertyId:propertyId??response.call.propertyId,
         propertyTitle:propertyTitle||response.call.propertyTitle,
         direction: 'outgoing',
+        ownerDeviceId: response.call.ownerDeviceId || response.call.callerDeviceId || deviceIdRef.current || undefined,
+        callerDeviceId: response.call.callerDeviceId || deviceIdRef.current || undefined,
         receiverAlerted: response.call.receiverAlerted === true || (current?.callId === response.call.callId && current.receiverAlerted === true),
       }));
     }
@@ -354,12 +482,16 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const inviteSupportCall = useCallback(async () => {
-    const response = await emitWithAck('call:support', {});
+    const response = await emitWithAck('call:support', {
+      deviceId: deviceIdRef.current || await getDeviceId().catch(() => undefined),
+    });
     if (response?.call) {
       setActiveCall(current => current?.callId === response.call.callId && current.status !== 'ringing' ? current : ({
         ...response.call,
         callType: 'audio',
         direction: 'outgoing',
+        ownerDeviceId: response.call.ownerDeviceId || response.call.callerDeviceId || deviceIdRef.current || undefined,
+        callerDeviceId: response.call.callerDeviceId || deviceIdRef.current || undefined,
         receiverAlerted: response.call.receiverAlerted === true || (current?.callId === response.call.callId && current.receiverAlerted === true),
       }));
     }
@@ -367,25 +499,60 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const acceptCall = useCallback(async (callId) => {
-    const response = await emitWithAck('call:accept', { callId });
-    setActiveCall((current) => ({ ...(current || {}), callId, status: 'accepted' }));
+    const localDeviceId = deviceIdRef.current || await getDeviceId().catch(() => null);
+    if (localDeviceId) deviceIdRef.current = localDeviceId;
+    const response = await emitWithAck('call:accept', { callId, deviceId: localDeviceId || undefined });
+    const answeredBy = response?.answeredByDeviceId || response?.call?.answeredByDeviceId
+      || response?.ownerDeviceId || response?.call?.ownerDeviceId;
+    if ((response?.answeredElsewhere || response?.passive)
+      || (answeredBy && localDeviceId && String(answeredBy) !== String(localDeviceId))) {
+      // Lost the first-answer race: go passive instead of starting media.
+      passiveCallIdsRef.current.add(String(callId));
+      setActiveCall((current) => ({
+        ...(current || {}),
+        ...(response?.call || {}),
+        callId,
+        status: PASSIVE_CALL_STATUS,
+        passive: true,
+        answeredElsewhere: true,
+      }));
+      bumpCallHistory(response?.record || response?.call || { callId });
+      setTimeout(() => setActiveCall((current) => (
+        String(current?.callId) === String(callId) && current?.passive ? null : current
+      )), 1800);
+      return response;
+    }
+    setActiveCall((current) => ({
+      ...(current || {}),
+      ...(response?.call || {}),
+      callId,
+      status: 'accepted',
+      ownerDeviceId: answeredBy || localDeviceId || undefined,
+      answeredByDeviceId: answeredBy || localDeviceId || undefined,
+      acceptedAt: response?.call?.acceptedAt || response?.acceptedAt
+        || current?.acceptedAt || new Date().toISOString(),
+    }));
     return response;
-  }, [emitWithAck]);
+  }, [emitWithAck, bumpCallHistory]);
 
   const rejectCall = useCallback(async (callId, message) => {
-    const response = await emitWithAck('call:reject', { callId, ...(message ? { message: String(message).slice(0, 200) } : {}) });
+    const response = await emitWithAck('call:reject', { callId, deviceId: deviceIdRef.current || undefined, ...(message ? { message: String(message).slice(0, 200) } : {}) });
     setActiveCall(null);
+    bumpCallHistory(response?.record || response?.call || { callId });
     return response;
-  }, [emitWithAck]);
+  }, [emitWithAck, bumpCallHistory]);
 
   const endCall = useCallback(async (callId) => {
-    const response = await emitWithAck('call:end', { callId });
+    const response = await emitWithAck('call:end', { callId, deviceId: deviceIdRef.current || undefined });
     setActiveCall(null);
+    // Refresh history now; call:record-updated bumps again once the final
+    // duration is persisted, so the record shows the talk time.
+    bumpCallHistory(response?.record || response?.call || { callId });
     return response;
-  }, [emitWithAck]);
+  }, [emitWithAck, bumpCallHistory]);
 
   const joinCallRoom = useCallback(async ({ callId, role = 'participant' } = {}) => {
-    const response = await emitWithAck('call:room:join', { callId, role });
+    const response = await emitWithAck('call:room:join', { ...{ callId, role }, deviceId: deviceIdRef.current || undefined });
     if (response?.participants) {
       setActiveCall((current) => ({
         ...(current || {}),
@@ -397,7 +564,7 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const addCallParticipant = useCallback(async ({ callId, userId, role = 'participant' } = {}) => {
-    const response = await emitWithAck('call:room:add-participant', { callId, userId, role });
+    const response = await emitWithAck('call:room:add-participant', { ...{ callId, userId, role }, deviceId: deviceIdRef.current || undefined });
     if (response?.participants) {
       setActiveCall((current) => ({
         ...(current || {}),
@@ -409,7 +576,7 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const removeCallParticipant = useCallback(async ({ callId, userId } = {}) => {
-    const response = await emitWithAck('call:room:remove-participant', { callId, userId });
+    const response = await emitWithAck('call:room:remove-participant', { ...{ callId, userId }, deviceId: deviceIdRef.current || undefined });
     if (response?.participants) {
       setActiveCall((current) => ({
         ...(current || {}),
@@ -421,7 +588,7 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const transferCallHost = useCallback(async ({ callId, userId } = {}) => {
-    const response = await emitWithAck('call:room:transfer-host', { callId, userId });
+    const response = await emitWithAck('call:room:transfer-host', { ...{ callId, userId }, deviceId: deviceIdRef.current || undefined });
     if (response?.participants) {
       setActiveCall((current) => ({
         ...(current || {}),
@@ -434,7 +601,7 @@ export const RealtimeProvider = ({ children }) => {
   }, [emitWithAck]);
 
   const leaveCallRoom = useCallback(async ({ callId } = {}) => {
-    const response = await emitWithAck('call:room:leave', { callId });
+    const response = await emitWithAck('call:room:leave', { ...{ callId }, deviceId: deviceIdRef.current || undefined });
     if (response?.participants) {
       setActiveCall((current) => ({
         ...(current || {}),
@@ -454,6 +621,10 @@ export const RealtimeProvider = ({ children }) => {
       checkPresence,
       acceptCall,
       activeCall,
+      callHistoryVersion,
+      deviceId,
+      isActiveCallOwner: isCallOwner(activeCall, deviceId),
+      lastCallRecord,
       addCallParticipant,
       clearCall,
       connected,
@@ -474,6 +645,9 @@ export const RealtimeProvider = ({ children }) => {
       acceptCall,
       activeCall,
       addCallParticipant,
+      callHistoryVersion,
+      deviceId,
+      lastCallRecord,
       checkPresence,
       clearCall,
       connected,

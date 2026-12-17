@@ -147,7 +147,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
   useInterfaceLanguage();
   const navigation = useNavigation();
   const { user, isAuthenticated } = useContext(AuthContext);
-  const { connected, inviteCall, inviteSupportCall } = useRealtime();
+  const { connected, inviteCall, inviteSupportCall, callHistoryVersion } = useRealtime();
   const { hitSlop } = useAccessibilityPreferences();
   const insets = useSafeAreaInsets();
 
@@ -284,6 +284,33 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
       loadCallHistory();
     }
   }, [open, activeView, loadDirectory, loadCallHistory]);
+
+  // A call just ended / its record was updated (final duration persisted):
+  // refresh records so the duration is visible without reopening the panel.
+  // Silent fetch only — marking missed calls viewed stays tied to actually
+  // opening the records view (loadCallHistory).
+  const seenHistoryVersionRef = React.useRef(callHistoryVersion);
+  useEffect(() => {
+    if (callHistoryVersion === seenHistoryVersionRef.current) return;
+    seenHistoryVersionRef.current = callHistoryVersion;
+    if (!isAuthenticated || !user?.id) return;
+    let active = true;
+    const refresh = () => callDirectoryService
+      .getHistory({ filter: open && activeView === 'records' ? historyFilter : 'all', limit: 40 })
+      .then((payload) => {
+        if (!active) return;
+        if (Array.isArray(payload?.records)) setCallRecords(payload.records);
+        if (payload?.summary) {
+          setHistorySummary((previous) => ({ ...previous, ...payload.summary }));
+        }
+      })
+      .catch(() => {});
+    void refresh();
+    // The record write can land just after the end event; one delayed
+    // refetch picks up the final duration if the first read was early.
+    const retry = setTimeout(() => { void refresh(); }, 2500);
+    return () => { active = false; clearTimeout(retry); };
+  }, [callHistoryVersion, isAuthenticated, user?.id, open, activeView, historyFilter]);
 
   const meta = useMemo(() => {
     if (policy?.role === 'marketing_agent') {
@@ -568,10 +595,13 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
                 ? 'Video Call'
                 : 'Voice Call';
               const directionLabel = record.direction === 'incoming' ? 'Incoming' : 'Outgoing';
+              const durationSeconds = Number(
+                record.duration_seconds ?? record.durationSeconds ?? record.duration ?? 0,
+              );
               const durationText = record.is_missed
                 ? 'No answer'
-                : record.duration_seconds > 0
-                ? formatDuration(record.duration_seconds)
+                : durationSeconds > 0
+                ? formatDuration(durationSeconds)
                 : record.status === 'rejected'
                 ? 'Declined'
                 : '0s';
