@@ -20,7 +20,12 @@ import BankTransferCheckout from '../../components/BankTransferCheckout';
 import bankTransferService from '../../services/bankTransferService';
 import {
   ActionRow,
+  AlertBanner,
   DashboardSection,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { dashboardService } from '../../services/dashboardService';
 import { paymentService } from '../../services/paymentService';
@@ -893,13 +898,47 @@ const DashboardScreen = ({ navigation }) => {
       <AppText style={styles.subtitle}>{ui("Everything about your rental journey, in one place.")}</AppText>
       </View>
 
+      <StatusCard
+        name={String(user?.full_name || 'RentalHub').toUpperCase()}
+        meta={isLandlord ? ui('Landlord') : ui('Tenant')}
+        leftLabel={ui('Available Balance')}
+        leftValue={walletBalance == null ? '—' : `₦${Number(walletBalance).toLocaleString()}`}
+        rightLabel={isLandlord ? ui('Available to Withdraw') : ui('Rent Savings')}
+        rightValue={isLandlord ? (landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}` : '—') : getRentSavingsValue()}
+        footer={isLandlord ? `${ui('Properties')}: ${stats.total_properties ?? 0} · ${ui('Pending Applications')}: ${stats.pending_applications ?? 0}` : `${ui('Saved')}: ${stats.saved_properties_count ?? 0} · ${ui('Unlocked')}: ${stats.unlocked_properties_count ?? 0}`}
+        onPress={() => setShowWallet(true)}
+      />
+      <MainActions actions={isLandlord ? [
+        { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AddProperty') },
+        { label: ui('Properties'), icon: 'home-outline', color: colors.success, onPress: () => navigation.navigate('MyProperties') },
+        { label: ui('Transactions'), icon: 'receipt-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
+        { label: ui('Applications'), icon: 'documents-outline', color: colors.success, badge: stats.pending_applications ? String(stats.pending_applications) : undefined, onPress: () => navigation.navigate('Applications') },
+      ] : [
+        { label: ui('Pay Rent'), icon: 'card-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
+        { label: ui('Browse'), icon: 'search-outline', color: colors.success, onPress: () => navigation.navigate('PropertyList') },
+        { label: ui('Transactions'), icon: 'receipt-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
+        { label: ui('Saved'), icon: 'heart-outline', color: colors.success, badge: stats.saved_properties_count ? String(stats.saved_properties_count) : undefined, onPress: () => navigation.navigate('SavedProperties') },
+      ]} />
+      {verificationBanner ? <AlertBanner title={verificationBanner.title} onPress={() => navigation.navigate('VerificationStatus')} /> : null}
+      <ServiceGrid services={[
+        { label: ui('Agreements'), icon: 'document-text-outline', onPress: () => navigation.navigate('TenancyAgreements') },
+        { label: ui('Wallet'), icon: 'wallet-outline', onPress: () => setShowWallet(true) },
+        { label: ui('Subscription'), icon: 'card-outline', onPress: () => navigation.navigate('Subscribe') },
+        { label: ui('Support'), icon: 'headset-outline', onPress: () => navigation.navigate('Support') },
+        ...(isTenant ? [
+          { label: ui('Rent Savings'), icon: 'cash-outline', badge: ui('Save'), onPress: () => navigation.navigate('RentSavingsDashboard') },
+          { label: ui('Transport'), icon: 'bus-outline', onPress: () => navigation.navigate('TransportationBookings') },
+          { label: ui('Unlocked'), icon: 'lock-open-outline', onPress: () => navigation.navigate('PropertyList') },
+        ] : [
+          { label: ui('Available'), icon: 'checkmark-circle-outline', onPress: () => navigation.navigate('MyProperties') },
+          { label: ui('Browse'), icon: 'search-outline', onPress: () => navigation.navigate('PropertyList') },
+          { label: ui('Protection'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('PropertyProtection') },
+        ]),
+        { label: ui('More'), icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowAllCards((prev) => !prev) },
+      ]} />
+      <PromoCard title={ui('Save & Earn More')} subtitle={ui('Grow your rent savings and invite others to RentalHub.')} actionLabel={ui('Go')} onPress={() => navigation.navigate(isTenant ? 'RentSavingsDashboard' : 'Subscribe')} />
+
       <EmailVerificationNotice navigation={navigation} />
-      {verificationBanner ? (
-        <StatusBanner
-          {...verificationBanner}
-          onPress={() => navigation.navigate('VerificationStatus')}
-        />
-      ) : null}
 
       {lawyerInviteSummary ? (
         <StatusBanner
@@ -968,126 +1007,6 @@ const DashboardScreen = ({ navigation }) => {
       ) : null}
 
       {hasActivePropertyLocation ? locationSection : null}
-      <View style={{ marginBottom: 12 }}>
-      {isTenant ? (
-        <StatCard primary title={ui("Browse properties")} value={ui("Pay to unlock full property details")} icon="search-outline" onPress={() => navigation.navigate('PropertyList')} />
-      ) : (
-        <StatCard primary title={ui("Add Property")} value={ui("Create a new listing")} icon="add-circle-outline" tourTarget="landlord_add_property" onPress={() => navigation.navigate('AddProperty')} />
-      )}
-      </View>
-
-      <View style={styles.grid}>
-        {isTenant ? (
-          <>
-            <StatCard
-              title={ui("Saved Properties")}
-              value={stats.saved_properties_count}
-              icon="heart-outline"
-              tourTarget="tenant_properties"
-              onPress={() => navigation.navigate('SavedProperties')}
-            />
-            <StatCard
-              title={ui("Unlocked Details")}
-              value={stats.unlocked_properties_count}
-              icon="lock-open-outline"
-              onPress={() => navigation.navigate('PropertyList')}
-            />
-            <StatCard
-              title={ui("Subscription")}
-              value={getTenantSubscriptionValue(stats)}
-              icon="card-outline"
-              onPress={() => navigation.navigate('Subscribe')}
-            />
-            {showAllCards ? (
-              <>
-                <StatCard
-                  title={ui("Transport Bookings")}
-                  value={transportStats?.total_bookings || 0}
-                  icon="bus-outline"
-                  onPress={() => navigation.navigate('TransportationBookings')}
-                />
-                <StatCard
-                  title={ui("Rent Savings")}
-                  value={getRentSavingsValue()}
-                  icon="cash-outline"
-                  onPress={() => navigation.navigate('RentSavingsDashboard')}
-                />
-                <StatCard
-                  title={ui("Wallet")}
-                  value={
-                    walletBalance !== null && walletBalance !== undefined
-                      ? `₦${Number(walletBalance).toLocaleString()}`
-                      : '—'
-                  }
-                  icon="wallet-outline"
-                  tourTarget="tenant_wallet"
-                  onPress={() => setShowWallet(true)}
-                />
-                <StatCard title={ui("Property Protection")} value="Private records and checks" icon="shield-checkmark-outline" onPress={()=>navigation.navigate('PropertyProtection')} />
-              </>
-            ) : null}
-            <StatCard
-              tourTarget={isTenant?'tenant_more':'landlord_more'}
-              title={showAllCards ? ui("Show less") : ui("More")}
-              value=""
-              icon={showAllCards ? 'chevron-up-circle-outline' : 'ellipsis-horizontal-circle-outline'}
-              onPress={() => setShowAllCards((prev) => !prev)}
-            />
-          </>
-        ) : (
-          <>
-            <StatCard
-              title={ui("Total Properties")}
-              value={stats.total_properties}
-              icon="home-outline"
-              tourTarget="landlord_listings"
-              onPress={() => navigation.navigate('MyProperties')}
-            />
-            <StatCard
-              title={ui("Available")}
-              value={stats.available_properties}
-              icon="checkmark-circle-outline"
-              onPress={() => navigation.navigate('MyProperties')}
-            />
-            <StatCard
-              title={ui("Pending Applications")}
-              value={stats.pending_applications}
-              icon="documents-outline"
-              tourTarget="landlord_applications"
-              onPress={() => navigation.navigate('Applications')}
-            />
-            {showAllCards ? (
-              <>
-                <StatCard
-                  title={ui("Available to Withdraw")}
-                  value={
-                    landlordWallet
-                      ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}`
-                      : '—'
-                  }
-                  icon="wallet-outline"
-                  tourTarget="landlord_wallet"
-                  onPress={() => setShowWallet(true)}
-                />
-                <StatCard
-                  title={ui("Subscription")}
-                  value={getTenantSubscriptionValue(stats)}
-                  icon="card-outline"
-                  onPress={() => navigation.navigate('Subscribe')}
-                />
-                <StatCard title={ui("Property Protection")} value="Private records and checks" icon="shield-checkmark-outline" onPress={()=>navigation.navigate('PropertyProtection')} />
-              </>
-            ) : null}
-            <StatCard
-              title={showAllCards ? ui("Show less") : ui("More")}
-              value=""
-              icon={showAllCards ? 'chevron-up-circle-outline' : 'ellipsis-horizontal-circle-outline'}
-              onPress={() => setShowAllCards((prev) => !prev)}
-            />
-          </>
-        )}
-      </View>
-
       {isTenant && !hasActivePropertyLocation ? locationSection : null}
 
       {isLandlord && landlordPropertyFee?.reserve_required &&
