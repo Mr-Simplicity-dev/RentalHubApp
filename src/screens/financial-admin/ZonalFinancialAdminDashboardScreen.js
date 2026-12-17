@@ -26,8 +26,13 @@ import {
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
+  AlertBanner,
+  MainActions,
   MetricCard,
   MetricGrid,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { financialAdminService } from '../../services/financialAdminService';
 import { colors, typography, typeScale } from '../../theme';
@@ -150,6 +155,35 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
         title={"Finance workspace"}
       />
       <AdminAccountActions navigation={navigation} />
+
+      <StatusCard
+        name={String(user?.full_name || 'Zonal Finance').toUpperCase()}
+        meta={jurisdiction}
+        leftLabel="Withdrawable"
+        leftValue={formatCurrency(withdrawable)}
+        rightLabel="Total earned"
+        rightValue={formatCurrency(totalEarned)}
+        footer={`Zone revenue: ${formatCurrency(overview?.totalRevenue)} · Pending: ${pendingCount}`}
+        onPress={() => setWithdrawalModalVisible(true)}
+      />
+      <MainActions actions={[
+        { label: 'Withdraw', icon: 'cash-outline', color: colors.success, badge: withdrawable >= 1000 ? 'Available' : undefined, onPress: () => setWithdrawalModalVisible(true) },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: loadFinanceData },
+        { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
+        { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
+      ]} />
+      <AlertBanner
+        title={loadError ? 'Some finance data did not load' : pendingCount > 0 ? `${pendingCount} withdrawal request(s) pending` : zone ? `Monitor finance across ${zone} Zone` : 'No assigned zone is configured'}
+        icon="wallet-outline"
+        onPress={loadError ? loadFinanceData : () => setWithdrawalModalVisible(true)}
+      />
+      <ServiceGrid services={[
+        { label: 'Withdraw', icon: 'cash-outline', onPress: () => setWithdrawalModalVisible(true) },
+        { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
+        { label: 'Refresh', icon: 'refresh-outline', badge: pendingCount > 0 ? String(pendingCount) : undefined, onPress: loadFinanceData },
+        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
+      ]} />
+      <PromoCard title="Commission payouts" subtitle="Requests are reviewed through the financial approval workflow." actionLabel="Withdraw" onPress={() => setWithdrawalModalVisible(true)} />
 
       <DashboardNotice
         title={"Assigned jurisdiction"}
