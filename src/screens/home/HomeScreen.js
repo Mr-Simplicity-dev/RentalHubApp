@@ -64,7 +64,8 @@ const HomeScreen = ({ navigation }) => {
   const [showAllStates, setShowAllStates] = useState(false);
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [savingId, setSavingId] = useState(null);
-  const { total: unreadTotal } = useUnreadActivity();
+  // Bell badge = notifications only; messages are badged on the Messages tab.
+  const { unreadNotifications } = useUnreadActivity();
   const [featuredReached, setFeaturedReached] = useState(false);
   const [visibleFeaturedIds, setVisibleFeaturedIds] = useState(() => new Set());
   const featuredRowLayout = useRef(null);
@@ -265,7 +266,7 @@ const HomeScreen = ({ navigation }) => {
             {...notificationsTourTarget}
             accessibilityLabel={
               isAuthenticated
-                ? ui("Open notifications{value0}", {value0: (unreadTotal ? `, ${unreadTotal} unread` : '')})
+                ? ui("Open notifications{value0}", {value0: (unreadNotifications ? `, ${unreadNotifications} unread` : '')})
                 : ui("Sign in")
             }
             accessibilityRole="button"
@@ -278,10 +279,10 @@ const HomeScreen = ({ navigation }) => {
               size={21}
               color={colors.navy}
             />
-            {isAuthenticated && unreadTotal > 0 ? (
+            {isAuthenticated && unreadNotifications > 0 ? (
               <View style={styles.actionBadge}>
                 <AppText style={styles.actionBadgeText}>
-                  {unreadTotal > 99 ? '99+' : unreadTotal}
+                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
                 </AppText>
               </View>
             ) : null}
@@ -540,6 +541,8 @@ const styles = StyleSheet.create({
   brandButton: {
     alignItems: 'center',
     flexDirection: 'row',
+    minHeight: 48,
+    minWidth: 48,
     flexShrink: 1,
     minWidth: 0,
     paddingRight: 12,
@@ -549,12 +552,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.white,
     borderColor: colors.border,
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
-    height: 44,
+    height: 48,
+    minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
     position: 'relative',
-    width: 44,
+    width: 48,
   },
   brandWrap: {
     alignItems: 'center',
@@ -699,7 +704,7 @@ const styles = StyleSheet.create({
   heroRequest: {
     alignSelf: 'flex-start',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 48,
     maxWidth: '100%',
     marginTop: 4,
   },
@@ -716,12 +721,13 @@ const styles = StyleSheet.create({
   },
   typeChip: {
     alignItems: 'center',
+    minHeight: 48,
     backgroundColor: colors.white,
     borderColor: colors.border,
     borderRadius: radius.pill,
     borderWidth: 1,
     flexDirection: 'row',
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
@@ -766,9 +772,12 @@ const styles = StyleSheet.create({
   seeAllButton: {
     alignItems: 'center',
     flexDirection: 'row',
+    justifyContent: 'center',
+    minHeight: 48,
+    minWidth: 48,
     flexShrink: 0,
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 48,
     paddingLeft: 12,
     paddingVertical: 6,
   },
@@ -936,7 +945,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     justifyContent: 'center',
     maxWidth: '100%',
-    minHeight: 44,
+    minHeight: 48,
     backgroundColor: colors.gold,
     borderRadius: radius.pill,
     flexDirection: 'row',
