@@ -11,12 +11,14 @@ import PropertyRequestWorkflowSection from '../../components/admin/PropertyReque
 import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { colors } from '../../theme';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -151,21 +153,36 @@ const AdminDashboardScreen = ({ navigation }) => {
         icon="settings-outline"
         onRefresh={loadStats}
       />
+
+      <StatusCard
+        name={String(user?.full_name || 'Administration hub').toUpperCase()}
+        meta={role === 'lga_admin' ? 'LGA Admin' : 'Admin'}
+        leftLabel={cards[0].label}
+        leftValue={cards[0].value}
+        rightLabel={cards[1].label}
+        rightValue={cards[1].value}
+        footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('AdminUsers')}
+      />
+      <MainActions actions={[
+        { label: 'Users', icon: 'people-outline', color: colors.blue, badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('AdminUsers') },
+        { label: 'Properties', icon: 'business-outline', color: colors.success, badge: cards[1].value !== '-' ? String(cards[1].value) : undefined, onPress: () => navigation.navigate('AdminProperties', { pending: false }) },
+        { label: 'Approvals', icon: 'checkmark-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AdminProperties', { pending: true }) },
+        { label: 'Verifications', icon: 'shield-checkmark-outline', color: colors.success, badge: cards[4].value !== '-' ? String(cards[4].value) : undefined, onPress: () => navigation.navigate('AdminVerifications') },
+      ]} />
+      <AlertBanner title={'Review pending verifications and property approvals'} icon="shield-checkmark-outline" onPress={() => navigation.navigate('AdminVerifications')} />
+      <ServiceGrid services={[
+        { label: 'Applications', icon: 'documents-outline', badge: cards[3].value !== '-' ? String(cards[3].value) : undefined, onPress: () => navigation.navigate('AdminApplications') },
+        { label: 'Properties', icon: 'business-outline', onPress: () => navigation.navigate('AdminProperties', { pending: false }) },
+        { label: 'Verifications', icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('AdminVerifications') },
+        ...(isCoreAdmin ? [{ label: 'Compliance & Risk', icon: 'shield-outline', onPress: () => navigation.navigate('AdminCompliance') },{ label: 'Agent Assignments', icon: 'people-circle-outline', onPress: () => navigation.navigate('AdminAgentAssignments') }] : [{ label: 'Transportation', icon: 'car-outline', onPress: () => navigation.navigate('AdminTransportationDashboard') },{ label: 'Fumigation & Cleaning', icon: 'sparkles-outline', onPress: () => navigation.navigate('AdminFumigationDashboard') }]),
+        ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
+      ]} />
+      <PromoCard title={'Administration hub'} subtitle={'Monitor users, listings, verification and local workflows.'} actionLabel={'Go'} onPress={() => navigation.navigate('AdminUsers')} />
 <PropertyProtectionEntry />
       <AdminAccountActions navigation={navigation} />
 
-      <MetricGrid
-        tourTarget={role === 'lga_admin' ? 'lga_admin_overview' : 'admin_metrics'}
-        tourLabel={"Administration metrics"}
-      >
-        {cards.map((card) => (
-          <MetricCard
-            key={card.label}
-            {...card}
-            onPress={() => navigation.navigate(card.route, card.params)}
-          />
-        ))}
-      </MetricGrid>
 
       <DashboardSection
         title={"Priority workspaces"}
