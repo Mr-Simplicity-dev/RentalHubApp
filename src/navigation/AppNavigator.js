@@ -14,6 +14,7 @@ import { navigationRef } from './navigationRef';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../context/AuthContext';
@@ -380,7 +381,8 @@ const TAB_TOUR_TARGETS = {
 const tabIcon = (routeName, focused, color, size) => {
   let iconName = 'ellipse-outline';
   if (routeName === 'HomeTab') iconName = focused ? 'compass' : 'compass-outline';
-  if (routeName === 'DashboardTab') iconName = focused ? 'person-circle' : 'person-circle-outline';
+  if (routeName === 'DashboardTab') iconName = focused ? 'grid' : 'grid-outline';
+  if (routeName === 'ProfileTab') iconName = focused ? 'person-circle' : 'person-circle-outline';
   if (routeName === 'Applications') iconName = focused ? 'document-text' : 'document-text-outline';
   if (routeName === 'Messages') iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
   const icon = <Icon name={iconName} size={size} color={color} />;
@@ -529,7 +531,7 @@ const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Na
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
-const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useUnreadActivity(); return (<Tab.Navigator
+const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useUnreadActivity(); const insets = useSafeAreaInsets(); return (<Tab.Navigator
     screenOptions={({ route }) => ({
       tabBarIcon: ({ focused, color, size }) => tabIcon(route.name, focused, color, size),
       tabBarActiveTintColor: colors.blue,
@@ -538,15 +540,22 @@ const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useU
         fontFamily: typography.semibold,
         fontSize: typeScale.xs,
         lineHeight: 18,
-        marginBottom: Platform.OS === 'android' ? 7 : 1,
+        marginBottom: 0,
       },
       tabBarIconStyle: {
-        marginTop: Platform.OS === 'android' ? 7 : 1,
+        marginTop: 0,
+      },
+      tabBarItemStyle: {
+        minHeight: 48,
       },
       tabBarStyle: {
         backgroundColor: colors.white,
         borderTopColor: colors.border,
-        height: Platform.OS === 'android' ? 68 : 82,
+        // Safe-area aware: content sits in a 56dp row above the home
+        // indicator / gesture bar instead of a fixed platform height.
+        height: 56 + insets.bottom,
+        paddingBottom: insets.bottom,
+        paddingTop: 6,
       },
       headerShown: false,
     })}
@@ -554,7 +563,8 @@ const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useU
     <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: ui("Explore") }} />
     <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: ui("My Hub") }} />
     <Tab.Screen name="Applications" component={ApplicationsScreen} options={{ title: ui("Applications") }} />
-    <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages"), tabBarBadge: unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : undefined }} />
+    <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages"), tabBarBadge: unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : undefined, tabBarAccessibilityLabel: unreadMessages > 0 ? `${ui("Messages")}, ${unreadMessages}` : ui("Messages") }} />
+    <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: ui("Profile"), tabBarAccessibilityLabel: ui("Profile") }} />
   </Tab.Navigator>); };
 
 const TenantRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator screenOptions={screenOptions}>
