@@ -8,6 +8,7 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { PremiumButton, PremiumCard, PremiumHero, PremiumScreen } from '../../components/common/PremiumLayout';
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
+import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 
 const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
 const workspaceTitle = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
@@ -180,6 +181,35 @@ export default function TransportWorkspaceScreen({ route }) {
   return (
     <PremiumScreen>
       <PremiumHero eyebrow={workspaceTitle(service).toUpperCase()} title={workspaceTitle(service) + (view === 'alerts' ? ' alerts' : ' messages')} icon={view === 'alerts' ? 'notifications-outline' : 'mail-outline'} />
+
+      <StatusCard
+        name={workspaceTitle(service).toUpperCase()}
+        meta={view === 'alerts' ? 'Alerts' : 'Messages'}
+        leftLabel="Unread alerts"
+        leftValue={String(alerts.data?.unread ?? 0)}
+        rightLabel="Conversations"
+        rightValue={String(messages?.tickets?.length ?? 0)}
+        footer={view === 'alerts' ? 'Showing team alerts' : 'Showing customer conversations'}
+        onPress={() => setView('alerts')}
+      />
+      <MainActions actions={[
+        { label: 'Messages', icon: 'mail-outline', color: colors.blue, badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
+        { label: 'Alerts', icon: 'notifications-outline', color: colors.success, badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: refresh },
+        { label: 'Reload', icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },
+      ]} />
+      <AlertBanner
+        title={alerts.data?.unread ? `${alerts.data.unread} unread alert(s)` : 'No unread alerts'}
+        icon="notifications-outline"
+        onPress={() => setView(alerts.data?.unread ? 'alerts' : 'messages')}
+      />
+      <ServiceGrid services={[
+        { label: 'Messages', icon: 'mail-outline', badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
+        { label: 'Alerts', icon: 'notifications-outline', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: refresh },
+        { label: 'Reload alerts', icon: 'sync-outline', onPress: reloadAlerts },
+      ]} />
+      <PromoCard title={`${workspaceTitle(service)} workspace`} subtitle="Reply to customers and act on team alerts." actionLabel="Messages" onPress={() => setView('messages')} />
       <View style={styles.shortcuts}>
         <PremiumButton title="Messages" icon="mail-outline" variant="secondary" onPress={() => setView('messages')} />
         <PremiumButton title="Alerts" icon="notifications-outline" variant="secondary" onPress={() => setView('alerts')} />
