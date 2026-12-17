@@ -735,6 +735,15 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     </View>
   );
 
+  const renderConnectedCounter = (extraStyle) => (
+    <View accessibilityLiveRegion="polite" style={[styles.connectedCounter, extraStyle]}>
+      <View style={styles.connectedDot} />
+      <AppText style={styles.connectedCounterText}>
+        {callStatusLabel} · {elapsedLabel}{mediaState.callQuality?.poor ? ` · ${ui('Weak connection')}` : ''}
+      </AppText>
+    </View>
+  );
+
   const FooterContainer = sharedLandscape ? ScrollView : View;
   const renderCallFooter = () => (
       <FooterContainer style={[styles.liveFooter, viewingSharedScreen && styles.sharedFooter, sharedLandscape && styles.sharedLandscapeFooter]}>
@@ -749,7 +758,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
-            {callStatusLabel} · {elapsedLabel}{mediaState.callQuality?.poor ? ` · ${ui('Weak connection')}` : ''}
+            {mediaState.callQuality?.poor ? ui('Weak connection') : ''}
           </AppText>
           <TouchableOpacity
             accessibilityLabel={ui('Audio output')}
@@ -816,6 +825,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           <RTCView mirror={false} objectFit={remoteMediaMode === 'camera' ? 'cover' : 'contain'} streamURL={remoteUrl} style={styles.remoteVideo} />
         ) : (
           <View style={styles.remotePlaceholder}>
+            {renderConnectedCounter(styles.connectedCounterAboveAvatar)}
             {callOnHold || remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
             <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
             {otherPartyDetails(activeCall) ? (
@@ -823,7 +833,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             ) : null}
             <AppText style={styles.remoteStatus}>
               {callOnHold ? ui('Call on hold') : remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
-                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
+                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio call')
                 : ui('Connecting media…')}
             </AppText>
             {videoRequest ? <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -842,6 +852,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             <AppText style={styles.localLabel}>{ui('You')}</AppText>
           </View>
         ) : null}
+        {hasRemoteVideo ? renderConnectedCounter(styles.connectedCounterVideo) : null}
       </View>}
 
       <View style={[styles.liveTopBar, viewingSharedScreen && styles.sharedTopBar]}>
@@ -991,13 +1002,14 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   if (lockedOnly) {
     return (
       <View style={[styles.liveBackdrop, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+        {isAccepted ? renderConnectedCounter(styles.connectedCounterAboveAvatar) : null}
         {otherPartyAvatar(activeCall, 80, 'dark')}
         <AppText style={{ color: colors.white, fontSize: 22, marginTop: 18 }}>{ui('Amana RentalHub NG')}</AppText>
         <AppText style={{ color: colors.white, fontSize: 24, marginTop: 12, textAlign: 'center' }}>{otherPartyName(activeCall)}</AppText>
         {otherPartyDetails(activeCall) ? <AppText style={{ color: '#CBD5E1', marginTop: 6, textAlign: 'center' }}>{otherPartyDetails(activeCall)}</AppText> : null}
-        <AppText style={{ color: colors.white, marginVertical: 16 }}>
-          {isClosing ? ui('Call ended') : isAccepted ? `${callStatusLabel} · ${elapsedLabel}` : isIncoming ? ui('Incoming call') : outgoingStatusLabel}
-        </AppText>
+        {!isAccepted ? <AppText style={{ color: colors.white, marginVertical: 16 }}>
+          {isClosing ? ui('Call ended') : isIncoming ? ui('Incoming call') : outgoingStatusLabel}
+        </AppText> : <View style={{ height: 16 }} />}
         {isIncoming ? (
           <View style={styles.controlBar}>
             {renderControl({ label: ui('Reject call'), icon: 'close', danger: true, onPress: () => void safeAction(() => rejectCall(activeCall.callId), ui('Could not reject call')) })}
@@ -1023,7 +1035,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         style={{ position: 'absolute', top: insets.top + 8, right: 12, zIndex: 9999, elevation: 12,
           backgroundColor: '#075985', borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Icon name={mediaState.screenSharing ? 'desktop-outline' : 'call-outline'} size={20} color={colors.white} />
-        <AppText style={{ color: colors.white, fontWeight: '600' }}>{isOutgoingRinging ? `${outgoingStatusLabel} · ${ui('Return to call')}` : callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? ui('Sharing screen · Return to call') : `${elapsedLabel} · ${ui('Return to call')}`}</AppText>
+        <AppText style={{ color: colors.white, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] }}>{isOutgoingRinging ? `${outgoingStatusLabel} · ${ui('Return to call')}` : callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? `${callStatusLabel} · ${elapsedLabel} · ${ui('Return to call')}` : `${callStatusLabel} · ${elapsedLabel} · ${ui('Return to call')}`}</AppText>
       </TouchableOpacity>
     );
   }
@@ -1258,7 +1270,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     position: 'absolute',
-    top: 92,
+    top: 150,
     zIndex: 4,
   },
   shareBannerText: {
@@ -1294,6 +1306,40 @@ const styles = StyleSheet.create({
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
+  },
+  connectedCounter: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: 'rgba(2, 8, 23, 0.82)',
+    borderColor: 'rgba(34, 197, 94, 0.85)',
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 9,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    zIndex: 6,
+  },
+  connectedCounterAboveAvatar: {
+    marginBottom: 20,
+  },
+  connectedCounterVideo: {
+    position: 'absolute',
+    top: 96,
+  },
+  connectedDot: {
+    backgroundColor: '#22C55E',
+    borderRadius: 5,
+    height: 10,
+    width: 10,
+  },
+  connectedCounterText: {
+    color: colors.white,
+    fontFamily: typography.bold,
+    fontSize: 17,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.4,
+    lineHeight: 22,
   },
   routeButton: {
     alignItems: 'center',
