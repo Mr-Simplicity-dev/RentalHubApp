@@ -18,6 +18,7 @@ import { stateAdminService } from '../../services/stateAdminService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
+import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 const formatDate = (value) => {
@@ -162,6 +163,36 @@ const StateAdminFinanceScreen = () => {
           subtitle={"Review commission earnings, state transactions and payout requests."}
           icon="wallet-outline"
         />
+
+        <StatusCard
+          name="STATE FINANCE"
+          meta={TAB.find((item) => item.key === tab)?.label || 'Finance'}
+          leftLabel="Commissions"
+          leftValue={String(commissions.length)}
+          rightLabel="Transactions"
+          rightValue={String(transactions.length)}
+          footer={`Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
+          onPress={() => setTab('withdraw')}
+        />
+        <MainActions actions={[
+          { label: 'Commissions', icon: 'cash-outline', color: colors.blue, badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
+          { label: 'Transactions', icon: 'receipt-outline', color: colors.success, badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
+          { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
+          { label: 'Request', icon: 'paper-plane-outline', color: colors.success, onPress: () => setTab('withdraw') },
+        ]} />
+        <AlertBanner
+          title={withdrawals.filter((item) => item.status === 'pending').length ? `${withdrawals.filter((item) => item.status === 'pending').length} withdrawal request(s) pending` : 'Request a commission payout'}
+          icon="wallet-outline"
+          onPress={() => setTab(withdrawals.filter((item) => item.status === 'pending').length ? 'withdrawals' : 'withdraw')}
+        />
+        <ServiceGrid services={[
+          { label: 'Commissions', icon: 'cash-outline', onPress: () => setTab('summary') },
+          { label: 'Transactions', icon: 'receipt-outline', onPress: () => setTab('transactions') },
+          { label: 'Withdrawals', icon: 'wallet-outline', onPress: () => setTab('withdrawals') },
+          { label: 'Request', icon: 'paper-plane-outline', onPress: () => setTab('withdraw') },
+          { label: 'Refresh', icon: 'refresh-outline', onPress: load },
+        ]} />
+        <PromoCard title="Request a withdrawal" subtitle="Two-factor verification is required to request a payout." actionLabel="Request" onPress={() => setTab('withdraw')} />
 
         <View style={styles.tabRow}>
           {TAB.map((t) => {
