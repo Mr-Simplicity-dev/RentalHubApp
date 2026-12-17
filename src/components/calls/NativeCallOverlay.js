@@ -563,7 +563,11 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   );
 
   const renderParticipantPanel = () => (
-    <View style={styles.panel}>
+    <ScrollView style={styles.participantsPage} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Back to call')} onPress={() => { setShowParticipants(false); setShowParticipantPicker(false); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginBottom: 8 }}>
+        <Icon name="arrow-back" size={22} color={colors.white} />
+        <AppText style={{ color: colors.white, fontWeight: '600', fontSize: 16 }}>{ui('Back to call')}</AppText>
+      </TouchableOpacity>
       <AppText style={styles.panelTitle}>{ui('People in this call')}</AppText>
       {displayParticipants.map((participant, index) => {
         const isHost = Number(activeCall?.hostUserId || activeCall?.caller?.id) === Number(user?.id);
@@ -647,7 +651,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           ))}
         </View>
       ) : null}
-    </View>
+    </ScrollView>
   );
 
   const renderAudioRoutePanel = () => (
@@ -689,7 +693,6 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             </View>
           ))}
         </ScrollView>}
-        {showParticipants ? renderParticipantPanel() : null}
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
@@ -974,7 +977,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           { paddingTop: insets.top, paddingBottom: insets.bottom },
         ]}
       >
-        {isAccepted ? (
+        {isAccepted && showParticipants ? renderParticipantPanel() : isAccepted ? (
           <View style={[styles.card, styles.liveCard]}>{renderLiveCall()}</View>
         ) : (
           <ScrollView style={styles.ringingScroll} keyboardShouldPersistTaps="handled">
@@ -1239,6 +1242,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
   },
+  participantsPage: { flex: 1, backgroundColor: '#0F172A', width: '100%' },
   panel: {
     backgroundColor: 'rgba(15, 23, 42, 0.94)',
     borderColor: 'rgba(148, 163, 184, 0.3)',
