@@ -11,11 +11,16 @@ import { supportService } from '../../services/supportService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
+  MainActions,
   MetricCard,
   MetricGrid,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
@@ -170,6 +175,50 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         onRefresh={loadOverview}
       />
       <AdminAccountActions navigation={navigation} />
+
+      <StatusCard
+        name={String(user?.full_name || profile.title).toUpperCase()}
+        meta={profile.eyebrow}
+        leftLabel={supportDashboard ? 'Total tickets' : 'Bookings'}
+        leftValue={String(supportDashboard ? totalTickets : (stats.total_bookings ?? stats.totalBookings ?? 0))}
+        rightLabel={supportDashboard ? 'Open tickets' : 'Pending'}
+        rightValue={String(supportDashboard ? (openTickets ?? '—') : (stats.pending_bookings ?? stats.pendingBookings ?? 0))}
+        footer={supportDashboard ? `Resolved: ${resolvedTickets ?? '—'} · In progress: ${inProgressTickets ?? '—'}` : `Completed: ${stats.completed_bookings ?? stats.completedBookings ?? 0} · Revenue: ${money(stats.total_revenue ?? stats.totalRevenue)}`}
+        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
+      />
+      <MainActions actions={supportDashboard ? [
+        { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
+        { label: 'Messages', icon: 'chatbubbles-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
+        { label: 'Alerts', icon: 'notifications-outline', color: colors.blue, onPress: () => navigation.navigate('Notifications') },
+        { label: 'Register', icon: 'person-add-outline', color: colors.success, onPress: () => navigation.navigate('AssistedRegistration') },
+      ] : [
+        { label: 'Bookings', icon: profile.icon, color: colors.blue, badge: Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? String(stats.pending_bookings ?? stats.pendingBookings) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: profile.bookingsType }) },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadOverview },
+        { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
+        { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
+      ]} />
+      <AlertBanner
+        title={supportDashboard && Number(openTickets) > 0 ? `${openTickets} open ticket(s) need attention` : !supportDashboard && Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? `${stats.pending_bookings ?? stats.pendingBookings} pending booking(s) need attention` : 'Review your work queue'}
+        icon={profile.icon}
+        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
+      />
+      <ServiceGrid services={supportDashboard ? [
+        { label: 'Admin Pool', icon: 'people-outline', onPress: () => navigation.navigate('AdminPool') },
+        { label: 'Activity Feed', icon: 'reader-outline', onPress: () => navigation.navigate('ActivityFeed') },
+        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
+        { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
+      ] : [
+        { label: 'Oversight', icon: 'speedometer-outline', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
+        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
+        { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
+      ]} />
+      <PromoCard
+        title={supportDashboard ? 'Clear your ticket queue' : 'Review service bookings'}
+        subtitle={supportDashboard ? 'Review tickets and open your support tools.' : 'Review bookings, payments and service queues.'}
+        actionLabel="Open"
+        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
+      />
 
       {operations && <TransportShortcuts navigation={navigation} service={service} />}
 
