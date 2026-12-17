@@ -10,7 +10,6 @@ import {
   InfoRow,
   PremiumCard,
   PremiumCenter,
-  PremiumHero,
   PremiumListScreen,
 } from '../../components/common/PremiumLayout';
 import NotificationBell from '../../components/common/NotificationBell';
@@ -218,18 +217,8 @@ const MarketingAgentScreen = ({ navigation }) => {
         onRefresh={() => load(true)}
         header={
           <>
-            <PremiumHero
-              eyebrow={ui('MARKETING AGENT')}
-              title={user?.full_name ? ui('Welcome, {value0}', { value0: user.full_name.split(' ')[0] }) : ui('Marketing Workspace')}
-              subtitle={
-                territory
-                  ? `${territory} · ${ui('Conduct surveys, share your invite link, and track commissions.')}`
-                  : ui('Conduct surveys, share your invite link, and track commissions.')
-              }
-              icon="megaphone-outline"
-            />
 
-            <StatusCard
+            <StatusCard tourTarget="marketing_metrics"
               name={String(user?.full_name || 'Marketing Agent').toUpperCase()}
               meta={territory || ui('Marketing agent')}
               leftLabel={ui('Captured')}
@@ -240,7 +229,7 @@ const MarketingAgentScreen = ({ navigation }) => {
               onPress={() => navigation.navigate('PublicSurvey', { agent: true })}
             />
             <MainActions actions={[
-              { label: ui('Survey'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('PublicSurvey', { agent: true }) },
+              { label: ui('Survey'), icon: 'add-circle-outline', color: colors.success, tourTarget: 'marketing_capture', onPress: () => navigation.navigate('PublicSurvey', { agent: true }) },
               { label: ui('Share'), icon: 'share-social-outline', color: colors.blue, onPress: shareInvite },
               { label: ui('Withdraw'), icon: 'cash-outline', color: colors.blue, onPress: () => setWithdrawOpen(true) },
               { label: ui('Messages'), icon: 'chatbubbles-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
@@ -257,25 +246,6 @@ const MarketingAgentScreen = ({ navigation }) => {
               { label: ui('Refresh'), icon: 'refresh-outline', onPress: () => load(true) },
             ]} />
             <PromoCard title={ui('Capture your next respondent')} subtitle={ui('Conduct surveys, share your invite link, and track commissions.')} actionLabel={ui('Survey')} onPress={() => navigation.navigate('PublicSurvey', { agent: true })} />
-
-            <TourTarget id="marketing_capture" label={ui('Conduct a survey')}>
-              <TouchableOpacity
-                style={styles.conductButton}
-                activeOpacity={0.85}
-                onPress={() => navigation.navigate('PublicSurvey', { agent: true })}
-              >
-                <Icon name="add-circle-outline" size={18} color={colors.white} />
-                <AppText style={styles.conductButtonText}>{ui('Conduct a survey')}</AppText>
-              </TouchableOpacity>
-            </TourTarget>
-
-            <TourTarget id="marketing_metrics" label={ui('Dashboard metrics')}>
-              <View style={styles.metricRow}>
-                {metric(ui('Captured'), Number(summary?.stats?.captured ?? responses.length) || 0)}
-                {metric(ui('In progress'), Number(summary?.stats?.in_progress) || 0)}
-                {metric(ui('With phone'), Number(summary?.stats?.with_phone) || 0)}
-              </View>
-            </TourTarget>
 
             {invite?.invite_url ? (
               <PremiumCard>
@@ -307,23 +277,11 @@ const MarketingAgentScreen = ({ navigation }) => {
                 <AppText style={styles.cardTitle}>{ui('Commission wallet')}</AppText>
                 <View style={styles.metricRow}>
                   {metric(
-                    ui('Balance'),
-                    `₦${Number(summary.commissions.wallet_balance || 0).toLocaleString()}`
-                  )}
-                  {metric(
                     ui('Earned'),
                     `₦${Number(summary.commissions.total_earned || 0).toLocaleString()}`
                   )}
                   {metric(ui('Qualified'), Number(summary.commissions.qualified_count || 0))}
                 </View>
-                <TouchableOpacity
-                  style={styles.withdrawButton}
-                  activeOpacity={0.85}
-                  onPress={() => setWithdrawOpen(true)}
-                >
-                  <Icon name="cash-outline" size={18} color={colors.blue} />
-                  <AppText style={styles.withdrawButtonText}>{ui('Withdraw commission')}</AppText>
-                </TouchableOpacity>
                 {(summary.commissions.commissions || []).slice(0, 10).map((row) => (
                   <View key={String(row.id)} style={styles.breakdownRow}>
                     <View style={styles.cardCopy}>

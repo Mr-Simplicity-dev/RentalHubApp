@@ -979,11 +979,13 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
     () =>
       WORKSPACE_GROUPS.map((group) => ({
         ...group,
-        items: group.items.map((item) => ({
-          ...item,
-          onPress: () => openWorkspace(item),
-        })),
-      })),
+        items: group.items
+          .filter((item) => !['pending_approvals', 'properties', 'users', 'reports', 'verifications', 'moderation', 'analytics', 'admin_management', 'property_requests', 'pricing', 'broadcasts'].includes(item.section))
+          .map((item) => ({
+            ...item,
+            onPress: () => openWorkspace(item),
+          })),
+      })).filter((group) => group.items.length > 0),
     [interfaceLanguage]
   );
 
@@ -1053,47 +1055,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           { label: 'More', icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowSectionPicker(true) },
         ]} />
         <PromoCard title="National operations" subtitle="Approvals, trust, properties and reports in one place." actionLabel="Open" onPress={() => setShowSectionPicker(true)} />
-        <View style={styles.card}>
-          <AppText style={styles.cardTitle}>Analytics Overview</AppText>
-          <AppText style={styles.meta}>
-            Quick platform statistics at a glance. Use the Analytics tab for detailed metrics.
-          </AppText>
-        </View>
-
-        <View style={styles.summaryGrid}>
-          {summaryCards.map((card) => (
-            <TouchableOpacity
-              key={card.key}
-              accessibilityRole="button"
-              accessibilityLabel={`${card.label}: ${card.value.toLocaleString()}`}
-              activeOpacity={0.85}
-              onPress={() =>
-                card.section
-                  ? setSection(card.section)
-                  : card.route
-                    ? navigation.navigate(card.route)
-                    : null
-              }
-              style={styles.summaryCard}
-            >
-              <View style={styles.summaryCardTop}>
-                <AppText minFontSize={12} style={styles.summaryCardLabel}>{card.label}</AppText>
-                <View>
-                  <Icon name={card.icon} size={18} color={colors.blue} />
-                  {card.badge && Number(card.value) > 0 ? (
-                    <View style={styles.summaryBadge}>
-                      <AppText minFontSize={11} style={styles.summaryBadgeText}>
-                        {Number(card.value) > 99 ? '99+' : card.value}
-                      </AppText>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-              <AppText style={styles.summaryCardValue}>{card.value.toLocaleString()}</AppText>
-              <AppText minFontSize={12} style={styles.summaryCardHint}>Tap to view →</AppText>
-            </TouchableOpacity>
-          ))}
-        </View>
 
         <WorkspaceBoard groups={overviewGroups} collapsible visibleGroups={1} />
 
@@ -3529,6 +3490,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
     >
+      {section !== 'overview' ? (
       <DashboardHero
         eyebrow="PLATFORM OPERATIONS"
         title="Super Admin"
@@ -3538,7 +3500,9 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         tourTarget="super_overview"
 
       />
+      ) : null}
       <AdminAccountActions navigation={navigation} />
+      {section !== 'overview' ? (
       <ActionRow
         title={selectedSection?.label || 'Choose workspace'}
         subtitle="Switch to approvals, analytics, staff identity or other tools"
@@ -3547,6 +3511,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         tourTarget="super_workspace"
         onPress={() => setShowSectionPicker(true)}
       />
+      ) : null}
 
       {section !== 'overview' ? (
         <TouchableOpacity
@@ -3560,7 +3525,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           <AppText style={styles.backToOverviewText}>Back to Overview</AppText>
         </TouchableOpacity>
       ) : null}
-
 
       <TourTarget
         id={({ users: 'super_users', property_requests: 'super_requests', pricing: 'super_pricing', pending_approvals: 'super_approvals', registration_access: 'super_access', verifications: 'super_trust', fraud: 'super_trust', analytics: 'super_analytics' })[section]}

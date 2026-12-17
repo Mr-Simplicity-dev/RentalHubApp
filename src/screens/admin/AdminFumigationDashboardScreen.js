@@ -1,6 +1,5 @@
 import { TransportShortcuts } from '../service-admin/TransportWorkspaceScreen';
 
-
 import React, { useEffect, useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { serviceAdminService } from '../../services/serviceAdminService';
@@ -8,15 +7,11 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
   AlertBanner,
-  DashboardHero,
   DashboardScreen,
-  DashboardSection,
   MainActions,
   PromoCard,
-  ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const AdminFumigationDashboardScreen = ({ navigation }) => {
@@ -58,13 +53,6 @@ const AdminFumigationDashboardScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadStats}>
-      <DashboardHero
-        eyebrow={"FUMIGATION & CLEANING"}
-        title={"Fumigation oversight"}
-        subtitle={"Monitor bookings, completions and safety compliance."}
-        icon="sparkles-outline"
-        onRefresh={loadStats}
-      />
 
       <StatusCard
         name={'FUMIGATION OVERSIGHT'}
@@ -83,37 +71,10 @@ const AdminFumigationDashboardScreen = ({ navigation }) => {
         { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadStats },
       ]} />
       <AlertBanner title={'Review pending fumigation bookings'} icon="time-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
-      <ServiceGrid services={[
-        { label: 'Booking Queue', icon: 'list-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Pending', icon: 'time-outline', badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Completed', icon: 'checkmark-circle-outline', badge: cards[1].value !== '-' ? String(cards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Compliance', icon: 'shield-checkmark-outline', badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
-      ]} />
       <PromoCard title={'Fumigation oversight'} subtitle={'Monitor bookings, completions and safety compliance.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
 
       <TransportShortcuts navigation={navigation} service="fumigation" />
 
-
-      <DashboardSection title={"Mobile workspaces"}>
-        <WorkspaceBoard
-          collapsible
-          groups={[
-            {
-              title: "Fumigation & Cleaning",
-              icon: 'sparkles-outline',
-              items: [
-                {
-                  label: "Booking Queue",
-                  icon: 'sparkles-outline',
-                  onPress: () =>
-                    navigation.navigate('ServiceBookings', { type: 'fumigation' }),
-                },
-              ],
-            },
-          ]}
-        />
-      </DashboardSection>
     </DashboardScreen>
   );
 };

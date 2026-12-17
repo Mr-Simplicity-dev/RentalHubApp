@@ -7,17 +7,13 @@ import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  ActionRow,
   AlertBanner,
-  DashboardHero,
   DashboardScreen,
-  DashboardSection,
   MainActions,
   PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
@@ -60,23 +56,8 @@ const FinancialAdminDashboardScreen = ({ navigation }) => {
     { label: "Completed", value: String(completedTransactions), icon: 'checkmark-circle-outline', color: colors.success },
   ];
 
-  const actionCards = [
-    { label: "Revenue Reports", subtitle: "Track income and settlement trends", icon: 'trending-up-outline', route: 'FinancialRevenueReport' },
-    { label: "Transactions", subtitle: "Review individual payment activity", icon: 'swap-horizontal-outline', route: 'FinancialTransactions' },
-    { label: "Withdrawals", subtitle: "Approve and monitor payout requests", icon: 'cash-outline', route: 'FinancialWithdrawals' },
-    { label: "Commissions", subtitle: "Manage agent and platform commissions", icon: 'people-outline', route: 'FinancialCommissions' },
-    { label: "Controls & Reconciliation", subtitle: "Audit trails, frozen funds, settlement health and exports", icon: 'shield-checkmark-outline', route: 'FinancialControls' },
-  ];
-
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadOverview}>
-      <DashboardHero
-        eyebrow={"FINANCIAL CONTROL"}
-        title={"Money at a glance"}
-        subtitle={"Review revenue, settlements, commissions and payout activity."}
-        icon="analytics-outline"
-        onRefresh={loadOverview}
-      />
 
       <StatusCard
         name={String(user?.full_name || 'Money at a glance').toUpperCase()}
@@ -89,80 +70,20 @@ const FinancialAdminDashboardScreen = ({ navigation }) => {
         onPress={() => navigation.navigate('FinancialTransactions')}
       />
       <MainActions actions={[
-        { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialRevenueReport') },
-        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.success, onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, tourTarget: 'financial_reports', onPress: () => navigation.navigate('FinancialRevenueReport') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.success, tourTarget: 'financial_transactions', onPress: () => navigation.navigate('FinancialTransactions') },
         { label: 'Withdrawals', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialWithdrawals') },
         { label: 'Commissions', icon: 'people-outline', color: colors.success, onPress: () => navigation.navigate('FinancialCommissions') },
       ]} />
       <AlertBanner title={'Review pending settlements and payout requests'} icon="time-outline" onPress={() => navigation.navigate('FinancialWithdrawals')} />
       <ServiceGrid services={[
-        { label: 'Revenue Reports', icon: 'trending-up-outline', onPress: () => navigation.navigate('FinancialRevenueReport') },
-        { label: 'Transactions', icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('FinancialTransactions') },
-        { label: 'Withdrawals', icon: 'cash-outline', onPress: () => navigation.navigate('FinancialWithdrawals') },
-        { label: 'Commissions', icon: 'people-outline', onPress: () => navigation.navigate('FinancialCommissions') },
-        { label: 'Controls', icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('FinancialControls') },
+        { label: 'Controls', icon: 'shield-checkmark-outline', tourTarget: 'financial_settlements', onPress: () => navigation.navigate('FinancialControls') },
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
       ]} />
       <PromoCard title={'Money at a glance'} subtitle={'Review revenue, settlements, commissions and payout activity.'} actionLabel={'Go'} onPress={() => navigation.navigate('FinancialRevenueReport')} />
       <AdminAccountActions navigation={navigation} />
 
-
-      <DashboardSection
-        title={"Financial operations"}
-        subtitle={"Open a focused workspace instead of managing everything on one page."}
-      >
-        <WorkspaceBoard
-          collapsible
-          groups={[
-            {
-              title: "Financial operations",
-              icon: 'cash-outline',
-              items: [
-                {
-                  label: "Revenue Reports",
-                  icon: 'trending-up-outline',
-                  tourTarget: 'financial_reports',
-                  onPress: () => navigation.navigate('FinancialRevenueReport'),
-                },
-                {
-                  label: "Transactions",
-                  icon: 'swap-horizontal-outline',
-                  tourTarget: 'financial_transactions',
-                  onPress: () => navigation.navigate('FinancialTransactions'),
-                },
-                {
-                  label: "Withdrawals",
-                  icon: 'cash-outline',
-                  onPress: () => navigation.navigate('FinancialWithdrawals'),
-                },
-                {
-                  label: "Commissions",
-                  icon: 'people-outline',
-                  onPress: () => navigation.navigate('FinancialCommissions'),
-                },
-                {
-                  label: "Controls & Reconciliation",
-                  icon: 'shield-checkmark-outline',
-                  tourTarget: 'financial_settlements',
-                  onPress: () => navigation.navigate('FinancialControls'),
-                },
-              ],
-            },
-          ]}
-        />
-      </DashboardSection>
-
-      {user?.is_recruitment_admin === true ? (
-        <DashboardSection title={"People operations"}>
-          <ActionRow
-            title={"Recruitment"}
-            subtitle={"Review roles, candidates and hiring activity."}
-            icon="people-outline"
-            onPress={() => navigation.navigate('RecruitmentAdmin')}
-          />
-        </DashboardSection>
-      ) : null}
     </DashboardScreen>
   );
 };

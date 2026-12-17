@@ -9,14 +9,10 @@ import { legalService } from '../../services/legalService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 import {
-  ActionRow,
   AlertBanner,
-  DashboardHero,
   DashboardScreen,
-  DashboardSection,
   MainActions,
   PromoCard,
-  ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 
@@ -66,13 +62,6 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadDashboard}>
-      <DashboardHero
-        eyebrow={ui("SUPER LAWYER")}
-        title={ui("Senior legal oversight")}
-        subtitle={ui("Review authorised property assignments and client matters without exposing unassigned confidential cases.")}
-        icon="scale-outline"
-        onRefresh={loadDashboard}
-      />
 
       <StatusCard
         name={ui('SENIOR LEGAL OVERSIGHT')}
@@ -91,33 +80,11 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
       ]} />
       <AlertBanner title={ui('Review authorized properties and client matters')} icon="scale-outline" onPress={() => navigation.navigate('LawyerDashboard')} />
-      <ServiceGrid services={[
-        { label: ui('Properties & disputes'), icon: 'business-outline', onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('Verify evidence'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('VerifyCase') },
-        { label: ui('Authorized'), icon: 'folder-outline', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('Clients'), icon: 'people-outline', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('States'), icon: 'map-outline', badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('Refresh'), icon: 'refresh-outline', onPress: loadDashboard },
-      ]} />
       <PromoCard title={ui('Senior legal oversight')} subtitle={ui('Review authorised property assignments and client matters without exposing unassigned confidential cases.')} actionLabel={ui('Go')} onPress={() => navigation.navigate('LawyerDashboard')} />
 <PropertyProtectionEntry />
 
       <LawyerTransfers />
 
-      <DashboardSection title={ui("Legal tools")}>
-        <ActionRow
-          title={ui("Properties & disputes")}
-          subtitle={ui("Review authorised properties and manage disputes assigned to you.")}
-          icon="business-outline"
-          onPress={() => navigation.navigate('LawyerDashboard')}
-        />
-        <ActionRow
-          title={ui("Verify evidence")}
-          subtitle={ui("Verify case integrity and evidence authenticity.")}
-          icon="shield-checkmark-outline"
-          onPress={() => navigation.navigate('VerifyCase')}
-        />
-      </DashboardSection>
     </DashboardScreen>
   );
 };

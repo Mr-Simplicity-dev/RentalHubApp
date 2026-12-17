@@ -8,12 +8,9 @@ import Toast from 'react-native-toast-message';
 import { agentService } from '../../services/agentService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  ActionRow,
   AlertBanner,
-  DashboardHero,
   DashboardNotice,
   DashboardScreen,
-  DashboardSection,
   MainActions,
   PromoCard,
   ServiceGrid,
@@ -49,12 +46,6 @@ const AgentDashboardScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen>
-      <DashboardHero
-        eyebrow={ui("AGENT WORKSPACE")}
-        title={ui("Your operations hub")}
-        subtitle={ui("Manage delegated properties, commissions and payouts.")}
-        icon="briefcase-outline"
-      />
 <PropertyProtectionEntry />
 
       <StatusCard
@@ -68,10 +59,10 @@ const AgentDashboardScreen = ({ navigation }) => {
         onPress={() => navigation.navigate('Messages')}
       />
       <MainActions actions={[
-        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, onPress: () => navigation.navigate('MyProperties') },
+        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, tourTarget: 'agent_properties', onPress: () => navigation.navigate('MyProperties') },
         { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('AddProperty') },
         { label: ui('Messages'), icon: 'chatbubbles-outline', color: colors.blue, badge: unreadMessages > 0 ? String(unreadMessages) : undefined, onPress: () => navigation.navigate('Messages') },
-        { label: ui('Earnings'), icon: 'trending-up-outline', color: colors.success, onPress: () => navigation.navigate('AgentEarnings') },
+        { label: ui('Earnings'), icon: 'trending-up-outline', color: colors.success, tourTarget: 'agent_commissions', onPress: () => navigation.navigate('AgentEarnings') },
       ]} />
       <AlertBanner
         title={assignment ? ui('Manage your delegated properties') : ui('No active assignment yet')}
@@ -79,10 +70,9 @@ const AgentDashboardScreen = ({ navigation }) => {
         onPress={() => navigation.navigate(assignment ? 'MyProperties' : 'MyStaffIdentity')}
       />
       <ServiceGrid services={[
-        { label: ui('Withdrawals'), icon: 'wallet-outline', onPress: () => navigation.navigate('AgentWithdrawals') },
+        { label: ui('Withdrawals'), icon: 'wallet-outline', tourTarget: 'agent_withdrawals', onPress: () => navigation.navigate('AgentWithdrawals') },
         { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
         { label: ui('Migration'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('StateMigration') },
-        { label: ui('Add Property'), icon: 'add-circle-outline', onPress: () => navigation.navigate('AddProperty') },
       ]} />
       <PromoCard title={ui('Grow your listings')} subtitle={ui('Publish a new listing for your landlord.')} actionLabel={ui('Add')} onPress={() => navigation.navigate('AddProperty')} />
 
@@ -101,69 +91,6 @@ const AgentDashboardScreen = ({ navigation }) => {
         />
       )}
 
-      <DashboardSection
-        title={ui("Daily operations")}
-        subtitle={ui("The tools you are most likely to need while managing listings.")}
-        tourTarget="agent_properties"
-      >
-        <ActionRow
-          title={ui("Manage Properties")}
-          subtitle={ui("Create and update landlord listings")}
-          icon="business-outline"
-          onPress={() => navigation.navigate('MyProperties')}
-        />
-        <ActionRow
-          title={ui("Add Property")}
-          subtitle={ui("Publish a new listing")}
-          icon="add-circle-outline"
-          onPress={() => navigation.navigate('AddProperty')}
-        />
-        <ActionRow
-          title={ui("Messages & Disputes")}
-          badge={unreadMessages > 0 ? String(unreadMessages) : undefined}
-          subtitle={ui("Handle routine coordination tasks")}
-          icon="chatbubbles-outline"
-          onPress={() => navigation.navigate('Messages')}
-        />
-      </DashboardSection>
-
-      <DashboardSection
-        title={ui("Earnings")}
-        subtitle={ui("Review commission activity and request payouts.")}
-      >
-        <ActionRow
-          title={ui("Commission Ledger")}
-          subtitle={ui("View earnings and transaction history")}
-          icon="trending-up-outline"
-          tourTarget="agent_commissions"
-          onPress={() => navigation.navigate('AgentEarnings')}
-        />
-        <ActionRow
-          title={ui("Withdrawal Requests")}
-          subtitle={ui("Request payout from earned commissions")}
-          icon="wallet-outline"
-          tourTarget="agent_withdrawals"
-          onPress={() => navigation.navigate('AgentWithdrawals')}
-        />
-      </DashboardSection>
-
-      <DashboardSection
-        title={ui("Account")}
-        subtitle={ui("Manage your agent profile and assigned location.")}
-      >
-        <ActionRow
-          title={"My Staff Identity"}
-          subtitle={"Show official Amana Staff QR & confirm live verification"}
-          icon="id-card-outline"
-          onPress={() => navigation.navigate('MyStaffIdentity')}
-        />
-        <ActionRow
-          title={ui("State Migration")}
-          subtitle={ui("Request a move to a new assigned state")}
-          icon="swap-horizontal-outline"
-          onPress={() => navigation.navigate('StateMigration')}
-        />
-      </DashboardSection>
     </DashboardScreen>
   );
 };

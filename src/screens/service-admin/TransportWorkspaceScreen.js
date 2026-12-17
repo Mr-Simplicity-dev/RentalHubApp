@@ -5,10 +5,10 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import api from '../../services/api';
 import AppText from '../../components/common/AppText';
 import AppTextInput from '../../components/common/AppTextInput';
-import { PremiumButton, PremiumCard, PremiumHero, PremiumScreen } from '../../components/common/PremiumLayout';
+import { PremiumButton, PremiumCard, PremiumScreen } from '../../components/common/PremiumLayout';
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
 
 const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
 const workspaceTitle = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
@@ -56,17 +56,6 @@ export function TransportShortcuts({ navigation, service = 'transport' }) {
   const { data } = useTransportAlerts(service);
   const count = data?.unread ?? 0;
   return (
-    <View style={styles.shortcuts}>
-      <Pressable accessibilityRole="button" style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'messages', service })}>
-        <Icon name="mail-outline" size={21} color={colors.blue} />
-        <AppText style={styles.title}>{workspaceTitle(service)} messages</AppText>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={workspaceTitle(service) + ' alerts, ' + count + ' unread'} style={styles.shortcut} onPress={() => navigation.navigate('TransportWorkspace', { view: 'alerts', service })}>
-        <Icon name="notifications-outline" size={21} color={colors.blue} />
-        <AppText style={styles.title}>{workspaceTitle(service)} alerts</AppText>
-        {count > 0 && <AppText style={styles.badge}>{toBadge(count)}</AppText>}
-      </Pressable>
-    </View>
   );
 }
 
@@ -180,7 +169,6 @@ export default function TransportWorkspaceScreen({ route }) {
   };
   return (
     <PremiumScreen>
-      <PremiumHero eyebrow={workspaceTitle(service).toUpperCase()} title={workspaceTitle(service) + (view === 'alerts' ? ' alerts' : ' messages')} icon={view === 'alerts' ? 'notifications-outline' : 'mail-outline'} />
 
       <StatusCard
         name={workspaceTitle(service).toUpperCase()}
@@ -193,8 +181,8 @@ export default function TransportWorkspaceScreen({ route }) {
         onPress={() => setView('alerts')}
       />
       <MainActions actions={[
-        { label: 'Messages', icon: 'mail-outline', color: colors.blue, badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
-        { label: 'Alerts', icon: 'notifications-outline', color: colors.success, badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
+        { label: 'Messages', icon: 'mail-outline', color: colors.blue, selected: view === 'messages', badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
+        { label: 'Alerts', icon: 'notifications-outline', color: colors.success, selected: view === 'alerts', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: refresh },
         { label: 'Reload', icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },
       ]} />
@@ -203,12 +191,6 @@ export default function TransportWorkspaceScreen({ route }) {
         icon="notifications-outline"
         onPress={() => setView(alerts.data?.unread ? 'alerts' : 'messages')}
       />
-      <ServiceGrid services={[
-        { label: 'Messages', icon: 'mail-outline', badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
-        { label: 'Alerts', icon: 'notifications-outline', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
-        { label: 'Refresh', icon: 'refresh-outline', onPress: refresh },
-        { label: 'Reload alerts', icon: 'sync-outline', onPress: reloadAlerts },
-      ]} />
       <PromoCard title={`${workspaceTitle(service)} workspace`} subtitle="Reply to customers and act on team alerts." actionLabel="Messages" onPress={() => setView('messages')} />
       <View style={styles.shortcuts}>
         <PremiumButton title="Messages" icon="mail-outline" variant="secondary" onPress={() => setView('messages')} />

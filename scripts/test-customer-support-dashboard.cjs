@@ -40,9 +40,13 @@ test('Customer Support shows the detailed report and keeps the working shortcuts
     '../../utils/http': { pickObject: (value, [key]) => value[key] },
     '../../theme': { colors: {} },
     '../../components/dashboard/DashboardKit': {
-      DashboardHero: ({ eyebrow }) => React.createElement('h1', null, eyebrow),
       DashboardScreen: wrapper, DashboardSection: wrapper, MetricGrid: wrapper,
       MetricCard: ({ label, value }) => React.createElement('p', null, `${label}: ${value}`),
+      StatusCard: ({ name }) => React.createElement('h1', null, name),
+      MainActions: ({ actions }) => actions.map(a => React.createElement('button', { key: a.label, onClick: a.onPress }, a.label)),
+      ServiceGrid: ({ services }) => services.map(s => React.createElement('button', { key: s.label, onClick: s.onPress }, s.label)),
+      AlertBanner: ({ title, onPress }) => React.createElement('button', { onClick: onPress }, title),
+      PromoCard: ({ title, actionLabel, onPress }) => React.createElement('button', { onClick: onPress }, actionLabel || title),
     },
     '../../components/dashboard/WorkspaceBoard': buttonBoard,
     '../../components/dashboard/PropertyProtectionEntry': () => 'Property Protection',
@@ -73,8 +77,13 @@ test('Customer Support shows the detailed report and keeps the working shortcuts
     assert.ok(host.textContent.includes('Download reports'));
     const buttons = [...host.querySelectorAll('button')];
     assert.ok(!buttons.some(button => button.textContent === 'Support Dashboard'));
-    buttons.find(button => button.textContent === 'Support Tickets').click();
-    buttons.find(button => button.textContent === 'Assisted registration').click();
+    // Destinations live once in the circular actions; the old duplicated
+    // workspace board below must not repeat them.
+    assert.equal(buttons.filter(button => button.textContent === 'Tickets').length, 1);
+    assert.ok(!buttons.some(button => button.textContent === 'Support Tickets'));
+    assert.ok(!buttons.some(button => button.textContent === 'Assisted registration'));
+    buttons.find(button => button.textContent === 'Tickets').click();
+    buttons.find(button => button.textContent === 'Register').click();
     assert.deepEqual(destinations, ['SupportTickets', 'AssistedRegistration']);
     const { AuthContext } = dependencies['../../context/AuthContext'];
     await React.act(async () => root.render(React.createElement(AuthContext.Provider, {

@@ -1,6 +1,5 @@
 import { TransportShortcuts } from './TransportWorkspaceScreen';
 
-
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
@@ -12,7 +11,6 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
   AlertBanner,
-  DashboardHero,
   DashboardScreen,
   DashboardSection,
   MainActions,
@@ -27,7 +25,6 @@ import PropertyProtectionEntry from '../../components/dashboard/PropertyProtecti
 import NationalSupportReports from '../../components/dashboard/NationalSupportReports';
 
 const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
-
 
 const getRoleProfile = (role = '') => {
   const normalized = String(role || '').trim().toLowerCase();
@@ -167,13 +164,6 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadOverview}
       keyboardShouldPersistTaps={supportDashboard && isSuperSupport ? 'handled' : undefined}>
-      <DashboardHero
-        eyebrow={profile.eyebrow}
-        title={profile.title}
-        subtitle={supportDashboard ? "Review tickets and open your support tools." : "Review bookings, payments and service queues."}
-        icon={profile.icon}
-        onRefresh={loadOverview}
-      />
       <AdminAccountActions navigation={navigation} />
 
       <StatusCard
@@ -187,12 +177,12 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
       />
       <MainActions actions={supportDashboard ? [
-        { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
+        { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, tourTarget: 'support_tickets', badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
         { label: 'Messages', icon: 'chatbubbles-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
         { label: 'Alerts', icon: 'notifications-outline', color: colors.blue, onPress: () => navigation.navigate('Notifications') },
         { label: 'Register', icon: 'person-add-outline', color: colors.success, onPress: () => navigation.navigate('AssistedRegistration') },
       ] : [
-        { label: 'Bookings', icon: profile.icon, color: colors.blue, badge: Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? String(stats.pending_bookings ?? stats.pendingBookings) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: profile.bookingsType }) },
+        { label: 'Bookings', icon: profile.icon, color: colors.blue, tourTarget: 'service_bookings', badge: Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? String(stats.pending_bookings ?? stats.pendingBookings) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: profile.bookingsType }) },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadOverview },
         { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
         { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
@@ -203,14 +193,12 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
       />
       <ServiceGrid services={supportDashboard ? [
-        { label: 'Admin Pool', icon: 'people-outline', onPress: () => navigation.navigate('AdminPool') },
-        { label: 'Activity Feed', icon: 'reader-outline', onPress: () => navigation.navigate('ActivityFeed') },
+        { label: 'Admin Pool', icon: 'people-outline', tourTarget: 'support_operations', onPress: () => navigation.navigate('AdminPool') },
+        { label: 'Activity Feed', icon: 'reader-outline', tourTarget: 'support_audit', onPress: () => navigation.navigate('ActivityFeed') },
         { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
       ] : [
         { label: 'Oversight', icon: 'speedometer-outline', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
-        { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
-        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
       ]} />
       <PromoCard
@@ -239,48 +227,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
       {supportDashboard && isSuperSupport && <NationalSupportReports role={user.user_type} />}
       {supportDashboard && <PropertyProtectionEntry />}
 
-      <DashboardSection title="Work queues">
-        <WorkspaceBoard
-          collapsible
-          groups={[
-            {
-              title: "Daily queue",
-              icon: profile.icon,
-              items: [
-                ...(profile.family==='support'?[{label:"Assisted registration",icon:'person-add-outline',onPress:()=>navigation.navigate('AssistedRegistration')}]:[]),
-                profile.family === 'support'
-                  ? {
-                      label: "Support Tickets",
-                      icon: 'chatbox-ellipses-outline',
-                      tourTarget: 'support_tickets',
-                      onPress: () => navigation.navigate('SupportTickets'),
-                    }
-                  : {
-                      label: "Booking Queue",
-                      icon: profile.icon,
-                      tourTarget: 'service_bookings',
-                      onPress: () =>
-                        navigation.navigate('ServiceBookings', { type: profile.bookingsType }),
-                    },
-                ...(operations ? [] : [
-                {
-                  label: "Messages",
-                  unreadBadge: 'messages',
-                  icon: 'chatbubbles-outline',
-                  onPress: () => navigation.navigate('Messages'),
-                },
-                {
-                  label: "Notifications",
-                  icon: 'notifications-outline',
-                  onPress: () => navigation.navigate('Notifications'),
-                },
-                ]),
-              ],
-            },
-          ]}
-        />
-      </DashboardSection>
-
+      {supportDashboard && isSuperSupport ? (
       <DashboardSection
         title="Service tools"
       >
@@ -291,22 +238,6 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
               title: "Service controls",
               icon: 'construct-outline',
               items: [
-                ...(profile.family === 'support'
-                  ? [
-                      {
-                        label: "Admin Pool",
-                        icon: 'people-outline',
-                        tourTarget: profile.family === 'support' ? 'support_operations' : undefined,
-                        onPress: () => navigation.navigate('AdminPool'),
-                      },
-                      {
-                        label: "Activity Feed",
-                        icon: 'reader-outline',
-                        tourTarget: 'support_audit',
-                        onPress: () => navigation.navigate('ActivityFeed'),
-                      },
-                    ]
-                  : []),
                 ...(profile.family === 'support' && isSuperSupport
                   ? [
                       {
@@ -316,41 +247,12 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
                       },
                     ]
                   : []),
-                ...(profile.family === 'transportation'
-                  ? [
-                      {
-                        label: "Transport Oversight",
-                        icon: 'speedometer-outline',
-                        onPress: () =>
-                          navigation.navigate(
-                            profile.bookingsType === 'transportation_state'
-                              ? 'AdminTransportationStateDashboard'
-                              : 'ServiceBookings',
-                            { type: profile.bookingsType }
-                          ),
-                      },
-                    ]
-                  : []),
-                ...(profile.family === 'fumigation'
-                  ? [
-                      {
-                        label: "Fumigation Oversight",
-                        icon: 'shield-checkmark-outline',
-                        onPress: () =>
-                          navigation.navigate(
-                            user?.user_type?.includes('state')
-                              ? 'AdminFumigationStateDashboard'
-                              : 'ServiceBookings',
-                            { type: profile.bookingsType }
-                          ),
-                      },
-                    ]
-                  : []),
               ],
             },
           ]}
         />
       </DashboardSection>
+      ) : null}
     </DashboardScreen>
   );
 };

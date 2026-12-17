@@ -245,12 +245,13 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
 
 
 // --- Reference-style design system (RentalHub colours) ---
-export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, rightValue, footer, onPress }) => {
+export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, rightValue, footer, onPress, tourTarget }) => {
   useInterfaceLanguage();
   const [hidden, setHidden] = useState(true);
   const show = (v) => (hidden ? '***' : String(v ?? '—'));
+  const tourTargetProps = useTourTarget(tourTarget, { label: name, padding: 8, radius: radius.lg });
   return (
-    <View style={styles.statusCard}>
+    <View {...tourTargetProps} style={styles.statusCard}>
       <View style={styles.statusTop}>
         <Icon name="home-outline" size={18} color={colors.navy} />
         <AppText numberOfLines={1} style={styles.statusName}>{name}</AppText>
@@ -279,19 +280,24 @@ export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, right
     </View>
   );
 };
+const MainActionItem = ({ action: a }) => {
+  useInterfaceLanguage();
+  const tourTargetProps = useTourTarget(a.tourTarget, { label: a.label, onAction: a.onPress, padding: 6, radius: radius.md });
+  return (
+    <TouchableOpacity {...tourTargetProps} accessibilityRole="button" accessibilityLabel={a.badge ? `${a.label}, ${a.badge}` : a.label} accessibilityState={{ selected: !!a.selected }} onPress={a.onPress} style={styles.mainAction}>
+      <View style={[styles.mainCircle, { backgroundColor: a.color || colors.blue }, a.selected && styles.mainCircleSelected]}>
+        <Icon name={a.icon} size={26} color={colors.white} />
+        {a.badge ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
+      </View>
+      <AppText numberOfLines={1} style={styles.mainLabel}>{a.label}</AppText>
+    </TouchableOpacity>
+  );
+};
 export const MainActions = ({ actions = [] }) => {
   useInterfaceLanguage();
   return (
     <View style={styles.mainActions}>
-      {actions.slice(0, 4).map((a) => (
-        <TouchableOpacity key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} style={styles.mainAction}>
-          <View style={[styles.mainCircle, { backgroundColor: a.color || colors.blue }]}>
-            <Icon name={a.icon} size={26} color={colors.white} />
-            {a.badge ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
-          </View>
-          <AppText numberOfLines={1} style={styles.mainLabel}>{a.label}</AppText>
-        </TouchableOpacity>
-      ))}
+      {actions.slice(0, 4).map((a) => <MainActionItem key={a.label} action={a} />)}
     </View>
   );
 };
@@ -308,20 +314,26 @@ export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress }) =
     </View>
   );
 };
+const ServiceGridItem = ({ service: s }) => {
+  useInterfaceLanguage();
+  const tourTargetProps = useTourTarget(s.tourTarget, { label: s.label, onAction: s.onPress, padding: 6, radius: radius.md });
+  return (
+    <TouchableOpacity {...tourTargetProps} accessibilityRole="button" accessibilityLabel={s.badge ? `${s.label}, ${s.badge}` : s.label} accessibilityState={{ selected: !!s.selected }} onPress={s.onPress} style={styles.serviceItem}>
+      <View style={[styles.serviceIcon, s.selected && styles.serviceIconSelected]}>
+        <Icon name={s.icon} size={24} color={colors.navy} />
+        {s.badge ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
+      </View>
+      <AppText numberOfLines={2} style={styles.serviceLabel}>{s.label}</AppText>
+    </TouchableOpacity>
+  );
+};
 export const ServiceGrid = ({ services = [] }) => {
   useInterfaceLanguage();
+  if (!services.length) return null;
   return (
     <View style={styles.serviceCard}>
       <View style={styles.serviceGrid}>
-        {services.map((s) => (
-          <TouchableOpacity key={s.label} accessibilityRole="button" accessibilityLabel={s.badge ? `${s.label}, ${s.badge}` : s.label} onPress={s.onPress} style={styles.serviceItem}>
-            <View style={styles.serviceIcon}>
-              <Icon name={s.icon} size={24} color={colors.navy} />
-              {s.badge ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
-            </View>
-            <AppText numberOfLines={2} style={styles.serviceLabel}>{s.label}</AppText>
-          </TouchableOpacity>
-        ))}
+        {services.map((s) => <ServiceGridItem key={s.label} service={s} />)}
       </View>
     </View>
   );
@@ -573,8 +585,9 @@ const styles = StyleSheet.create({
   mainActions:{flexDirection:'row',justifyContent:'space-between',marginBottom:14},
   mainAction:{flex:1,alignItems:'center',minHeight:96},
   mainCircle:{width:64,height:64,borderRadius:32,alignItems:'center',justifyContent:'center'},
+  mainCircleSelected:{borderWidth:3,borderColor:colors.gold},
   mainLabel:{color:colors.ink,fontFamily:typography.medium,fontSize:13,marginTop:8,textAlign:'center'},
-  hotBadge:{position:'absolute',top:-6,right:-10,backgroundColor:'#F43F5E',borderRadius:999,paddingHorizontal:7,paddingVertical:2},
+  hotBadge:{position:'absolute',top:-6,right:-10,backgroundColor:colors.danger,borderRadius:999,paddingHorizontal:7,paddingVertical:2},
   hotBadgeText:{color:colors.white,fontFamily:typography.bold,fontSize:11},
   alertBanner:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF7D6',borderRadius:16,padding:12,marginBottom:14,minHeight:64},
   alertTitle:{flex:1,color:colors.ink,fontFamily:typography.bold,fontSize:14},
@@ -584,8 +597,9 @@ const styles = StyleSheet.create({
   serviceGrid:{flexDirection:'row',flexWrap:'wrap'},
   serviceItem:{width:'25%',alignItems:'center',minHeight:92,paddingVertical:8},
   serviceIcon:{width:52,height:52,borderRadius:26,backgroundColor:colors.surfaceBlue,alignItems:'center',justifyContent:'center'},
+  serviceIconSelected:{borderWidth:3,borderColor:colors.success,backgroundColor:'#E6F4EA'},
   serviceLabel:{color:colors.ink,fontFamily:typography.medium,fontSize:12,textAlign:'center',marginTop:6},
-  serviceBadge:{position:'absolute',top:-8,right:-14,backgroundColor:'#F43F5E',borderRadius:999,paddingHorizontal:6,paddingVertical:2},
+  serviceBadge:{position:'absolute',top:-8,right:-14,backgroundColor:colors.danger,borderRadius:999,paddingHorizontal:6,paddingVertical:2},
   serviceBadgeText:{color:colors.white,fontFamily:typography.bold,fontSize:10},
   promoCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#EAF6EE',borderRadius:20,padding:16,marginBottom:14},
   promoTitle:{color:colors.ink,fontFamily:typography.bold,fontSize:16},

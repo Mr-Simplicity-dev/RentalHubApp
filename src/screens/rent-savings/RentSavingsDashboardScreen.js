@@ -10,7 +10,7 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
 const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
 const RentSavingsDashboardScreen = ({ navigation }) => {
@@ -59,25 +59,6 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />}
     >
-      <View style={styles.summaryCard}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroIcon}><Icon name="leaf-outline" size={22} color={colors.gold} /></View>
-          <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}><Icon name="refresh" size={19} color={colors.white} /></TouchableOpacity>
-        </View>
-        <AppText style={styles.summaryLabel}>{ui("TOTAL SAVED FOR RENT")}</AppText>
-        <AppText style={styles.summaryValue}>{formatCurrency(totalSaved)}</AppText>
-        <AppText style={styles.heroCaption}>{ui("Build your next rent payment steadily and confidently.")}</AppText>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <AppText style={styles.summaryItemValue}>{totalGoals}</AppText>
-            <AppText style={styles.summaryItemLabel}>{ui("Total plans")}</AppText>
-          </View>
-          <View style={styles.summaryItem}>
-            <AppText style={styles.summaryItemValue}>{activeGoals}</AppText>
-            <AppText style={styles.summaryItemLabel}>{ui("Active plans")}</AppText>
-          </View>
-        </View>
-      </View>
 
       <StatusCard
         name={ui('RENT SAVINGS')}
@@ -100,33 +81,7 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
         icon="leaf-outline"
         onPress={() => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalCreate')}
       />
-      <ServiceGrid services={[
-        { label: ui('New plan'), icon: 'add-circle-outline', onPress: () => navigation.navigate('SavingsGoalCreate') },
-        { label: ui('All plans'), icon: 'list-outline', badge: totalGoals ? String(totalGoals) : undefined, onPress: () => navigation.navigate('SavingsGoalList') },
-        { label: ui('Due soon'), icon: 'calendar-outline', onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
-        { label: ui('Refresh'), icon: 'refresh-outline', onPress: onRefresh },
-      ]} />
       <PromoCard title={ui('Save for rent steadily')} subtitle={ui('Build your next rent payment steadily and confidently.')} actionLabel={ui('Create')} onPress={() => navigation.navigate('SavingsGoalCreate')} />
-
-      <View style={styles.actionsGrid}>
-        <TouchableOpacity
-          style={styles.actionCard}
-          onPress={() => navigation.navigate('SavingsGoalCreate')}
-        >
-          <View style={styles.actionIcon}><Icon name="add" size={23} color={colors.blue} /></View>
-          <View style={styles.actionCopy}><AppText style={styles.actionText}>{ui("Create a plan")}</AppText><AppText style={styles.actionSub}>{ui("Set a new rent target")}</AppText></View>
-          <Icon name="chevron-forward" size={17} color={colors.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.actionCard}
-          onPress={() => navigation.navigate('SavingsGoalList')}
-        >
-          <View style={styles.actionIcon}><Icon name="list-outline" size={22} color={colors.blue} /></View>
-          <View style={styles.actionCopy}><AppText style={styles.actionText}>{ui("My plans")}</AppText><AppText style={styles.actionSub}>{ui("Track every goal")}</AppText></View>
-          <Icon name="chevron-forward" size={17} color={colors.muted} />
-        </TouchableOpacity>
-      </View>
 
       {dashboard?.upcoming_due?.length > 0 && (
         <>
