@@ -30,7 +30,12 @@ import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSectio
 import PropertyRequestWorkflowSection from '../../components/admin/PropertyRequestWorkflowSection';
 import {
   ActionRow,
+  AlertBanner,
   DashboardHero,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
@@ -1021,6 +1026,33 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
 
     return (
       <View>
+        <StatusCard
+          name="National Admin"
+          meta="Nigeria"
+          leftLabel="Total Properties"
+          leftValue={summaryCards[0].value.toLocaleString()}
+          rightLabel="Applications"
+          rightValue={summaryCards[1].value.toLocaleString()}
+          footer={`Verified users ${summaryCards[2].value.toLocaleString()} · Unread notifications ${unreadCount}`}
+        />
+        <MainActions actions={[
+          { label: 'Approvals', icon: 'checkmark-circle-outline', onPress: () => setSection('pending_approvals') },
+          { label: 'Properties', icon: 'home-outline', onPress: () => setSection('properties') },
+          { label: 'Users', icon: 'people-outline', onPress: () => setSection('users') },
+          { label: 'Reports', icon: 'bar-chart-outline', onPress: () => setSection('reports') },
+        ]} />
+        <AlertBanner title={unreadCount > 0 ? `${unreadCount} unread notifications need attention` : 'Review pending approvals and verifications'} onPress={() => unreadCount > 0 ? navigation.navigate('Notifications') : setSection('pending_approvals')} />
+        <ServiceGrid services={[
+          { label: 'Verifications', icon: 'shield-checkmark-outline', onPress: () => setSection('verifications') },
+          { label: 'Moderation', icon: 'flag-outline', onPress: () => setSection('moderation') },
+          { label: 'Analytics', icon: 'stats-chart-outline', onPress: () => setSection('analytics') },
+          { label: 'Admins', icon: 'key-outline', onPress: () => setSection('admin_management') },
+          { label: 'Requests', icon: 'documents-outline', onPress: () => setSection('property_requests') },
+          { label: 'Pricing', icon: 'pricetag-outline', onPress: () => setSection('pricing') },
+          { label: 'Broadcasts', icon: 'megaphone-outline', onPress: () => setSection('broadcasts') },
+          { label: 'More', icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowSectionPicker(true) },
+        ]} />
+        <PromoCard title="National operations" subtitle="Approvals, trust, properties and reports in one place." actionLabel="Open" onPress={() => setShowSectionPicker(true)} />
         <View style={styles.card}>
           <AppText style={styles.cardTitle}>Analytics Overview</AppText>
           <AppText style={styles.meta}>
