@@ -248,13 +248,6 @@ const HomeScreen = ({ navigation }) => {
           {isAuthenticated ? (
             <View style={styles.brandWrap}>
               <BrandMark compact />
-              {unreadTotal > 0 ? (
-                <View style={styles.logoBadge}>
-                  <AppText style={styles.logoBadgeText}>
-                    {unreadTotal > 99 ? '99+' : unreadTotal}
-                  </AppText>
-                </View>
-              ) : null}
             </View>
           ) : (
             <TouchableOpacity
