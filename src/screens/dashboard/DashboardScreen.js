@@ -296,7 +296,7 @@ const DashboardScreen = ({ navigation }) => {
           status &&
           status.required &&
           !status.exempt &&
-          !status.part_a_done &&
+          (status.chunk?.gate || !status.part_a_done) &&
           !status.completed &&
           !surveyAutoOpenedRef.current
         ) {
