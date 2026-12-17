@@ -218,6 +218,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const [showParticipantPicker, setShowParticipantPicker] = useState(false);
   useEffect(() => { setShowParticipantPicker(false); setParticipantUserId(''); }, [activeCall?.callId]);
   const [recentRoomHistory, setRecentRoomHistory] = useState([]);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => { if (callStatus !== 'accepted') { setElapsed(0); return undefined; } const started = Date.now(); const id = setInterval(() => setElapsed(Math.floor((Date.now()-started)/1000)), 1000); return () => clearInterval(id); }, [callId, callStatus]);
+  const elapsedLabel = `${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
 
   const callId = activeCall?.callId;
   const callStatus = activeCall?.status;
@@ -237,13 +240,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const showMediaError = useCallback((error) => {
     Toast.show({
       type: 'error',
-      text1: ui('Could not start media'),
-      text2: error?.message || ui('Camera or microphone permission failed.'),
+      text1: ui('Camera or microphone problem'),
+      text2: ui('Check permissions in Settings. The call has not been ended.'),
     });
-    const call = activeCallRef.current;
-    if (call?.callId && call.status === 'accepted') {
-      endCallRef.current?.(call.callId).catch(() => {});
-    }
   }, []);
 
   useEffect(() => {
@@ -696,7 +695,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
-            {callStatusLabel}
+            {callStatusLabel} · {elapsedLabel}{mediaState.callQuality?.poor ? ` · ${ui('Weak connection')}` : ''}
           </AppText>
           <TouchableOpacity
             accessibilityLabel={ui('Audio output')}
@@ -712,7 +711,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             <AppText style={styles.routeButtonText}>{routeLabel(mediaState.audioRoute)}</AppText>
           </TouchableOpacity>
         </View>
-        {mediaState.callQuality?.poor && mediaState.cameraEnabled && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
+        {mediaState.callQuality?.poor && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
         {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 12, alignSelf: 'center', backgroundColor: '#075985', borderRadius: 10 }}>
           <AppText style={styles.shareBannerText}>{ui('Retry call audio and video')}</AppText>
         </TouchableOpacity>}
@@ -726,14 +725,10 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             disabled: mediaState.onHold,
           })}
           {renderControl({
-            label: mediaState.screenSharing
-              ? ui('Stop sharing')
-              : mediaState.videoEnabled ? ui('Camera off') : ui('Add video'),
-            icon: mediaState.screenSharing
-              ? 'desktop-outline'
-              : mediaState.videoEnabled ? 'videocam-outline' : 'videocam-off-outline',
-            onPress: mediaState.screenSharing ? handleScreenShare : toggleVideo,
-            active: mediaState.videoEnabled || mediaState.screenSharing,
+            label: mediaState.videoEnabled ? ui('Camera off') : ui('Add video'),
+            icon: mediaState.videoEnabled ? 'videocam-outline' : 'videocam-off-outline',
+            onPress: toggleVideo,
+            active: mediaState.videoEnabled,
             disabled: mediaState.screenSharePending || mediaState.onHold,
           })}
           {mediaState.videoEnabled && !mediaState.screenSharing ? renderControl({
@@ -777,9 +772,14 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
                 ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
                 : ui('Connecting media…')}
             </AppText>
-            {videoRequest ? <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteVideoAccepted(true)} style={{ padding: 12 }}>
-              <AppText style={styles.remoteName}>{ui('Accept video')}</AppText>
-            </TouchableOpacity> : null}
+            {videoRequest ? <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteVideoAccepted(true)} style={{ padding: 12, minHeight: 44 }}>
+                <AppText style={styles.remoteName}>{ui('Accept video')}</AppText>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setRemoteMediaMode('off')} style={{ padding: 12, minHeight: 44 }}>
+                <AppText style={styles.remoteName}>{ui('Decline')}</AppText>
+              </TouchableOpacity>
+            </View> : null}
           </View>
         )}
         {localUrl && mediaState.videoEnabled ? (
@@ -943,7 +943,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             {renderControl({ label: ui('End'), icon: 'call', danger: true, onPress: () => void safeAction(hangUp, ui('Could not end call')) })}
           </View>
         ) : null}
-        {mediaState.callQuality?.poor && mediaState.cameraEnabled && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
+        {mediaState.callQuality?.poor && <AppText accessibilityLiveRegion="polite" style={{color:'#FCD34D',fontSize:typeScale.xs,lineHeight:18,textAlign:'center',marginBottom:8}}>{ui('Weak connection. Turn off camera for clearer audio.')}</AppText>}
         {mediaState.resumeFailed && <TouchableOpacity accessibilityRole="button" onPress={() => void media.retryResume()} style={{ padding: 16 }}><AppText style={{ color: colors.white }}>{ui('Retry call audio and video')}</AppText></TouchableOpacity>}
         {isAccepted && showAudioRoutes ? renderAudioRoutePanel() : null}
       </View>
