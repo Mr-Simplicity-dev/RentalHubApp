@@ -17,7 +17,7 @@ import { colors, radius, typography, typeScale } from '../../theme';
 import Button from '../../components/common/Button';
 import AppText from '../../components/common/AppText';
 import TourTarget from '../../components/tour/TourTarget';
-import { DashboardScreen } from '../../components/dashboard/DashboardKit';
+import { DashboardScreen, AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const ZonalAdminScreen = ({ navigation }) => {
@@ -73,6 +73,37 @@ const ZonalAdminScreen = ({ navigation }) => {
         icon="business-outline"
       />
 <PropertyProtectionEntry />
+
+      <StatusCard
+        name={String(scope.assignedZone || 'Zonal Admin').toUpperCase()}
+        meta={`${states.length} states`}
+        leftLabel="Users"
+        leftValue={String(data?.totalUsers ?? 0)}
+        rightLabel="Properties"
+        rightValue={String(data?.totalProperties ?? 0)}
+        footer={`Applications: ${data?.applications ?? 0} · Pending verifications: ${data?.pendingVerifications ?? 0}`}
+        onPress={() => navigation.navigate('ZonalList', { resource: 'users' })}
+      />
+      <MainActions actions={[
+        { label: 'Users', icon: 'people-outline', color: colors.blue, onPress: () => navigation.navigate('ZonalList', { resource: 'users' }) },
+        { label: 'Properties', icon: 'home-outline', color: colors.success, onPress: () => navigation.navigate('ZonalList', { resource: 'properties' }) },
+        { label: 'Applications', icon: 'documents-outline', color: colors.blue, badge: data?.applications ? String(data.applications) : undefined, onPress: () => navigation.navigate('ZonalList', { resource: 'applications' }) },
+        { label: 'Verify', icon: 'shield-checkmark-outline', color: colors.success, badge: data?.pendingVerifications ? String(data.pendingVerifications) : undefined, onPress: () => navigation.navigate('ZonalList', { resource: 'verifications' }) },
+      ]} />
+      <AlertBanner
+        title={data?.openEscalations ? `${data.openEscalations} open escalation(s)` : data?.pendingVerifications ? `${data.pendingVerifications} pending verification(s)` : 'Zone overview is up to date'}
+        icon="business-outline"
+        onPress={() => navigation.navigate('ZonalList', { resource: data?.openEscalations ? 'escalations' : data?.pendingVerifications ? 'verifications' : 'users' })}
+      />
+      <ServiceGrid services={[
+        { label: 'Admins', icon: 'people-outline', onPress: () => navigation.navigate('ZonalList', { resource: 'admins' }) },
+        { label: 'Escalations', icon: 'alert-circle-outline', badge: data?.openEscalations ? String(data.openEscalations) : undefined, onPress: () => navigation.navigate('ZonalList', { resource: 'escalations' }) },
+        { label: 'Service ops', icon: 'construct-outline', onPress: () => navigation.navigate('ZonalList', { resource: 'service-operations' }) },
+        { label: 'Register', icon: 'person-add-outline', onPress: () => navigation.navigate('AssistedRegistration') },
+        { label: 'Messages', icon: 'chatbubbles-outline', onPress: () => navigation.navigate('Messages') },
+        { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
+      ]} />
+      <PromoCard title="Assisted registration & receipts" subtitle="Register users and issue receipts in your zone." actionLabel="Open" onPress={() => navigation.navigate('AssistedRegistration')} />
 
       <Button title={"Assisted registration & receipts"} onPress={()=>navigation.navigate('AssistedRegistration')} variant="outline" />
       <Button title={"Messages"} onPress={()=>navigation.navigate('Messages')} variant="outline" />
