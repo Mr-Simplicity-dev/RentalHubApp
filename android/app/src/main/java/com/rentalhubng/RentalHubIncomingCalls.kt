@@ -22,6 +22,9 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 object IncomingCalls {
+  private var ringWakeLock: PowerManager.WakeLock? = null
+  @Synchronized fun acquireRingWakeLock(c: Context, ms: Long) { try { if (ringWakeLock?.isHeld != true) ringWakeLock = (c.getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RentalHub:ringing").apply { setReferenceCounted(false); acquire(ms.coerceIn(1000, 90000)) } } catch (_: Exception) {} }
+  @Synchronized fun releaseRingWakeLock() { try { if (ringWakeLock?.isHeld == true) ringWakeLock?.release() } catch (_: Exception) {} ; ringWakeLock = null }
   fun prepareNotifications(finished: (Boolean) -> Unit) {
     try {
       val messaging = FirebaseMessaging.getInstance()
@@ -147,6 +150,7 @@ object IncomingCalls {
     val old = current(c)
     if (old != null && old.optString("callId") != data.optString("callId") && valid(c, old)) return
     prefs(c).edit().putString("call", data.toString()).apply()
+    acquireRingWakeLock(c, (expiry(data) - System.currentTimeMillis()).coerceAtLeast(1000))
     if (!foreground(c)) try { present(c, data).get(9, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
   }
   private fun request(data: JSONObject, decline: Boolean, presented: Boolean = false): Boolean {
@@ -175,7 +179,8 @@ object IncomingCalls {
       try {
         if (!valid(c, data) || lockedAnswerId == data.optString("callId") || !request(data, false) || foreground(c) || current(c)?.optString("callId") != data.optString("callId")) return@submit
         val sound = data.optString("sound").let { if (it in listOf("normal", "greeting", "silent")) it else "normal" }
-        val channelId = "incoming-$sound-v2"
+        var channelId = "incoming-$sound-v2"
+        if (Build.VERSION.SDK_INT >= 26 && manager(c).getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) channelId = "incoming-calls-fallback-v1"
         val nm = manager(c)
         if (Build.VERSION.SDK_INT >= 26) {
           val channel = NotificationChannel(channelId, "Incoming calls: $sound", NotificationManager.IMPORTANCE_HIGH)
@@ -216,7 +221,7 @@ object IncomingCalls {
         synchronized(this@IncomingCalls) {
           if (valid(c, data) && lockedAnswerId != id && !foreground(c)) {
             if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return@submit
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) return@submit
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) { /* fallback also muted: still post heads-up */ }
             if (Build.VERSION.SDK_INT < 26) {
               val alarm = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
               alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -233,6 +238,7 @@ object IncomingCalls {
     }
   }
   @Synchronized fun close(c: Context, id: String) {
+    releaseRingWakeLock()
     if (!validId(id)) return
     if (Build.VERSION.SDK_INT < 26) {
       val timeout = pending(c, id, "expire", false)
@@ -350,8 +356,9 @@ class IncomingCallActivity : Activity() {
         setPadding(0, 0, 0, 32)
       })
     }
-    layout.addView(Button(this).apply { text = "Answer"; setOnClickListener { accept() } }, LinearLayout.LayoutParams(-1, -2))
-    layout.addView(Button(this).apply { text = "Decline"; setOnClickListener { IncomingCalls.decline(this@IncomingCallActivity, id) {}; finish() } }, LinearLayout.LayoutParams(-1, -2))
+    val density = resources.displayMetrics.density
+    layout.addView(Button(this).apply { text = "Decline"; contentDescription = "Decline call"; minHeight = (56 * density).toInt(); setOnClickListener { IncomingCalls.decline(this@IncomingCallActivity, id) {}; finish() } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * density).toInt() })
+    layout.addView(Button(this).apply { text = "Answer"; contentDescription = "Answer call"; minHeight = (56 * density).toInt(); setOnClickListener { accept() } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * density).toInt() })
     setContentView(layout)
     handler.postDelayed({ finish() }, remaining.coerceAtMost(90000))
     handler.post(check)
@@ -417,6 +424,20 @@ class RentalHubIncomingCallsModule(context: ReactApplicationContext) : ReactCont
   @ReactMethod fun canUseFullScreen(promise: Promise) {
     val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     promise.resolve(Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
+  }
+  @ReactMethod fun getCallReadiness(promise: Promise) {
+    val c = reactApplicationContext
+    val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val map = Arguments.createMap()
+    map.putBoolean("fullScreen", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+    map.putBoolean("batteryUnrestricted", if (Build.VERSION.SDK_INT >= 23) pm.isIgnoringBatteryOptimizations(c.packageName) else true)
+    map.putBoolean("dndBlocking", nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL && nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
+    map.putBoolean("notificationsEnabled", androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled())
+    promise.resolve(map)
+  }
+  @ReactMethod fun requestBatteryExemption() {
+    try { reactApplicationContext.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${reactApplicationContext.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
   }
   @ReactMethod fun openCallSettings() {
     val action = if (Build.VERSION.SDK_INT >= 34) "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT" else android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
