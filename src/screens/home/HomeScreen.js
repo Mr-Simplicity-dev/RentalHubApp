@@ -51,7 +51,7 @@ const HomeScreen = ({ navigation }) => {
   const focused = useIsFocused();
   const motionEnabled = useExploreMotionEnabled() && focused;
   const { width } = useWindowDimensions();
-  const featuredWidth = Math.min(340, width - 50);
+  const featuredWidth = Math.max(248, Math.min(340, width - 64));
   const photoProgress = useExploreEntrance(motionEnabled, true, 8000);
   const headingProgress = useExploreEntrance(motionEnabled, true, 350);
   const subtitleProgress = useExploreEntrance(motionEnabled, true, 350, 80);
@@ -304,7 +304,7 @@ const HomeScreen = ({ navigation }) => {
           <View style={[styles.heroContent, { direction: isRTL ? 'rtl' : 'ltr', paddingTop: width < 360 ? 92 : 118 }]}>
             <Animated.View style={exploreEntranceStyle(headingProgress)}>
               {firstName ? <AppText style={[styles.greeting, isRTL && styles.rightAligned]}>{ui("Hello, ")}{firstName}</AppText> : null}
-              <AppText accessibilityRole="header" style={[styles.title, isRTL && styles.rightAligned]}>{ui("Find your next home in Nigeria.")}</AppText>
+              <AppText accessibilityRole="header" style={[styles.title, width < 360 && styles.titleSmall, isRTL && styles.rightAligned]}>{ui("Find your next home in Nigeria.")}</AppText>
               <View style={styles.heroRule} />
             </Animated.View>
             <Animated.View style={exploreEntranceStyle(subtitleProgress)}>
@@ -317,6 +317,7 @@ const HomeScreen = ({ navigation }) => {
                 value={search}
                 onChangeText={setSearch}
                 placeholder={ui("Search properties")}
+                placeholderTextColor="#475569"
                 style={[styles.searchInput, isRTL && styles.rightAligned]}
                 returnKeyType="search"
                 selectionColor={colors.blue}
@@ -351,7 +352,7 @@ const HomeScreen = ({ navigation }) => {
         </ScrollView>
 
         <View style={styles.sectionHeader}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <AppText style={styles.sectionEyebrow}>{ui("CURATED FOR YOU")}</AppText>
             <AppText style={styles.sectionTitle}>{ui("Featured homes")}</AppText>
           </View>
@@ -410,7 +411,7 @@ const HomeScreen = ({ navigation }) => {
         )}
 
         <View style={styles.sectionHeader}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <AppText style={styles.sectionEyebrow}>{ui("NATIONWIDE COVERAGE")}</AppText>
             <AppText style={styles.sectionTitle}>{ui("All 36 States & FCT")}</AppText>
           </View>
@@ -440,7 +441,7 @@ const HomeScreen = ({ navigation }) => {
                 <View style={styles.locationIcon}>
                   <Icon name="location" size={17} color={colors.blue} />
                 </View>
-                <AppText style={styles.locationName} numberOfLines={1}>
+                <AppText style={styles.locationName} numberOfLines={2}>
                   {item.state_name || item.name}
                 </AppText>
                 <AppText style={styles.locationMeta}>
@@ -463,7 +464,7 @@ const HomeScreen = ({ navigation }) => {
                 <View style={styles.locationIcon}>
                   <Icon name="location" size={18} color={colors.blue} />
                 </View>
-                <AppText style={styles.locationName} numberOfLines={1}>
+                <AppText style={styles.locationName} numberOfLines={2}>
                   {item.state_name || item.name}
                 </AppText>
                 <AppText style={styles.locationMeta}>
@@ -481,7 +482,7 @@ const HomeScreen = ({ navigation }) => {
         )}
 
         <View style={styles.sectionHeader}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <AppText style={styles.sectionEyebrow}>{ui("SPONSORED")}</AppText>
             <AppText style={styles.sectionTitle}>{ui("Featured offers")}</AppText>
           </View>
@@ -539,6 +540,8 @@ const styles = StyleSheet.create({
   brandButton: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexShrink: 1,
+    minWidth: 0,
     paddingRight: 12,
     paddingVertical: 6,
   },
@@ -565,7 +568,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     borderWidth: 2,
     justifyContent: 'center',
-    minWidth: 20,
+    minWidth: 24,
     paddingHorizontal: 4,
     position: 'absolute',
     right: -8,
@@ -574,8 +577,8 @@ const styles = StyleSheet.create({
   logoBadgeText: {
     color: colors.white,
     fontFamily: typography.bold,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   actionBadge: {
     alignItems: 'center',
@@ -584,7 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     borderWidth: 2,
     justifyContent: 'center',
-    minWidth: 20,
+    minWidth: 24,
     paddingHorizontal: 4,
     position: 'absolute',
     right: -2,
@@ -593,8 +596,8 @@ const styles = StyleSheet.create({
   actionBadgeText: {
     color: colors.white,
     fontFamily: typography.bold,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   hero: {
     marginTop: 12,
@@ -633,6 +636,10 @@ const styles = StyleSheet.create({
     fontSize: typeScale.hero + 2,
     letterSpacing: -0.7,
     lineHeight: 39,
+  },
+  titleSmall: {
+    fontSize: 26,
+    lineHeight: 34,
   },
   heroRule: {
     alignSelf: 'flex-start',
@@ -714,6 +721,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     flexDirection: 'row',
+    minHeight: 44,
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
@@ -758,7 +766,9 @@ const styles = StyleSheet.create({
   seeAllButton: {
     alignItems: 'center',
     flexDirection: 'row',
-    paddingBottom: 2,
+    flexShrink: 0,
+    justifyContent: 'center',
+    minHeight: 44,
     paddingLeft: 12,
     paddingVertical: 6,
   },
@@ -777,7 +787,7 @@ const styles = StyleSheet.create({
     minHeight: 320,
   },
   loadingText: {
-    color: colors.muted,
+    color: colors.text,
     fontFamily: typography.medium,
     fontSize: typeScale.xs,
     lineHeight: 18,
@@ -810,7 +820,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   emptyText: {
-    color: colors.muted,
+    color: colors.text,
     fontFamily: typography.regular,
     fontSize: typeScale.xs,
     lineHeight: 18,
@@ -834,7 +844,10 @@ const styles = StyleSheet.create({
     minHeight: 118,
     overflow: 'hidden',
     padding: 14,
-    width: '48%',
+    flexBasis: '46%',
+    flexGrow: 1,
+    minWidth: 132,
+    maxWidth: '100%',
   },
   locationCard: {
     backgroundColor: colors.white,
@@ -857,12 +870,12 @@ const styles = StyleSheet.create({
   locationName: {
     color: colors.navy,
     fontFamily: typography.bold,
-    fontSize: typeScale.md,
-    lineHeight: 26,
+    fontSize: typeScale.reading,
+    lineHeight: 21,
     marginTop: 15,
   },
   locationMeta: {
-    color: colors.muted,
+    color: colors.text,
     fontFamily: typography.medium,
     fontSize: typeScale.xs,
     lineHeight: 18,
@@ -911,10 +924,10 @@ const styles = StyleSheet.create({
   requestText: {
     textAlign: 'center',
     width: '100%',
-    color: '#AFC2DF',
+    color: '#D7E3F5',
     fontFamily: typography.regular,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: typeScale.sm,
+    lineHeight: 20,
     marginTop: 8,
     maxWidth: 300,
   },
@@ -936,8 +949,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.navy,
     fontFamily: typography.bold,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
+    fontSize: typeScale.sm,
+    lineHeight: 20,
     marginRight: 9,
   },
   trustLine: {
@@ -948,7 +961,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   trustText: {
-    color: colors.muted,
+    color: colors.text,
     fontFamily: typography.medium,
     fontSize: typeScale.xs,
     lineHeight: 18,
