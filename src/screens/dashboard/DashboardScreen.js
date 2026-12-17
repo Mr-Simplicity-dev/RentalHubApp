@@ -4,7 +4,6 @@ import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButto
 import NotificationBell from '../../components/common/NotificationBell';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import useUnreadActivity from '../../hooks/useUnreadActivity';
 import {useTour} from '../../context/TourContext';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, RefreshControl, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -245,7 +244,6 @@ const getTenantSubscriptionValue = (stats = {}) => {
 };
 
 const DashboardScreen = ({ navigation }) => {
-  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const { user } = useContext(AuthContext);
   const {walkthroughVisible,steps:tourSteps,currentStep:tourStepIndex}=useTour();
@@ -885,6 +883,7 @@ const DashboardScreen = ({ navigation }) => {
           <NotificationBell variant="light" style={styles.topButton} />
           <TouchableOpacity
             accessibilityLabel={ui("Open profile")}
+            accessibilityRole="button"
             onPress={() => navigation.navigate('Profile')}
             style={styles.avatar}>
             <UserAvatar user={user} size={42} />
@@ -994,13 +993,6 @@ const DashboardScreen = ({ navigation }) => {
               onPress={() => navigation.navigate('PropertyList')}
             />
             <StatCard
-              title={ui("Unread Messages")}
-              value={unreadMessages}
-              icon="mail-unread-outline"
-              tourTarget="tenant_messages"
-              onPress={() => navigation.navigate('Messages')}
-            />
-            <StatCard
               title={ui("Subscription")}
               value={getTenantSubscriptionValue(stats)}
               icon="card-outline"
@@ -1063,13 +1055,6 @@ const DashboardScreen = ({ navigation }) => {
               icon="documents-outline"
               tourTarget="landlord_applications"
               onPress={() => navigation.navigate('Applications')}
-            />
-            <StatCard
-              title={ui("Unread Messages")}
-              value={unreadMessages}
-              icon="mail-unread-outline"
-              tourTarget="landlord_messages"
-              onPress={() => navigation.navigate('Messages')}
             />
             {showAllCards ? (
               <>
@@ -1436,20 +1421,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.white,
     borderColor: colors.border,
-    borderRadius: 21,
+    borderRadius: 24,
     borderWidth: 1,
-    height: 42,
+    height: 48,
+    minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
     position: 'relative',
-    width: 42,
+    width: 48,
   },
   avatar: {
     alignItems: 'center',
     backgroundColor: colors.navy,
-    borderRadius: 21,
-    height: 42,
+    borderRadius: 24,
+    height: 48,
+    minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
-    width: 42,
+    width: 48,
   },
   avatarText: {
     color: colors.white,
@@ -1485,7 +1474,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
     marginTop: 8,
-    minHeight: 34,
+    minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
