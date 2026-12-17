@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {ActivityIndicator,
   SectionList,
   RefreshControl,
@@ -46,6 +46,9 @@ const NotificationsScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [historyRequest, setHistoryRequest] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const deleteTimer = useRef(null);
+  const pendingDeleteRef = useRef(null);
   useEffect(() => { if (route?.params?.openMissedCalls) setHistoryRequest(route.params.openMissedCalls); }, [route?.params?.openMissedCalls]);
   const onHistoryViewed = useCallback(() => setItems(current => current.map(item =>
     (item.type || item.notification_type) === 'missed_call' ? { ...item, is_read: true } : item)), []);
@@ -152,26 +155,66 @@ const NotificationsScreen = ({ navigation, route }) => {
     }
   };
 
-  const removeOne = async (id) => {
-    const previous = items;
-    setItems((current) => current.filter((item) => item.id !== id));
+  const commitDelete = useCallback(async (pending) => {
+    if (!pending) return;
+    if (pendingDeleteRef.current?.item?.id === pending.item.id) {
+      pendingDeleteRef.current = null;
+      setPendingDelete(null);
+    }
     try {
-      await notificationService.deleteNotification(id);
+      await notificationService.deleteNotification(pending.item.id);
       void syncAppIconBadge('notification_deleted').catch(() => {});
     } catch (error) {
-      setItems(previous);
+      setItems((current) => {
+        if (current.some((entry) => entry.id === pending.item.id)) return current;
+        const next = [...current];
+        next.splice(Math.min(pending.index, next.length), 0, pending.item);
+        return next;
+      });
       Toast.show({
         type: 'error',
         text1: ui("Could not delete notification"),
         text2: getErrorMessage(error, ui("Please try again.")),
       });
     }
+  }, []);
+
+  const removeOne = (item) => {
+    // A second delete commits the previous one first, so only one undo is live.
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    if (pendingDeleteRef.current) void commitDelete(pendingDeleteRef.current);
+    const index = items.findIndex((entry) => entry.id === item.id);
+    const pending = { item, index: index < 0 ? items.length : index };
+    pendingDeleteRef.current = pending;
+    setPendingDelete(pending);
+    setItems((current) => current.filter((entry) => entry.id !== item.id));
+    deleteTimer.current = setTimeout(() => { void commitDelete(pending); }, 6000);
   };
+
+  const undoDelete = () => {
+    const pending = pendingDeleteRef.current;
+    if (!pending) return;
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    pendingDeleteRef.current = null;
+    setPendingDelete(null);
+    setItems((current) => {
+      if (current.some((entry) => entry.id === pending.item.id)) return current;
+      const next = [...current];
+      next.splice(Math.min(pending.index, next.length), 0, pending.item);
+      return next;
+    });
+  };
+
+  useEffect(() => () => {
+    if (deleteTimer.current) clearTimeout(deleteTimer.current);
+    if (pendingDeleteRef.current) void commitDelete(pendingDeleteRef.current);
+  }, [commitDelete]);
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
           accessibilityLabel={ui("Go back")}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
@@ -183,9 +226,13 @@ const NotificationsScreen = ({ navigation, route }) => {
         </View>
         <TouchableOpacity
           disabled={!unreadCount}
-          accessibilityRole="button" onPress={markAll}
+          accessibilityRole="button"
+          accessibilityLabel={ui("Mark all notifications as read")}
+          accessibilityState={{ disabled: !unreadCount }}
+          onPress={markAll}
           style={styles.markAllButton}>
           <Icon name="checkmark-done" size={20} color={unreadCount ? colors.blue : colors.muted} />
+          <AppText style={[styles.markAllText, !unreadCount && styles.markAllTextDisabled]}>{ui("Mark all read")}</AppText>
         </TouchableOpacity>
       </View>
 
@@ -222,7 +269,7 @@ const NotificationsScreen = ({ navigation, route }) => {
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
           <>
-          {unreadMessages > 0 && <TouchableOpacity accessibilityRole="button" onPress={() => openNotificationDestination({screen:'Messages'})} style={[styles.card, styles.cardUnread]}>
+          {unreadMessages > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Unread messages") + ': ' + unreadMessages + '. ' + ui('Open your inbox to read your messages.')} onPress={() => openNotificationDestination({screen:'Messages'})} style={[styles.card, styles.cardUnread]}>
             <View style={[styles.itemIcon, { backgroundColor: colors.surfaceBlue }]}><Icon name="mail-unread-outline" size={20} color={colors.blue} /></View>
             <View style={styles.cardBody}><AppText style={styles.cardTitle}>{ui('Unread messages')}: {unreadMessages}</AppText><AppText style={styles.cardMessage}>{ui('Open your inbox to read your messages.')}</AppText></View>
             <Icon name="chevron-forward" size={20} color={colors.blue} />
@@ -265,6 +312,9 @@ const NotificationsScreen = ({ navigation, route }) => {
           return (
             <TouchableOpacity
               activeOpacity={0.82}
+              accessibilityRole="button"
+              accessibilityLabel={(item.title || item.notification_type || ui("Update")) + '. ' + (item.is_read ? ui("Read") : ui("Unread"))}
+              accessibilityState={{ busy: busyId === item.id }}
               onPress={() => handleOpen(item)}
               style={[styles.card, !item.is_read && styles.cardUnread]}>
               <View style={[styles.itemIcon, { backgroundColor: visual.bg }]}>
@@ -272,7 +322,7 @@ const NotificationsScreen = ({ navigation, route }) => {
               </View>
               <View style={styles.cardBody}>
                 <View style={styles.cardHeading}>
-                  <AppText style={styles.cardTitle} numberOfLines={1}>
+                  <AppText style={styles.cardTitle} numberOfLines={2}>
                     {item.title || item.notification_type || ui("Update")}
                   </AppText>
                   {!item.is_read ? <View style={styles.unreadDot} /> : null}
@@ -283,10 +333,11 @@ const NotificationsScreen = ({ navigation, route }) => {
                 </AppText>
               </View>
               <TouchableOpacity
-                accessibilityLabel={ui("Delete notification")}
+                accessibilityRole="button"
+                accessibilityLabel={ui("Delete notification") + ': ' + (item.title || item.notification_type || ui("Update"))}
                 onPress={(event) => {
                   event.stopPropagation();
-                  removeOne(item.id);
+                  removeOne(item);
                 }}
                 style={styles.deleteButton}>
                 <Icon name="trash-outline" size={18} color={colors.muted} />
@@ -296,6 +347,18 @@ const NotificationsScreen = ({ navigation, route }) => {
         }}
         showsVerticalScrollIndicator={false}
       />
+      {pendingDelete ? (
+        <View accessibilityLiveRegion="polite" style={styles.undoBar}>
+          <AppText style={styles.undoText}>{ui("Notification deleted")}</AppText>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={ui("Undo delete notification")}
+            onPress={undoDelete}
+            style={styles.undoButton}>
+            <AppText style={styles.undoButtonText}>{ui("Undo")}</AppText>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {historyRequest != null && <HeadphoneSupportButton hideTrigger openHistoryRequest={historyRequest} onHistoryViewed={onHistoryViewed} />}
     </SafeAreaView>
   );
@@ -315,11 +378,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.white,
     borderColor: colors.border,
-    borderRadius: 21,
+    borderRadius: 24,
     borderWidth: 1,
-    height: 42,
+    height: 48,
     justifyContent: 'center',
-    width: 42,
+    width: 48,
   },
   headerCopy: { alignItems: 'center', flex: 1 },
   eyebrow: {
@@ -338,10 +401,14 @@ const styles = StyleSheet.create({
   },
   markAllButton: {
     alignItems: 'center',
-    height: 42,
+    flexDirection: 'row',
+    gap: 4,
+    minHeight: 48,
     justifyContent: 'center',
-    width: 42,
+    paddingHorizontal: 8,
   },
+  markAllText: { color: colors.blue, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
+  markAllTextDisabled: { color: colors.muted },
   list: { padding: 16, paddingBottom: 28 },
   emptyList: { flexGrow: 1 },
   searchBar: {
@@ -355,8 +422,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingStart: 12,
   },
-  searchInput: { flex: 1, minHeight: 46, paddingHorizontal: 10, paddingVertical: 8 },
-  clearSearch: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  searchInput: { flex: 1, minHeight: 48, paddingHorizontal: 10, paddingVertical: 8 },
+  clearSearch: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   dateHeading: {
     color: colors.ink,
     fontFamily: typography.semibold,
@@ -423,7 +490,21 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 7,
   },
-  deleteButton: { marginLeft: 5, padding: 4 },
+  deleteButton: { alignItems: 'center', height: 48, justifyContent: 'center', marginLeft: 2, width: 48 },
+  undoBar: {
+    alignItems: 'center',
+    backgroundColor: colors.navy,
+    borderRadius: radius.md,
+    bottom: 18,
+    flexDirection: 'row',
+    left: 16,
+    paddingLeft: 14,
+    position: 'absolute',
+    right: 16,
+  },
+  undoText: { color: colors.white, flex: 1, fontFamily: typography.medium, fontSize: typeScale.sm, lineHeight: 20 },
+  undoButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48, minWidth: 64, paddingHorizontal: 12 },
+  undoButtonText: { color: colors.white, fontFamily: typography.bold, fontSize: typeScale.sm, lineHeight: 20 },
   center: {
     alignItems: 'center',
     flex: 1,
