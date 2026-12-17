@@ -157,6 +157,7 @@ const StateAdminFinanceScreen = () => {
         showsVerticalScrollIndicator={false}
       >
 
+        {tab === 'summary' ? (
         <StatusCard
           name="STATE FINANCE"
           meta={TAB.find((item) => item.key === tab)?.label || 'Finance'}
@@ -167,21 +168,26 @@ const StateAdminFinanceScreen = () => {
           footer={`Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
           onPress={() => setTab('withdraw')}
         />
+        ) : null}
         <MainActions actions={[
           { label: 'Commissions', icon: 'cash-outline', color: colors.blue, selected: tab === 'summary', badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
           { label: 'Transactions', icon: 'receipt-outline', color: colors.success, selected: tab === 'transactions', badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
           { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, selected: tab === 'withdrawals', badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
           { label: 'Request', icon: 'paper-plane-outline', color: colors.success, selected: tab === 'withdraw', onPress: () => setTab('withdraw') },
         ]} />
+        {tab === 'summary' ? (
         <AlertBanner
           title={withdrawals.filter((item) => item.status === 'pending').length ? `${withdrawals.filter((item) => item.status === 'pending').length} withdrawal request(s) pending` : 'Request a commission payout'}
           icon="wallet-outline"
           onPress={() => setTab(withdrawals.filter((item) => item.status === 'pending').length ? 'withdrawals' : 'withdraw')}
         />
+        ) : null}
         <ServiceGrid services={[
           { label: 'Refresh', icon: 'refresh-outline', onPress: load },
         ]} />
+        {tab === 'summary' ? (
         <PromoCard title="Request a withdrawal" subtitle="Two-factor verification is required to request a payout." actionLabel="Request" onPress={() => setTab('withdraw')} />
+        ) : null}
 
         {tab === "summary" ? (
           <PremiumCard>
