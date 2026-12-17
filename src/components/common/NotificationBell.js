@@ -13,7 +13,8 @@ const NotificationBell = ({ variant = 'dark', style }) => {
   useInterfaceLanguage();
   const navigation = useNavigation();
   const { hitSlop } = useAccessibilityPreferences();
-  const { total: unreadCount } = useUnreadActivity();
+  // Bell badge = notifications only; unread messages belong on the Messages tab.
+  const { unreadNotifications: unreadCount } = useUnreadActivity();
 
   return (
     <TouchableOpacity
@@ -42,10 +43,12 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     backgroundColor: colors.navySoft,
-    borderRadius: 19,
-    height: 38,
+    borderRadius: 24,
+    height: 48,
+    minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
-    width: 38,
+    width: 48,
   },
   buttonLight: {
     backgroundColor: colors.white,
