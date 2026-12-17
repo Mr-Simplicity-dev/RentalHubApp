@@ -289,6 +289,7 @@ const ProfileScreen = ({ navigation }) => {
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
           accessibilityLabel={ui("Go back")}
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
@@ -296,7 +297,7 @@ const ProfileScreen = ({ navigation }) => {
         </TouchableOpacity>
         <View style={styles.headerCopy}>
           <AppText style={styles.headerEyebrow}>{ui("ACCOUNT")}</AppText>
-          <AppText style={styles.headerTitle}>{ui("Profile")}</AppText>
+          <AppText accessibilityRole="header" style={styles.headerTitle}>{ui("Profile")}</AppText>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <HeadphoneSupportButton variant="light" />
@@ -313,7 +314,7 @@ const ProfileScreen = ({ navigation }) => {
         <View style={styles.avatar}>
           <UserAvatar user={user} size={72} />
           {reviewStatus === "verified" ? (
-            <View style={styles.verifiedDot}>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.verifiedDot}>
               <Icon name="checkmark" size={11} color={colors.white} />
             </View>
           ) : null}
@@ -388,7 +389,7 @@ const ProfileScreen = ({ navigation }) => {
           </View>
         ) : null}
 
-        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:12}}><Switch value={photoConsent} onValueChange={setPhotoConsent} accessibilityLabel={photoCopy.consent} /><AppText style={[styles.infoText,{flex:1}]}>{photoCopy.consent}</AppText></View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:12,minHeight:48}}><Switch value={photoConsent} onValueChange={setPhotoConsent} accessibilityLabel={photoCopy.consent} accessibilityState={{checked: photoConsent}} /><AppText style={[styles.infoText,{flex:1}]}>{photoCopy.consent}</AppText></View>
         <Button title={ui('Capture Passport Photo')} onPress={() => setShowPhotoCapture(true)} variant="outline" style={styles.marginTop}/>
         {showPhotoCapture ? <LivePassportCapture consent={photoConsent} onClose={() => setShowPhotoCapture(false)} onSaved={onPhotoSaved}/> : null}
         <Button
@@ -422,6 +423,8 @@ const ProfileScreen = ({ navigation }) => {
                 <AppText style={styles.switchDescription}>{ui("When enabled, we will ask for your biometric before restoring your saved session.")}</AppText>
               </View>
               <Switch
+                accessibilityLabel={ui("Use {value0} to unlock the app", {value0: (biometricStatus.label)})}
+                accessibilityState={{ checked: biometricStatus.enabled, disabled: biometricSaving }}
                 value={biometricStatus.enabled}
                 onValueChange={handleBiometricToggle}
                 disabled={biometricSaving}
@@ -656,11 +659,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.white,
     borderColor: colors.border,
-    borderRadius: 21,
+    borderRadius: 24,
     borderWidth: 1,
-    height: 42,
+    height: 48,
     justifyContent: 'center',
-    width: 42,
+    width: 48,
   },
   headerCopy: { alignItems: 'center', flex: 1 },
   headerEyebrow: {
@@ -808,6 +811,7 @@ const styles = StyleSheet.create({
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 48,
     justifyContent: 'space-between',
     gap: 12,
   },
