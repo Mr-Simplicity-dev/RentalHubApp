@@ -9,11 +9,17 @@ import { agentService } from '../../services/agentService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
   ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
+import { colors } from '../../theme';
 
 const AgentDashboardScreen = ({ navigation }) => {
   const { unreadMessages } = useUnreadActivity();
@@ -50,6 +56,35 @@ const AgentDashboardScreen = ({ navigation }) => {
         icon="briefcase-outline"
       />
 <PropertyProtectionEntry />
+
+      <StatusCard
+        name={String(profile?.full_name || assignment?.landlord_name || 'RentalHub Agent').toUpperCase()}
+        meta={ui('Agent')}
+        leftLabel={ui('Assignment')}
+        leftValue={assignment ? ui('Active') : ui('Pending')}
+        rightLabel={ui('Unread messages')}
+        rightValue={String(unreadMessages || 0)}
+        footer={assignment ? `${ui('Assigned to')} ${assignment.landlord_name || ui('your landlord')}` : ui('No active assignment yet')}
+        onPress={() => navigation.navigate('Messages')}
+      />
+      <MainActions actions={[
+        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, onPress: () => navigation.navigate('MyProperties') },
+        { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('AddProperty') },
+        { label: ui('Messages'), icon: 'chatbubbles-outline', color: colors.blue, badge: unreadMessages > 0 ? String(unreadMessages) : undefined, onPress: () => navigation.navigate('Messages') },
+        { label: ui('Earnings'), icon: 'trending-up-outline', color: colors.success, onPress: () => navigation.navigate('AgentEarnings') },
+      ]} />
+      <AlertBanner
+        title={assignment ? ui('Manage your delegated properties') : ui('No active assignment yet')}
+        icon={assignment ? 'business-outline' : 'alert-circle-outline'}
+        onPress={() => navigation.navigate(assignment ? 'MyProperties' : 'MyStaffIdentity')}
+      />
+      <ServiceGrid services={[
+        { label: ui('Withdrawals'), icon: 'wallet-outline', onPress: () => navigation.navigate('AgentWithdrawals') },
+        { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
+        { label: ui('Migration'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('StateMigration') },
+        { label: ui('Add Property'), icon: 'add-circle-outline', onPress: () => navigation.navigate('AddProperty') },
+      ]} />
+      <PromoCard title={ui('Grow your listings')} subtitle={ui('Publish a new listing for your landlord.')} actionLabel={ui('Add')} onPress={() => navigation.navigate('AddProperty')} />
 
       {!assignment ? (
         <DashboardNotice
