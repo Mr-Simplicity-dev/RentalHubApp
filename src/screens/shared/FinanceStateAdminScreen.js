@@ -18,6 +18,7 @@ import { financialAdminService } from '../../services/financialAdminService';
 import { getErrorMessage, pickList } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
+import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -184,6 +185,40 @@ const FinanceStateAdminScreen = () => {
           title={"State admin management"}
           subtitle={"Manage state financial admins, their commission rates and fund freezes."}
           icon="people-outline"
+        />
+
+        <StatusCard
+          name={String(user?.full_name || 'Super Finance').toUpperCase()}
+          meta={isSuperAdmin ? 'Super admin' : 'Finance'}
+          leftLabel="State admins"
+          leftValue={String(admins.length)}
+          rightLabel="Frozen funds"
+          rightValue={String(admins.filter((admin) => admin.is_funds_frozen).length)}
+          footer={`Active: ${admins.filter((admin) => admin.is_active).length} · Inactive: ${admins.filter((admin) => !admin.is_active).length}`}
+          onPress={load}
+        />
+        <MainActions actions={[
+          { label: isSuperAdmin ? 'Create' : 'Admins', icon: 'person-add-outline', color: colors.success, onPress: isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load },
+          { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: load },
+          { label: 'Admins', icon: 'people-outline', color: colors.blue, badge: admins.length ? String(admins.length) : undefined, onPress: load },
+          { label: 'Frozen', icon: 'lock-closed-outline', color: colors.success, badge: admins.filter((admin) => admin.is_funds_frozen).length ? String(admins.filter((admin) => admin.is_funds_frozen).length) : undefined, onPress: load },
+        ]} />
+        <AlertBanner
+          title={admins.filter((admin) => admin.is_funds_frozen).length ? `${admins.filter((admin) => admin.is_funds_frozen).length} admin fund(s) frozen` : 'No frozen admin funds'}
+          icon="people-outline"
+          onPress={load}
+        />
+        <ServiceGrid services={[
+          { label: 'Create admin', icon: 'person-add-outline', onPress: isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load },
+          { label: 'Refresh', icon: 'refresh-outline', onPress: load },
+          { label: 'Active', icon: 'checkmark-circle-outline', badge: String(admins.filter((admin) => admin.is_active).length), onPress: load },
+          { label: 'Frozen', icon: 'lock-closed-outline', badge: String(admins.filter((admin) => admin.is_funds_frozen).length), onPress: load },
+        ]} />
+        <PromoCard
+          title={isSuperAdmin ? 'Create a state admin' : 'Review state admins'}
+          subtitle="Manage state financial admins, their commission rates and fund freezes."
+          actionLabel={isSuperAdmin ? 'Create' : 'Refresh'}
+          onPress={isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load}
         />
 
         {isSuperAdmin ? (
