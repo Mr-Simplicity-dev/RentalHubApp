@@ -107,8 +107,21 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
     await Notifications.getExpoPushTokenAsync({ projectId })
   ).data;
   const installationId = await AsyncStorage.getItem(INSTALLATION_KEY).catch(() => null);
+  let fcmToken = null;
+  let voipToken = null;
+  try {
+    const deviceToken = await Notifications.getDevicePushTokenAsync();
+    if (Platform.OS === 'android') fcmToken = deviceToken?.data || null;
+  } catch {}
+  try {
+    if (Platform.OS === 'ios' && NativeModules.RentalHubVoIP?.getVoIPToken) {
+      voipToken = await NativeModules.RentalHubVoIP.getVoIPToken();
+    }
+  } catch {}
   const response = await api.post('/notifications/devices', {
     token,
+    fcm_token: fcmToken,
+    voip_token: voipToken,
     platform: Platform.OS,
     installation_id: installationId || undefined,
     device_id: [Device.brand, Device.modelName, Device.osBuildId]
