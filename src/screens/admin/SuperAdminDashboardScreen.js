@@ -31,7 +31,6 @@ import PropertyRequestWorkflowSection from '../../components/admin/PropertyReque
 import {
   ActionRow,
   AlertBanner,
-  DashboardHero,
   MainActions,
   PromoCard,
   ServiceGrid,
@@ -3490,17 +3489,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
     >
-      {section !== 'overview' ? (
-      <DashboardHero
-        eyebrow="PLATFORM OPERATIONS"
-        title="Super Admin"
-        subtitle="Review approvals, monitor services and manage platform settings."
-        icon="shield-checkmark-outline"
-        onRefresh={() => loadSection(section, true)}
-        tourTarget="super_overview"
-
-      />
-      ) : null}
       <AdminAccountActions navigation={navigation} />
       {section !== 'overview' ? (
       <ActionRow
