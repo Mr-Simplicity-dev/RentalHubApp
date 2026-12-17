@@ -7,12 +7,14 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
-  ActionRow,
+  AlertBanner,
   DashboardHero,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  PromoCard,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -66,13 +68,35 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
         onRefresh={loadStats}
       />
 
+      <StatusCard
+        name={'TRANSPORTATION DESK'}
+        meta={'Transport Operations'}
+        leftLabel={cards[0].label}
+        leftValue={cards[0].value}
+        rightLabel={cards[1].label}
+        rightValue={cards[1].value}
+        footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
+        onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })}
+      />
+      <MainActions actions={[
+        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Active Trips', icon: 'car-outline', color: colors.success, badge: cards[1].value !== '-' ? String(cards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Pending', icon: 'time-outline', color: colors.blue, badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Revenue', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+      ]} />
+      <AlertBanner title={'Review pending transportation bookings'} icon="car-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })} />
+      <ServiceGrid services={[
+        { label: 'Booking Queue', icon: 'list-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Bookings', icon: 'calendar-outline', badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Active Trips', icon: 'car-outline', badge: cards[1].value !== '-' ? String(cards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Pending', icon: 'time-outline', badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Revenue', icon: 'cash-outline', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
+      ]} />
+      <PromoCard title={'Transportation desk'} subtitle={'Monitor bookings, trips, dispatches and revenue.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })} />
+
       <TransportShortcuts navigation={navigation} />
 
-      <MetricGrid>
-        {cards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
 
       <DashboardSection title={"Mobile workspaces"}>
         <WorkspaceBoard
