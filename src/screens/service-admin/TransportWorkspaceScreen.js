@@ -52,12 +52,31 @@ export function TransportAlertBell({ service = 'transport' }) {
   );
 }
 
-export function TransportShortcuts({ navigation, service = 'transport' }) {
-  const { data } = useTransportAlerts(service);
-  const count = data?.unread ?? 0;
-  return (
-  );
+export function TransportShortcuts() {
+  // Was an empty (invalid) return; shortcuts now live in the workspace
+  // screen itself. Kept as a no-op export for any existing import.
+  return null;
 }
+
+// Unread conversations only. The Messages badge must never show the total
+// ticket count; if the backend gives no unread signal, show no badge
+// rather than a misleading total.
+const unreadTicketCount = (messages) => {
+  if (!messages) return 0;
+  const topLevel = [messages.unread_messages, messages.unread_count, messages.unread]
+    .find((value) => value !== undefined && value !== null);
+  if (topLevel !== undefined) {
+    const count = Number(topLevel);
+    return Number.isFinite(count) ? Math.max(0, count) : 0;
+  }
+  if (!Array.isArray(messages.tickets)) return 0;
+  return messages.tickets.reduce((sum, ticket) => {
+    const perTicket = Number(ticket?.unread_count ?? ticket?.unread_messages ?? NaN);
+    if (Number.isFinite(perTicket)) return sum + Math.max(0, perTicket);
+    if (ticket?.is_read === false || ticket?.unread === true || ticket?.has_unread === true) return sum + 1;
+    return sum;
+  }, 0);
+};
 
 function BookingContext({ id, service }) {
   const [booking, setBooking] = useState(null);
@@ -181,7 +200,7 @@ export default function TransportWorkspaceScreen({ route }) {
         onPress={() => setView('alerts')}
       />
       <MainActions actions={[
-        { label: 'Messages', icon: 'mail-outline', color: colors.blue, selected: view === 'messages', badge: messages?.tickets?.length ? String(messages.tickets.length) : undefined, onPress: () => setView('messages') },
+        { label: 'Messages', icon: 'mail-outline', color: colors.blue, selected: view === 'messages', badge: unreadTicketCount(messages) ? String(toBadge(unreadTicketCount(messages))) : undefined, onPress: () => setView('messages') },
         { label: 'Alerts', icon: 'notifications-outline', color: colors.success, selected: view === 'alerts', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: refresh },
         { label: 'Reload', icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },

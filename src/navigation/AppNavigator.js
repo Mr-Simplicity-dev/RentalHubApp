@@ -6,8 +6,10 @@ import SupportLanguageScreen from '../screens/shared/SupportLanguageScreen';
 import { translateUi as ui } from '../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../i18n/useInterfaceLanguage';
 import useUnreadActivity from '../hooks/useUnreadActivity';
-import React, { useContext, useEffect } from 'react';
-import { AppState, BackHandler, Linking, Platform } from 'react-native';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { AppState, BackHandler, Linking, Platform, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import AppText from '../components/common/AppText';
 import BrandSplash from '../components/brand/BrandSplash';
 import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
@@ -384,7 +386,7 @@ const tabIcon = (routeName, focused, color, size) => {
   if (routeName === 'DashboardTab') iconName = focused ? 'grid' : 'grid-outline';
   if (routeName === 'ProfileTab') iconName = focused ? 'person-circle' : 'person-circle-outline';
   if (routeName === 'Applications') iconName = focused ? 'document-text' : 'document-text-outline';
-  if (routeName === 'Messages') iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
+  if (routeName === 'Messages') iconName = focused ? 'mail' : 'mail-outline';
   const icon = <Icon name={iconName} size={size} color={color} />;
   const targetId = TAB_TOUR_TARGETS[routeName];
   // Tour targets belong on the tab buttons themselves. Wrapping the whole
@@ -532,6 +534,7 @@ const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Na
   </Stack.Navigator>); };
 
 const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useUnreadActivity(); const insets = useSafeAreaInsets(); return (<Tab.Navigator
+    initialRouteName="DashboardTab"
     screenOptions={({ route }) => ({
       tabBarIcon: ({ focused, color, size }) => tabIcon(route.name, focused, color, size),
       tabBarActiveTintColor: colors.blue,
@@ -1073,12 +1076,51 @@ const ZonalAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
+// Audit item 6: an unrecognised user_type must never silently land on
+// another role's dashboard (previously TenantRoot, which then fired landlord
+// stats calls). Show a safe holding screen with Profile (where MFA/account
+// issues are resolved) and sign-out instead.
+const UnknownRoleScreen = ({ navigation }) => {
+  useInterfaceLanguage();
+  const { logout } = useContext(AuthContext);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.surface || colors.white }}>
+      <AppText accessibilityRole="header" style={{ fontFamily: typography.bold, fontSize: typeScale.xl, color: colors.ink, textAlign: 'center', marginBottom: 12 }}>
+        {ui('We could not load your dashboard')}
+      </AppText>
+      <AppText style={{ color: colors.muted, textAlign: 'center', marginBottom: 24 }}>
+        {ui('Your account type is not recognised yet. Please check your profile, or sign out and sign in again. If this continues, contact support.')}
+      </AppText>
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={() => navigation.navigate('Profile')}
+        style={{ backgroundColor: colors.blue, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24, marginBottom: 12 }}>
+        <AppText style={{ color: colors.white, fontFamily: typography.semibold }}>{ui('Open profile')}</AppText>
+      </TouchableOpacity>
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={() => logout()}
+        style={{ borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 }}>
+        <AppText style={{ color: colors.ink, fontFamily: typography.semibold }}>{ui('Sign out')}</AppText>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const UnknownRoleRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator screenOptions={screenOptions}>
+    <Stack.Screen name="UnknownRole" component={UnknownRoleScreen} options={{ headerShown: false }} />
+    <Stack.Screen name="Profile" component={ProfileScreen} />
+    <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
+    {commonInfoScreens()}
+  </Stack.Navigator>); };
+
 const RoleRouter = ({ userType }) => {
   useInterfaceLanguage();
   const normalizedUserType = String(userType || '').trim().toLowerCase();
 
   switch (normalizedUserType) {
     case 'tenant':
+    case 'user':
       return <TenantRoot />;
     case 'landlord':
       return <LandlordRoot />;
@@ -1133,13 +1175,82 @@ const RoleRouter = ({ userType }) => {
     case 'zonal_admin':
       return <ZonalAdminRoot />;
     default:
-      return <TenantRoot />;
+      return <UnknownRoleRoot />;
   }
 };
+
+const NAV_STATE_VERSION = 1;
+const NAV_STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const navStateKey = (user) =>
+  user?.id && user?.user_type
+    ? `rentalhub.navState.v1:${encodeURIComponent(String(user.id))}:${encodeURIComponent(String(user.user_type).trim().toLowerCase())}`
+    : null;
 
 const AppNavigator = () => {
   useInterfaceLanguage();
   const { isAuthenticated, user } = useContext(AuthContext);
+  // Audit item 6: restore the last navigation state for THIS user + role
+  // only. `navStateReady` holds the splash until the (fast, local) read
+  // finishes so the container never mounts twice with different states.
+  const persistNavState =
+    isAuthenticated && !user?.registration_payment_required
+      ? navStateKey(user)
+      : null;
+  const [initialNavState, setInitialNavState] = useState(undefined);
+  const [navStateReady, setNavStateReady] = useState(() => !persistNavState);
+  const navSaveTimerRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setNavStateReady(false);
+    setInitialNavState(undefined);
+    if (!persistNavState) {
+      setNavStateReady(true);
+      return undefined;
+    }
+    (async () => {
+      try {
+        // A deep/payment-return link must win over a restored stack.
+        const [raw, initialUrl] = await Promise.all([
+          AsyncStorage.getItem(persistNavState),
+          Linking.getInitialURL().catch(() => null),
+        ]);
+        if (!cancelled && raw && !initialUrl) {
+          const parsed = JSON.parse(raw);
+          const fresh =
+            parsed?.version === NAV_STATE_VERSION &&
+            parsed?.state &&
+            Date.now() - Number(parsed.savedAt || 0) < NAV_STATE_MAX_AGE_MS;
+          if (fresh) setInitialNavState(parsed.state);
+        }
+      } catch {
+        // Corrupt/unreadable saved state: start from the role dashboard.
+      } finally {
+        if (!cancelled) setNavStateReady(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [persistNavState]);
+
+  const handleNavStateChange = (state) => {
+    if (!persistNavState || !state) return;
+    if (navSaveTimerRef.current) clearTimeout(navSaveTimerRef.current);
+    navSaveTimerRef.current = setTimeout(() => {
+      try {
+        // JSON round-trip drops functions/non-serializable params.
+        const raw = JSON.stringify({
+          version: NAV_STATE_VERSION,
+          savedAt: Date.now(),
+          state: JSON.parse(JSON.stringify(state)),
+        });
+        if (raw.length <= 256 * 1024) {
+          AsyncStorage.setItem(persistNavState, raw).catch(() => {});
+        }
+      } catch {
+        // Persistence is best-effort; navigation itself is unaffected.
+      }
+    }, 400);
+  };
 
   useEffect(() => {
     let recovering = false;
@@ -1210,13 +1321,20 @@ const AppNavigator = () => {
     return () => subscription.remove();
   }, []);
 
+  if (!navStateReady) {
+    return <BrandSplash showProgressPercent={false} />;
+  }
+
   return (
     <NavigationContainer
-      // Keying on the auth state forces a brand-new navigator on sign-in and
-      // sign-out, so logging out can never leave a stale admin stack on screen.
-      key={isAuthenticated ? 'authenticated' : 'guest'}
+      // Keying on user + role forces a brand-new navigator on sign-in,
+      // sign-out, impersonation and role change, so no stale stack from
+      // another account/role can remain on screen or be restored.
+      key={persistNavState || (isAuthenticated ? 'authenticated' : 'guest')}
       ref={navigationRef}
       linking={linkingConfig}
+      initialState={initialNavState}
+      onStateChange={handleNavStateChange}
       fallback={<BrandSplash showProgressPercent={false} />}>
       {isAuthenticated ? user?.registration_payment_required ? <Stack.Navigator screenOptions={{headerShown:false}}><Stack.Screen name="RegistrationPayment" component={RegistrationPaymentScreen}/></Stack.Navigator> : <RoleRouter userType={user?.user_type} /> : <GuestStack />}
     </NavigationContainer>

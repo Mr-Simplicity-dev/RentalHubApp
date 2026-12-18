@@ -18,6 +18,7 @@ import {
   getTourStepsForRole,
   getTourStepsForWorkflow,
   getTourWorkflowCatalog,
+  isTourEligibleRole,
   TOUR_PROMPT_INTERVAL_DAYS,
   TOUR_VERSION,
 } from '../config/tourConfig';
@@ -128,6 +129,8 @@ export const TourProvider = ({ children }) => {
   const stepStartedAt = useRef(Date.now());
 
   const role = getEffectiveTourRole(user);
+  // Admin/staff roles get no guided tour at all (audit item 20).
+  const tourEligible = isTourEligibleRole(role);
   const allSteps = useMemo(
     () => getTourStepsForRole(role, language),
     [language, role]
@@ -374,7 +377,7 @@ export const TourProvider = ({ children }) => {
   }, [getTargetAvailability, waitForTarget]);
 
   const recordEvent = useCallback(async (eventType, details = {}) => {
-    if (!isAuthenticated || !user) return null;
+    if (!isAuthenticated || !user || !tourEligible) return null;
 
     const nextSequence = sessionId.current
       ? sequenceNumber.current + 1
@@ -446,7 +449,7 @@ export const TourProvider = ({ children }) => {
       console.warn('Unable to sync tour event:', error?.message || error);
       return null;
     }
-  }, [dashboardType, isAuthenticated, role, user]);
+  }, [dashboardType, isAuthenticated, role, tourEligible, user]);
 
   const persistProgress = useCallback(async ({
     index = currentStepRef.current,
@@ -508,7 +511,7 @@ export const TourProvider = ({ children }) => {
   }, [getStepList]);
 
   useEffect(() => {
-    if (!isAuthenticated || !user?.id) {
+    if (!isAuthenticated || !user?.id || !tourEligible) {
       setWelcomeVisible(false);
       setWalkthroughVisible(false);
       setCurrentStep(0);
@@ -563,7 +566,7 @@ export const TourProvider = ({ children }) => {
     return () => {
       cancelled = true;
     };
-  }, [buildResumeCandidate, dashboardType, isAuthenticated, recordEvent, user?.id]);
+  }, [buildResumeCandidate, dashboardType, isAuthenticated, recordEvent, tourEligible, user?.id]);
 
   const saveDismissal = useCallback(async () => {
     if (!user?.id) return;
@@ -574,6 +577,8 @@ export const TourProvider = ({ children }) => {
   }, [dashboardType, user?.id]);
 
   const startTour = useCallback((options = {}) => {
+    // No auto-prompt, resume or replay for admin/staff roles.
+    if (!tourEligible) return;
     const shouldResume = options.resume === true || (
       options.resume !== false &&
       !options.replay &&
@@ -619,7 +624,7 @@ export const TourProvider = ({ children }) => {
         workflowId,
       }
     );
-  }, [getStepList, persistProgress, recordEvent, resumeState]);
+  }, [getStepList, persistProgress, recordEvent, resumeState, tourEligible]);
 
   const finishTour = useCallback(async (eventType) => {
     const relevantSteps = stepsRef.current;
@@ -888,6 +893,7 @@ export const TourProvider = ({ children }) => {
     startTour,
     steps,
     targetRegistryVersion,
+    tourEligible,
     tourState,
     waitForTarget,
     walkthroughVisible,
@@ -919,6 +925,7 @@ export const TourProvider = ({ children }) => {
     startTour,
     steps,
     targetRegistryVersion,
+    tourEligible,
     tourState,
     waitForTarget,
     walkthroughVisible,

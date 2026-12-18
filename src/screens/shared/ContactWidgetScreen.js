@@ -559,8 +559,8 @@ const ContactWidgetScreen = ({ navigation, route }) => {
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.menuRow} onPress={() => openSafeExternalUrl('mailto:support@rentalhub.com.ng')}>
-        <View style={[styles.menuIcon, { backgroundColor: '#EDE9FE' }]}>
-          <Icon name="mail-outline" size={20} color="#7C3AED" />
+        <View style={[styles.menuIcon, { backgroundColor: colors.sky }]}>
+          <Icon name="mail-outline" size={20} color={colors.navySoft} />
         </View>
         <View style={styles.menuRowText}>
           <AppText style={styles.menuRowTitle}>{ui("Email support")}</AppText>

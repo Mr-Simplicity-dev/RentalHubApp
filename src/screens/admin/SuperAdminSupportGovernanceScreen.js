@@ -52,7 +52,7 @@ const SuperAdminSupportGovernanceScreen = ({ navigation }) => {
   const summaryCards = [
     { label: "Total Tickets", value: String(summary.total_tickets ?? 0), icon: 'chatbox-ellipses-outline', color: colors.blue },
     { label: "Active", value: String(summary.active_tickets ?? 0), icon: 'time-outline', color: '#A66B00' },
-    { label: "Escalated", value: String(summary.escalated_tickets ?? 0), icon: 'arrow-up-circle-outline', color: '#7C3AED' },
+    { label: "Escalated", value: String(summary.escalated_tickets ?? 0), icon: 'arrow-up-circle-outline', color: colors.navySoft },
     { label: "SLA Breached", value: String(summary.breached_sla ?? 0), icon: 'warning-outline', color: colors.danger },
     { label: "Unassigned", value: String(summary.unassigned_active ?? 0), icon: 'person-remove-outline', color: colors.warning },
   ];

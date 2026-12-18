@@ -55,7 +55,22 @@ object IncomingCalls {
   private fun manager(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
   private fun identifier(id: String) = "call:$id".hashCode()
   private fun validId(id: String) = id.matches(Regex("[0-9a-fA-F-]{36}"))
-  fun expiry(data: JSONObject): Long = try { java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC"); isLenient = false }.parse(data.optString("expiresAt"))?.time ?: 0L } catch (_: Exception) { 0L }
+  fun expiry(data: JSONObject): Long {
+    val raw = data.optString("expiresAt").trim()
+    if (raw.isEmpty()) return 0L
+    // Accept ISO-8601 with or without fractional seconds / offset; the old
+    // single SSS'Z' pattern silently dropped otherwise-valid calls.
+    try { return java.time.Instant.parse(raw).toEpochMilli() } catch (_: Exception) {}
+    try { return java.time.OffsetDateTime.parse(raw).toInstant().toEpochMilli() } catch (_: Exception) {}
+    for (pattern in listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")) {
+      try {
+        return java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+          .apply { timeZone = java.util.TimeZone.getTimeZone("UTC"); isLenient = false }
+          .parse(raw)?.time ?: 0L
+      } catch (_: Exception) {}
+    }
+    return 0L
+  }
   fun foreground(c: Context): Boolean {
     val power = c.getSystemService(Context.POWER_SERVICE) as PowerManager
     val keyguard = c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
@@ -238,7 +253,9 @@ object IncomingCalls {
     }
   }
   @Synchronized fun close(c: Context, id: String) {
-    releaseRingWakeLock()
+    // Only release the ring wake lock when closing the call that holds it;
+    // a stale close for an old call must not cut a live ring short.
+    if (current(c)?.optString("callId") == id) releaseRingWakeLock()
     if (!validId(id)) return
     if (Build.VERSION.SDK_INT < 26) {
       val timeout = pending(c, id, "expire", false)

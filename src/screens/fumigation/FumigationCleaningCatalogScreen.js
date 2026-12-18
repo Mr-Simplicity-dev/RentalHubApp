@@ -14,7 +14,7 @@ const SERVICE_CATEGORIES = [
     get "description"() { return ui("Professional pest control and fumigation for residential and commercial properties."); },
     priceRange: '₦15,000 - ₦150,000',
     icon: 'bug-outline',
-    color: '#7C3AED',
+    color: colors.navySoft,
   },
   {
     id: 'cleaning',

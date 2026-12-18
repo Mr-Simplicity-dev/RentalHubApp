@@ -8,6 +8,7 @@
 @property (nonatomic, strong) PKPushRegistry *registry;
 @property (nonatomic, strong) CXProvider *provider;
 @property (nonatomic, strong) NSMutableDictionary<NSUUID *, NSDictionary *> *calls;
+@property (nonatomic, strong) NSMutableSet<NSUUID *> *answered;
 @end
 
 @implementation RentalHubVoIP
@@ -20,6 +21,7 @@ static RentalHubVoIP *sharedInstance;
   dispatch_once(&once, ^{
     sharedInstance = [RentalHubVoIP new];
     sharedInstance.calls = [NSMutableDictionary dictionary];
+    sharedInstance.answered = [NSMutableSet set];
     CXProviderConfiguration *config = [[CXProviderConfiguration alloc] initWithLocalizedName:@"Amana RentalHub NG"];
     config.supportsVideo = YES;
     config.maximumCallsPerCallGroup = 1;
@@ -32,6 +34,29 @@ static RentalHubVoIP *sharedInstance;
   });
 }
 + (NSString *)voipToken { return [[NSUserDefaults standardUserDefaults] stringForKey:@"rentalhub_voip_token"]; }
++ (BOOL)isOwnCallUUID:(NSUUID *)uuid {
+  return uuid != nil && sharedInstance.calls[uuid] != nil;
+}
+// JS reports a call finished elsewhere (answered on another device,
+// rejected, missed, ended) so CallKit stops ringing on this phone.
++ (void)reportEndedForCallId:(NSString *)callId reason:(NSString *)reason {
+  if (!sharedInstance || callId.length == 0) return;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    for (NSUUID *uuid in [sharedInstance.calls allKeys]) {
+      NSDictionary *data = sharedInstance.calls[uuid];
+      if ([[NSString stringWithFormat:@"%@", data[@"callId"] ?: @""] isEqualToString:callId]) {
+        CXCallEndedReason endedReason = [reason isEqualToString:@"unanswered"]
+          ? CXCallEndedReasonUnanswered : CXCallEndedReasonRemoteEnded;
+        [sharedInstance.provider reportCallWithUUID:uuid endedAtDate:[NSDate date] reason:endedReason];
+        [sharedInstance.calls removeObjectForKey:uuid];
+        [sharedInstance.answered removeObject:uuid];
+      }
+    }
+  });
+}
+RCT_EXPORT_METHOD(reportEnded:(NSString *)callId reason:(NSString *)reason) {
+  [RentalHubVoIP reportEndedForCallId:callId reason:reason ?: @""];
+}
 RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   resolve([RentalHubVoIP voipToken] ?: [NSNull null]);
 }
@@ -59,8 +84,30 @@ RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTProm
   update.supportsHolding = NO; update.supportsGrouping = NO; update.supportsUngrouping = NO; update.supportsDTMF = NO;
   // Apple requires reporting every VoIP push to CallKit immediately.
   [self.provider reportNewIncomingCallWithUUID:uuid update:update completion:^(NSError *error) { completion(); }];
+  // Expire the CallKit call with the ringing window so a missed/cancelled
+  // call does not ring forever if no ended event arrives.
+  NSTimeInterval delay = 45;
+  NSString *expiresAt = data[@"expiresAt"];
+  if ([expiresAt isKindOfClass:[NSString class]] && expiresAt.length > 0) {
+    NSISO8601DateFormatter *formatter = [NSISO8601DateFormatter new];
+    formatter.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+    NSDate *expiry = [formatter dateFromString:expiresAt];
+    if (!expiry) {
+      formatter.formatOptions = NSISO8601DateFormatWithInternetDateTime;
+      expiry = [formatter dateFromString:expiresAt];
+    }
+    if (expiry) delay = MAX(1, MIN(90, [expiry timeIntervalSinceNow]));
+  }
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+    if (self.calls[uuid] && ![self.answered containsObject:uuid]) {
+      [self.provider reportCallWithUUID:uuid endedAtDate:[NSDate date] reason:CXCallEndedReasonUnanswered];
+      [self.calls removeObjectForKey:uuid];
+    }
+  });
 }
 - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAction *)action {
+  [self.answered addObject:action.callUUID];
   NSDictionary *data = self.calls[action.callUUID] ?: @{};
   [[NSNotificationCenter defaultCenter] postNotificationName:@"RentalHubCallAnswered" object:nil userInfo:data];
   if (self.bridge) [self sendEventWithName:@"RentalHubCallAnswered" body:data];
@@ -71,6 +118,7 @@ RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTProm
   [[NSNotificationCenter defaultCenter] postNotificationName:@"RentalHubCallEnded" object:nil userInfo:data];
   if (self.bridge) [self sendEventWithName:@"RentalHubCallEnded" body:data];
   [self.calls removeObjectForKey:action.callUUID];
+  [self.answered removeObject:action.callUUID];
   [action fulfill];
 }
 - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession *)audioSession {
@@ -83,5 +131,5 @@ RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTProm
   [UIApplication sharedApplication].idleTimerDisabled = NO;
   [audioSession setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
 }
-- (void)providerDidReset:(CXProvider *)provider { [self.calls removeAllObjects]; }
+- (void)providerDidReset:(CXProvider *)provider { [self.calls removeAllObjects]; [self.answered removeAllObjects]; }
 @end

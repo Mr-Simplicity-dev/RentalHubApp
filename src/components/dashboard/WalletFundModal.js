@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   methodTitle: { color: '#0f172a', fontSize: typeScale.sm, lineHeight: 20, fontWeight: '700' },
   methodText: { color: '#64748b', fontSize: typeScale.xs, lineHeight: 18, marginTop: 2 },
   switchLink: { marginTop: 4, alignItems: 'center' },
-  switchText: { color: '#4f46e5', fontWeight: '600', fontSize: typeScale.xs, lineHeight: 18 },
+  switchText: { color: colors.blue, fontWeight: '600', fontSize: typeScale.xs, lineHeight: 18 },
 });
 
 export default WalletFundModal;

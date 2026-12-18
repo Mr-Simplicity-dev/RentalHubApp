@@ -1670,7 +1670,7 @@ const styles = StyleSheet.create({
   },
   bossCallBtn: {
     alignItems: 'center',
-    backgroundColor: '#4f46e5',
+    backgroundColor: colors.blue,
     borderRadius: 10,
     flexDirection: 'row',
     gap: 5,
@@ -1851,13 +1851,13 @@ const styles = StyleSheet.create({
     fontSize: typeScale.sm,
   },
   supervisorTag: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: colors.surfaceBlue,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   supervisorTagText: {
-    color: '#4338ca',
+    color: colors.navySoft,
     fontFamily: typography.semibold,
     fontSize: 10,
   },

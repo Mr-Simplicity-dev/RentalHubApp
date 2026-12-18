@@ -27,7 +27,7 @@ import AppText from '../../components/common/AppText';
 const ProfileScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user, updateUser, logout } = useContext(AuthContext);
-  const { replayTour } = useTour();
+  const { replayTour, tourEligible } = useTour();
   const [saving, setSaving] = useState(false);
   const [biometricSaving, setBiometricSaving] = useState(false);
   const [biometricStatus, setBiometricStatus] = useState({
@@ -195,7 +195,9 @@ const ProfileScreen = ({ navigation }) => {
       });
       const nextUser = pickObject(response, ['data']);
       if (nextUser) {
-        await updateUser(nextUser);
+        // Merge: a partial profile response must not drop fields it did
+        // not return (photo, user_type, verification state, ...).
+        await updateUser({ ...user, ...nextUser });
       }
       Toast.show({ type: 'success', text1: ui("Profile updated") });
     } catch (error) {
@@ -565,12 +567,14 @@ const ProfileScreen = ({ navigation }) => {
           variant="outline"
           onPress={() => navigation.navigate('Settings')}
         />
-        <Button
-          title={ui("Replay App Tour")}
-          variant="outline"
-          style={styles.marginTop}
-          onPress={replayTour}
-        />
+        {tourEligible ? (
+          <Button
+            title={ui("Replay App Tour")}
+            variant="outline"
+            style={styles.marginTop}
+            onPress={replayTour}
+          />
+        ) : null}
         <Button
           title={ui("Notifications")}
           variant="outline"

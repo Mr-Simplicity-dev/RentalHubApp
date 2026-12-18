@@ -78,11 +78,19 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     return () => clearTimeout(timer);
   }, [lockedCallId, answeredLockedId, activeCall?.callId, activeCall?.status, authLoading, isAuthenticated, nativeCalls]);
 
+  // Audit item 2: a cached authenticated start must not sit through the
+  // 3.2s brand intro — AuthContext restores the session immediately, so
+  // drop the splash as soon as that restore lands. The timed intro remains
+  // only for signed-out starts.
   useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      setShowSplash(false);
+      return undefined;
+    }
     if (!fontsReady) return undefined;
     const timer = setTimeout(() => setShowSplash(false), APP_INTRO_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [fontsReady]);
+  }, [fontsReady, authLoading, isAuthenticated]);
 
   useEffect(() => {
     trackMobileEvent('app_opened', { source: 'native_app_root' });

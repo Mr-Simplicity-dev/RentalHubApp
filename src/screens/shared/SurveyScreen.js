@@ -17,7 +17,7 @@ import { getErrorMessage } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 
-const SurveyScreen = ({ navigation }) => {
+const SurveyScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [phase, setPhase] = useState('loading'); // loading | info | question | partADone | finished | error
   const [status, setStatus] = useState(null);
@@ -32,6 +32,8 @@ const SurveyScreen = ({ navigation }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const startTimeRef = useRef(Date.now());
   const saveTimerRef = useRef(null);
+  const dirtyRef = useRef(false);
+  const latestSaveRef = useRef({ id: null, answers: null });
   const saveQueueRef = useRef(Promise.resolve());
   const submittingRef = useRef(false);
   const saveAnswers = (id, snapshot) => {
@@ -55,14 +57,27 @@ const SurveyScreen = ({ navigation }) => {
     return [];
   }, [current, questions, interfaceLanguage]);
 
-  useEffect(() => () => clearTimeout(saveTimerRef.current), []);
+  // Flush a pending autosave on unmount instead of dropping the last answer
+  // typed/tapped within the debounce window.
+  useEffect(() => () => {
+    clearTimeout(saveTimerRef.current);
+    if (dirtyRef.current && latestSaveRef.current.id) {
+      void saveAnswers(latestSaveRef.current.id, latestSaveRef.current.answers).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!responseId || Object.keys(answers).length === 0) return;
+    latestSaveRef.current = { id: responseId, answers };
+    if (!dirtyRef.current) return; // freshly loaded snapshot: nothing to save
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveAnswers(responseId, answers)
-        .catch(() => {});
+        .then(() => { dirtyRef.current = false; })
+        .catch(() => {
+          Toast.show({ type: 'error', text1: ui('Could not save'), text2: ui('Please check your answers and try again.') });
+        });
     }, 1200);
   }, [answers, responseId]);
 
@@ -76,7 +91,7 @@ const SurveyScreen = ({ navigation }) => {
         setPhase('info');
         return;
       }
-      const defRes = await surveyService.getDefinition({ type: st.survey_type || 'tenant', lang: ['en','ha','yo','ig'].includes(interfaceLanguage)?interfaceLanguage:'en' });
+      const defRes = await surveyService.getDefinition({ type: st.survey_type || route?.params?.surveyType || 'tenant', lang: ['en','ha','yo','ig'].includes(interfaceLanguage)?interfaceLanguage:'en' });
       const defQuestions = defRes?.data?.questions || [];
       setQuestions(defQuestions);
       setSurveyNotice(defRes?.data?.notice || '');
@@ -91,7 +106,25 @@ const SurveyScreen = ({ navigation }) => {
       startTimeRef.current = Date.now();
 
       const partADone = st.part_a_done || Boolean(response.part_a_completed_at);
-      const remaining = st.chunk?.gate ? defQuestions.filter(q => (st.chunk.next_keys || []).includes(q.key)) : buildRemaining(defQuestions, savedAnswers, partADone ? 'full' : 'gate');
+      dirtyRef.current = false;
+      // A resumed screened-out answer must end the survey again, not force
+      // the remaining questions.
+      setScreenedOut(defQuestions.some(q => q.endsOn
+        && savedAnswers[q.key] !== undefined
+        && String(savedAnswers[q.key]) === String(q.endsOn)));
+      let remaining;
+      if (st.chunk?.gate) {
+        // Compulsory chunk: exactly the next unanswered questions, in the
+        // server's order, never more than five in one gate.
+        const byKey = new Map(defQuestions.map(q => [q.key, q]));
+        const ordered = (st.chunk.next_keys || []).map(key => byKey.get(key)).filter(Boolean);
+        remaining = buildRemaining(ordered, savedAnswers, 'chunk').slice(0, 5);
+        if (!remaining.length) {
+          remaining = buildRemaining(defQuestions, savedAnswers, partADone ? 'full' : 'gate').slice(0, 5);
+        }
+      } else {
+        remaining = buildRemaining(defQuestions, savedAnswers, partADone ? 'full' : 'gate');
+      }
 
       if (stage === 'gate' && partADone) {
         setPhase('info');
@@ -120,11 +153,13 @@ const SurveyScreen = ({ navigation }) => {
     const pool =
       mode === 'gate'
         ? defQuestions.filter((q) => q.part === 'A')
-        : defQuestions.filter((q) => !(q.key in savedAnswers));
+        : defQuestions;
     return pool.filter((q) => {
       const existing = savedAnswers[q.key];
       if (Array.isArray(existing)) return existing.length === 0;
-      return existing === undefined || existing === null || existing === '';
+      // Whitespace-only text is not an answer; 0 / false are answers.
+      return existing === undefined || existing === null
+        || (typeof existing === 'string' && existing.trim() === '');
     });
   };
 
@@ -137,9 +172,11 @@ const SurveyScreen = ({ navigation }) => {
     if (!responseId) return;
     clearTimeout(saveTimerRef.current);
     await saveAnswers(responseId, answers);
+    dirtyRef.current = false;
   };
 
   const setValue = (key, value) => {
+    dirtyRef.current = true;
     setAnswers((prev) => ({ ...prev, [key]: value }));
     const q = questions.find((item) => item.key === key);
     if (
@@ -251,13 +288,13 @@ const SurveyScreen = ({ navigation }) => {
     return (
       <PremiumCenter
         icon="checkmark-circle-outline"
-        title={status?.completed ? ui("Survey completed") : 'Nothing to complete'}
+        title={status?.completed ? ui("Survey completed") : ui('Nothing to complete')}
         message={
           status?.completed
-            ? 'Thank you for completing the Amana RentalHub NG survey.'
+            ? ui('Thank you for completing the Amana RentalHub NG survey.')
             : status?.exempt
-              ? 'Your account is not required to complete the survey.'
-              : 'There is no active survey for you right now.'
+              ? ui('Your account is not required to complete the survey.')
+              : ui('There is no active survey for you right now.')
         }
         actionLabel={ui("Back to dashboard")}
         onAction={() => navigation.goBack()}
@@ -382,7 +419,7 @@ const SurveyScreen = ({ navigation }) => {
           ) : null}
 
           <PremiumButton
-            title={index === queue.length - 1 ? (status?.part_a_done ? 'Finish survey' : 'Complete part A') : ui("Next")}
+            title={index === queue.length - 1 ? (status?.chunk?.gate ? ui('Continue survey') : status?.part_a_done ? ui('Finish survey') : ui('Complete part A')) : ui("Next")}
             onPress={next}
             loading={busy}
             disabled={busy || (current?.required !== false && !answered)}

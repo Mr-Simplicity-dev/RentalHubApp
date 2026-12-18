@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  chipActive: { backgroundColor: '#4f46e5', borderColor: '#4f46e5' },
+  chipActive: { backgroundColor: '#1769E0', borderColor: '#1769E0' },
   chipText: { fontSize: typeScale.xs, lineHeight: 18, color: '#334155' },
   chipTextActive: { color: '#fff' },
   row: { flexDirection: 'row', gap: 12, marginTop: 8, flexWrap: 'wrap' },

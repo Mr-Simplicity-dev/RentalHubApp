@@ -22,7 +22,7 @@ import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { API_BASE_URL } from '../../services/api';
 import { storageService } from '../../services/storageService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
-import { createNativePassportPhotoSource, getPassportPhotoFilename } from '../../utils/privatePassportPhoto.cjs';
+import { createNativePassportPhotoSource, getPassportPhotoFilename, isValidPassportPhotoFilename } from '../../utils/privatePassportPhoto.cjs';
 import { formatDisplayValue, isPlainTextValue } from '../../utils/display';
 import FlagsSection from '../../components/admin/FlagsSection';
 import RegistrationAccessSection from '../../components/admin/RegistrationAccessSection';
@@ -49,6 +49,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 
 import AppText from '../../components/common/AppText';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
+import UserAvatar from '../../components/common/UserAvatar';
 
 const Button = ({ style, textStyle, ...props }) => (
   <BaseButton
@@ -290,7 +291,7 @@ const FilterChip = ({ label, active, onPress }) => (
 
 const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const interfaceLanguage = 'en';
-  const { beginImpersonation } = useContext(AuthContext);
+  const { user, beginImpersonation } = useContext(AuthContext);
   const { reduceMotion } = useAccessibilityPreferences();
   const tourScroll = useTourScrollController({ animated: !reduceMotion });
   const [section, setSection] = useState(
@@ -337,7 +338,9 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   const [passportPreview, setPassportPreview] = useState(null);
   const [passportPhotoStatus, setPassportPhotoStatus] = useState('idle');
   const [passportPhotoRetry, setPassportPhotoRetry] = useState(0);
-  const { total: unreadCount } = useUnreadActivity();
+  // Bell badge = unread notifications only; unread messages belong on
+  // the envelope/Messages surface, never in a combined total here.
+  const { unreadNotifications: unreadCount } = useUnreadActivity();
   const [properties, setProperties] = useState([]);
   const [reports, setReports] = useState([]);
   const [broadcasts, setBroadcasts] = useState([]);
@@ -353,7 +356,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     if (!passportPreview) return undefined;
-    if (!/^passport_\d+_[A-Za-z0-9_.-]+$/.test(passportPreview.filename || '')) {
+    if (!isValidPassportPhotoFilename(passportPreview.filename || '')) {
       setPassportPhotoStatus('missing');
       return undefined;
     }
@@ -453,10 +456,18 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
               </View>
             ) : null}
           </TouchableOpacity>
+        <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <UserAvatar user={user} size={36} interactive={false} />
+          </TouchableOpacity>
       </View>
     ) });
     return () => navigation.setOptions({ headerRight: undefined });
-  }, [navigation, unreadCount, interfaceLanguage]);
+  }, [navigation, unreadCount, user, interfaceLanguage]);
 
   const [editingLawyerId, setEditingLawyerId] = useState(null);
   const [lawyerApplications, setLawyerApplications] = useState([]);

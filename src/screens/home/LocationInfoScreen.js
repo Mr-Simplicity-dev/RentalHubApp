@@ -93,7 +93,7 @@ const LocationInfoScreen = ({ navigation, route }) => {
           label={ui("Local areas")}
           value={lgas.length || popular.length || '-'}
           icon="navigate-outline"
-          color="#7C3AED"
+          color="#B7791F"
         />
       </MetricGrid>
 

@@ -7,6 +7,10 @@ import {
   markNetworkProblem,
 } from './networkStatusService';
 import { storageService } from './storageService';
+import {
+  recallDashboardResponse,
+  rememberDashboardResponse,
+} from './dashboardSnapshotService';
 import { requestMfaCode, resetMfaAttempts } from './mfaPromptService';
 import { navigationRef } from '../navigation/navigationRef';
 import Toast from 'react-native-toast-message';
@@ -111,11 +115,14 @@ const shouldLogoutOnUnauthorized = (config = {}) => {
 
 const isTerminalSessionError = (error) => {
   const status = error?.response?.status;
+  // Audit item 5: a 403 is NOT a dead session. MFA enrolment/verification and
+  // ordinary permission denials answer 403 while the session is still valid;
+  // only a 401 (or a 400 invalid-grant answer from the refresh endpoint
+  // itself, the sole caller of this check) ends the session.
   return (
     error?.code === 'AUTH_SESSION_MISSING' ||
     status === 400 ||
-    status === 401 ||
-    status === 403
+    status === 401
   );
 };
 
@@ -231,6 +238,12 @@ api.interceptors.response.use(
   (response) => {
     markNetworkHealthy();
     if (response.config?.mfaAttempts) resetMfaAttempts();
+    // Audit item 1: remember last-known-good dashboard/stats payloads
+    // (per user + role) so role dashboards can show real data offline
+    // instead of invented zeros. Fire-and-forget; never blocks the caller.
+    if (!response.config?.__offlineSnapshot) {
+      rememberDashboardResponse(response.config, response.data).catch(() => {});
+    }
     return response;
   },
   async (error) => {
@@ -332,12 +345,37 @@ api.interceptors.response.use(
         isRefreshing = false;
       }
     } else if (
-      (error.response?.status === 401 || error.response?.status === 403) &&
+      // Audit item 5: only a terminal 401 from a session-validation request
+      // (e.g. /auth/me) signs the user out. A 403 — MFA required/enrolment
+      // included, handled above — keeps the session; the MFA branch routes
+      // to Profile so the user can complete verification there.
+      error.response?.status === 401 &&
       isSessionValidationRequest(originalRequest) &&
       shouldLogoutOnUnauthorized(originalRequest)
     ) {
       error.sessionInvalidated = true;
       await invalidateNativeSession();
+    }
+
+    // Audit item 1: no server response at all (offline / network error) on a
+    // dashboard-style GET replays the per-user+role snapshot instead of
+    // failing into a spinner-then-zeros screen. Any real server answer,
+    // including 401/403/429, is returned as-is above and never masked.
+    if (!error.response && !originalRequest.__offlineSnapshot) {
+      const snapshot = await recallDashboardResponse(originalRequest).catch(
+        () => null
+      );
+      if (snapshot) {
+        return {
+          data: snapshot.data,
+          status: 200,
+          statusText: 'OK (offline snapshot)',
+          headers: {},
+          config: { ...originalRequest, __offlineSnapshot: true },
+          __offlineSnapshot: true,
+          __offlineSnapshotSavedAt: snapshot.savedAt,
+        };
+      }
     }
     return Promise.reject(error);
   }

@@ -1,16 +1,26 @@
-import { TransportAlertBell } from '../screens/service-admin/TransportWorkspaceScreen';
 import React, { useCallback, useContext, useLayoutEffect } from 'react';
 import { Alert, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { AuthContext } from '../context/AuthContext';
 import NotificationBell from '../components/common/NotificationBell';
+import UserAvatar from '../components/common/UserAvatar';
 import HeadphoneSupportButton from '../components/calls/HeadphoneSupportButton';
 import { colors } from '../theme';
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 };
 
-export default function useAdminNotificationHeader(navigation, { transport = false, service = 'transport' } = {}) {
-  const { logout } = useContext(AuthContext) || {};
+// Header for admin/staff dashboards (agent, lawyer, admin, financial, state,
+// service, zonal, recruitment, ...).
+// - Bell is always the real NotificationBell: its badge is unread
+//   notifications only. Transport/fumigation team alerts live in their
+//   workspace screen, not on the bell (audit item 16). The transport/service
+//   options are still accepted so existing callers keep working.
+// - Profile entry shows the user's real photo via UserAvatar, falling back
+//   to their initial (audit item 17), not a generic person icon.
+// - Headset button is left in place pending Simple's confirmation
+//   (audit item 21).
+export default function useAdminNotificationHeader(navigation, _options = {}) {
+  const { user, logout } = useContext(AuthContext) || {};
 
   const confirmLogout = useCallback(() => {
     Alert.alert('Log out', 'Are you sure you want to log out of your account?', [
@@ -32,16 +42,16 @@ export default function useAdminNotificationHeader(navigation, { transport = fal
       headerRight: () => (
         <View style={styles.row}>
           <HeadphoneSupportButton compact={isIos} />
-          {transport ? <TransportAlertBell service={service} /> : <NotificationBell />}
+          <NotificationBell />
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Profile"
             activeOpacity={0.8}
             hitSlop={HIT_SLOP}
             onPress={() => navigation.navigate('Profile')}
-            style={styles.iconBtn}
+            style={styles.avatarBtn}
           >
-            <Icon name="person-circle-outline" size={isIos ? 20 : 22} color={colors.navy} />
+            <UserAvatar user={user} size={isIos ? 30 : 32} interactive={false} />
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
@@ -56,7 +66,7 @@ export default function useAdminNotificationHeader(navigation, { transport = fal
         </View>
       ),
     });
-  }, [navigation, confirmLogout, transport, service]);
+  }, [navigation, confirmLogout, user]);
 }
 
 const styles = StyleSheet.create({
@@ -67,11 +77,7 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingRight: Platform.OS === 'ios' ? 2 : 0,
   },
-  iconBtn: {
-    width: Platform.OS === 'ios' ? 32 : 34,
-    height: Platform.OS === 'ios' ? 32 : 34,
-    borderRadius: 17,
-    backgroundColor: '#EEF2F7',
+  avatarBtn: {
     alignItems: 'center',
     justifyContent: 'center',
   },

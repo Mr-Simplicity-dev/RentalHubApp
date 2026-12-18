@@ -205,25 +205,26 @@ for(const role of ['tenant','landlord']){const ids=tourModule.exports.getTourWor
 console.log('Updated workflow groups expose Wallet, Disputes, Property Reports, coverage, Careers and Cases.');
 
 const adminRoles = ['admin','lga_admin','zonal_admin','state_admin','financial_admin','lga_financial_admin','state_financial_admin','super_financial_admin','lga_support_admin','state_support_admin','super_support_admin','transportation_admin','lga_transportation_admin','state_transportation_admin','super_transportation_admin','fumigation_admin','lga_fumigation_admin','state_fumigation_admin','super_fumigation_admin','recruitment_admin','super_admin'];
+// Guided tour is allowlisted to tenant/landlord/agent/marketing/lawyer
+// (audit item 20): admin/staff roles get no steps, workflows or destination
+// in any locale, so there is no auto-prompt or replay for them.
 for (const role of adminRoles) {
+  assert.equal(tourModule.exports.isTourEligibleRole(role), false, role+' must not be tour-eligible');
   for (const locale of languageCodes) {
-    const steps = tourModule.exports.getTourStepsForRole(role,locale);
-    assert.equal(JSON.stringify(steps),JSON.stringify(tourModule.exports.getTourStepsForRole(role,'en')),role+' must remain English');
-    assert.equal(new Set(steps.map(step=>step.id)).size, steps.length, role+' tour must not repeat steps');
-    const availableIds = tourModule.exports.getTourWorkflowCatalog(role,locale).flatMap(item=>item.stepIds);
-    for (const step of steps) {
-      assert.ok(availableIds.includes(step.id), role+' must expose '+step.id+' in selectable workflows');
-      const destination = tourModule.exports.getTourDestinationForRole(role,step);
-      assert.ok(registeredRoutes.has(destination.name), role+' has an unregistered tour destination '+destination.name);
-    }
+    assert.equal(tourModule.exports.getTourStepsForRole(role,locale).length, 0, role+' must have no tour steps');
+    assert.equal(tourModule.exports.getTourWorkflowCatalog(role,locale).length, 0, role+' must have no tour workflows');
   }
+  assert.equal(tourModule.exports.getTourDestinationForRole(role,{id:'super_users'}), null, role+' must have no tour destination');
+  assert.equal(tourModule.exports.getTourPreparationDestinationForRole(role,{id:'header_notifications'}), null, role+' must have no tour preparation destination');
 }
-for (const [id,panel] of Object.entries({super_users:'users',super_requests:'property_requests',super_pricing:'pricing',super_approvals:'pending_approvals',super_access:'registration_access'})) {
-  assert.equal(tourModule.exports.getTourDestinationForRole('super_admin',{id}).params.initialPanel,panel);
+for (const role of ['tenant','user','landlord','agent','marketing_agent','lawyer','state_lawyer','zonal_lawyer','super_lawyer']) {
+  assert.equal(tourModule.exports.isTourEligibleRole(role), true, role+' must be tour-eligible');
+  assert.ok(tourModule.exports.getTourStepsForRole(role).length > 0, role+' must have tour steps');
 }
-assert.equal(tourModule.exports.getTourDestinationForRole('zonal_admin').name,'ZonalDashboard');
-assert.ok(tourModule.exports.getTourStepsForRole('super_admin').some(step=>step.id==='recruitment_opportunities' && step.destination.name==='RecruitmentAdmin'));
-console.log('All 21 administrative roles verified across 8 locales, including Super Admin workspace routing and zonal scope.');
+assert.equal(tourModule.exports.isTourEligibleRole(null), false, 'unknown role must not default to a tour');
+assert.equal(tourModule.exports.getEffectiveTourRole({}), null, 'missing user_type must not default to tenant');
+assert.equal(tourModule.exports.isTourEligibleRole({user_type:'tenant',is_recruitment_admin:true}), false, 'recruitment admin must not get the tenant tour');
+console.log('Tour allowlist verified: tenant/landlord/agent/marketing/lawyer only; all 21 administrative roles excluded.');
 
 const parser = require('@babel/parser');
 const navigationAst = parser.parse(navigatorSource,{sourceType:'module',plugins:['jsx']});

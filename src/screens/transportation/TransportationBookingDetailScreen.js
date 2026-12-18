@@ -26,7 +26,7 @@ import FinancialReceiptModal from '../../components/payments/FinancialReceiptMod
 const STATUS_COLORS = {
   pending: '#B7791F',
   confirmed: colors.blue,
-  scheduled: '#7C3AED',
+  scheduled: colors.navySoft,
   in_progress: '#0891B2',
   completed: colors.success,
   cancelled: colors.danger,

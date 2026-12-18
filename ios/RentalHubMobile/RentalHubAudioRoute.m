@@ -1,4 +1,5 @@
 #import "RentalHubAudioRoute.h"
+#import "RentalHubVoIP.h"
 
 #import <AVFoundation/AVAudioSession.h>
 #import <UIKit/UIKit.h>
@@ -19,15 +20,6 @@
 @property(nonatomic, copy) NSString *guardedScreen;
 @property(nonatomic, assign) BOOL callActive;
 - (void)updateProximity;
-- (void)updateProximity
-{
-  // iOS equivalent of Android proximity screen-off: blank at the ear only
-  // for earpiece audio calls; never on speaker/Bluetooth/video.
-  BOOL earpiece = [[self routeState][@"route"] isEqualToString:@"earpiece"];
-  BOOL video = self.guardedCamera.length > 0;
-  [UIDevice currentDevice].proximityMonitoringEnabled = self.callActive && earpiece && !video;
-  [UIApplication sharedApplication].idleTimerDisabled = self.callActive;
-}
 - (void)protectMedia:(NSString *)state;
 @end
 
@@ -86,6 +78,9 @@ RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
   CXCallObserver *observer = self.phoneCallObserver ?: [[CXCallObserver alloc] init];
   for (CXCall *call in observer.calls) {
     if (call.hasEnded) continue;
+    // Our own CallKit call is not a phone-call interruption: counting it
+    // made prepareVoiceAudio refuse and protectMedia mute our own tracks.
+    if ([RentalHubVoIP isOwnCallUUID:call.UUID]) continue;
     if (call.hasConnected || call.isOutgoing) return @"held";
     ringing = YES;
   }

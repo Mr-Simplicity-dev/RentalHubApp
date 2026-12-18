@@ -200,7 +200,7 @@ const WalletWithdrawModal = ({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitle}>
-              <Icon name="cash-outline" size={22} color="#4f46e5" />
+              <Icon name="cash-outline" size={22} color={colors.blue} />
               <AppText accessibilityRole="header" style={styles.title}>{ui("Withdraw Funds")}</AppText>
             </View>
             <TouchableOpacity onPress={handleClose}>

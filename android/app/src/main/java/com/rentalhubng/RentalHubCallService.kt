@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -47,14 +49,21 @@ class RentalHubCallService : Service() {
       }
     }
 
+    @Volatile private var running = false
+
     /** Follow audio-route changes mid-call: proximity only on earpiece. */
     fun setProximity(context: Context, earpiece: Boolean) {
+      // startService on a stopped service would create it from the
+      // background and crash in startForeground on Android 12+. If the
+      // service is not running, (re)start it as a foreground service.
+      if (!running) { start(context, earpiece); return }
       try {
         val intent = Intent(context, RentalHubCallService::class.java)
           .setAction(ACTION_SET_PROXIMITY)
           .putExtra(EXTRA_PROXIMITY, earpiece)
         context.startService(intent)
       } catch (_: Exception) {
+        start(context, earpiece)
       }
     }
 
@@ -97,23 +106,45 @@ class RentalHubCallService : Service() {
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
       .build()
+    // The service is started before getUserMedia, so RECORD_AUDIO/CAMERA may
+    // not be granted yet. Android 14+ throws if a mic/camera FGS type is
+    // claimed without the while-in-use permission; that must never crash
+    // the call. Claim only granted types, and stop cleanly if none apply.
+    val micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+      PackageManager.PERMISSION_GRANTED
+    val cameraGranted = checkSelfPermission(Manifest.permission.CAMERA) ==
+      PackageManager.PERMISSION_GRANTED
+    var foreground = false
     if (Build.VERSION.SDK_INT >= 29) {
-      try {
-        startForeground(
-          NOTIFICATION_ID, notification,
-          ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        )
-      } catch (_: Exception) {
-        // CAMERA not granted (voice-only call): microphone alone is enough.
-        startForeground(
-          NOTIFICATION_ID, notification,
-          ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        )
+      val types = mutableListOf<Int>()
+      if (micGranted && cameraGranted) {
+        types.add(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+          ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+      }
+      if (micGranted) types.add(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+      if (cameraGranted) types.add(ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
+      for (type in types) {
+        try {
+          startForeground(NOTIFICATION_ID, notification, type)
+          foreground = true
+          break
+        } catch (_: Exception) {
+          // Try the next, narrower type.
+        }
       }
     } else {
-      startForeground(NOTIFICATION_ID, notification)
+      try {
+        startForeground(NOTIFICATION_ID, notification)
+        foreground = true
+      } catch (_: Exception) {
+      }
     }
+    if (!foreground) {
+      running = false
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    running = true
     applyProximity(intent?.getBooleanExtra(EXTRA_PROXIMITY, false) == true)
     return START_NOT_STICKY
   }
@@ -141,6 +172,7 @@ class RentalHubCallService : Service() {
   }
 
   override fun onDestroy() {
+    running = false
     try { if (proximityLock?.isHeld == true) proximityLock?.release() } catch (_: Exception) {}
     try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Exception) {}
     try {

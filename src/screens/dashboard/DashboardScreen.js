@@ -28,6 +28,11 @@ import {
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { dashboardService } from '../../services/dashboardService';
+import {
+  loadDashboardSnapshot,
+  saveDashboardSnapshot,
+} from '../../services/dashboardSnapshotService';
+import { subscribeNetworkStatus } from '../../services/networkStatusService';
 import { paymentService } from '../../services/paymentService';
 import { referralService } from '../../services/referralService';
 import { rentSavingsService } from '../../services/rentSavingsService';
@@ -69,7 +74,7 @@ const StatCard = ({ title, value, icon, onPress, tourTarget, primary = false }) 
       <View style={styles.statCardContent}>
         <View style={styles.statCopy}>
           <AppText minFontSize={12} style={[styles.statTitle, primary && styles.primaryStatTitle]}>{title}</AppText>
-          <AppText minFontSize={12} style={styles.statValue}>{value ?? 0}</AppText>
+          <AppText minFontSize={12} style={styles.statValue}>{value ?? '—'}</AppText>
         </View>
         <View style={styles.statIcon}>
           <Icon name={icon} size={19} color={colors.blue} />
@@ -256,7 +261,17 @@ const DashboardScreen = ({ navigation }) => {
   const tourScroll = useTourScrollController({ animated: !reduceMotion });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [stats, setStats] = useState({});
+  const [stats, setStats] = useState(null);
+  // Audit item 1: snapshot bookkeeping. `snapshotSavedAt` + `showingStaleData`
+  // drive the "last updated" note; `loadError` only renders when there is no
+  // snapshot and no live data, so the screen never invents zeros.
+  const [snapshotSavedAt, setSnapshotSavedAt] = useState(null);
+  const [showingStaleData, setShowingStaleData] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const hasDashboardDataRef = useRef(false);
+  const snapshotDataRef = useRef(null);
+  const loadInFlightRef = useRef(false);
+  const lastLoadStartedAtRef = useRef(0);
   const [activities, setActivities] = useState([]);
   const [paidPropertyLocations, setPaidPropertyLocations] = useState([]);
   const [transportStats, setTransportStats] = useState(null);
@@ -289,7 +304,7 @@ const DashboardScreen = ({ navigation }) => {
   const isLandlord = user?.user_type === 'landlord';
 
   const [surveyStatus, setSurveyStatus] = useState(null);
-  const surveyAutoOpenedRef = useRef(false);
+  const surveyAutoOpenedRef = useRef('');
   const loadSurveyStatus = useCallback(() => {
     if (!isTenant && !isLandlord) return;
     surveyService
@@ -297,27 +312,53 @@ const DashboardScreen = ({ navigation }) => {
       .then((res) => {
         const status = res?.data || null;
         setSurveyStatus(status);
+        const gateSignature = status
+          ? `${status.part_a_done ? 'chunk' : 'part-a'}:${(status.chunk?.next_keys || []).join(',')}`
+          : '';
         if (
           status &&
           status.required &&
           !status.exempt &&
           (status.chunk?.gate || !status.part_a_done) &&
           !status.completed &&
-          !surveyAutoOpenedRef.current
+          // Auto-open once per gate. Returning from an unfinished or failed
+          // survey must not immediately re-trap the user in it on focus;
+          // the banner below remains, and a new chunk auto-opens again.
+          surveyAutoOpenedRef.current !== gateSignature
         ) {
-          surveyAutoOpenedRef.current = true;
-          navigation.navigate('Survey');
+          surveyAutoOpenedRef.current = gateSignature;
+          navigation.navigate('Survey', {
+            surveyType: status.survey_type || (isLandlord ? 'landlord' : 'tenant'),
+          });
         }
       })
       .catch(() => {});
   }, [isTenant, isLandlord, navigation]);
 
+  const loadDashboardRef = useRef(null);
   useFocusEffect(
     useCallback(() => {
-      surveyAutoOpenedRef.current = false;
       loadSurveyStatus();
+      // Audit item 4: returning to the dashboard refreshes it (throttled so
+      // the mount-time focus does not double the initial load).
+      if (Date.now() - lastLoadStartedAtRef.current > 15000) {
+        loadDashboardRef.current?.({ silent: true });
+      }
     }, [loadSurveyStatus])
   );
+  // Audit item 4: offline -> online reloads the dashboard silently.
+  useEffect(() => {
+    let wasOnline = null;
+    return subscribeNetworkStatus((status) => {
+      const online = Boolean(status?.online);
+      const reconnected = wasOnline === false && online;
+      wasOnline = online;
+      if (reconnected) {
+        loadDashboardRef.current?.({ silent: true });
+        loadSurveyStatus();
+      }
+    });
+  }, [loadSurveyStatus]);
   const locationTourTargetProps = useTourTarget(
     isTenant ? 'tenant_location' : undefined,
     {
@@ -329,15 +370,10 @@ const DashboardScreen = ({ navigation }) => {
   );
 
   const reviewStatus = getReviewStatus(user);
-  const lawyerInviteSummary = useMemo(() => getLawyerInviteSummary(stats), [stats, interfaceLanguage]);
-  const propertyLocationCards = paidPropertyLocations.length
-    ? paidPropertyLocations
-    : [{
-        property_id: 'pending-rent-location-card',
-        title: ui("Property location"),
-        payment_type: 'rent_required',
-        rent_paid: false,
-      }];
+  const lawyerInviteSummary = useMemo(() => getLawyerInviteSummary(stats || {}), [stats, interfaceLanguage]);
+  // Audit item 1: no fabricated placeholder location card. With no paid
+  // property the section below shows an honest empty note instead.
+  const propertyLocationCards = paidPropertyLocations;
   const hasActivePropertyLocation = propertyLocationCards.some(canOpenPropertyMap);
 
   const loadWalletData = async () => {
@@ -372,74 +408,181 @@ const DashboardScreen = ({ navigation }) => {
     }
   };
 
-  const loadDashboard = async ({ refresh = false } = {}) => {
-    refresh ? setRefreshing(true) : setLoading(true);
+  const applyDashboardData = (data = {}) => {
+    if (data.stats) setStats(data.stats);
+    if (Array.isArray(data.activities)) setActivities(data.activities);
+    if (Array.isArray(data.paidPropertyLocations)) {
+      setPaidPropertyLocations(data.paidPropertyLocations);
+    }
+    if (data.transportStats) setTransportStats(data.transportStats);
+    if (data.rentSavingsStats) setRentSavingsStats(data.rentSavingsStats);
+  };
+
+  // Audit items 1 + 4 + 6: hydrate from the per-user+role snapshot, then
+  // refresh silently. A failed refresh keeps the last real data (labelled
+  // with its saved-at time) instead of toast-and-zero; an unknown user_type
+  // fires no tenant/landlord calls at all.
+  const loadDashboard = async ({ refresh = false, silent = false } = {}) => {
+    if (!isTenant && !isLandlord) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (loadInFlightRef.current) return;
+    loadInFlightRef.current = true;
+    lastLoadStartedAtRef.current = Date.now();
+    if (refresh) setRefreshing(true);
+    else if (!hasDashboardDataRef.current) setLoading(true);
+
+    const nextData = { ...(snapshotDataRef.current || {}) };
+    let statsError = null;
     try {
-      const dashboardRequests = [
-        isTenant ? dashboardService.getTenantStats() : dashboardService.getLandlordStats(),
-        isTenant
-          ? dashboardService.getTenantRecentActivities()
-          : dashboardService.getLandlordRecentActivities(),
-      ];
+      const [statsResult, activitiesResult, paidLocationsResult] =
+        await Promise.allSettled([
+          isTenant ? dashboardService.getTenantStats() : dashboardService.getLandlordStats(),
+          isTenant
+            ? dashboardService.getTenantRecentActivities()
+            : dashboardService.getLandlordRecentActivities(),
+          isTenant
+            ? dashboardService.getTenantPaidPropertyLocations()
+            : Promise.resolve(null),
+        ]);
 
-      if (isTenant) {
-        dashboardRequests.push(dashboardService.getTenantPaidPropertyLocations());
+      if (statsResult.status === 'fulfilled') {
+        nextData.stats = pickObject(statsResult.value, ['data']) || {};
+      } else {
+        statsError = statsResult.reason;
+      }
+      if (activitiesResult.status === 'fulfilled') {
+        nextData.activities = pickList(activitiesResult.value, ['data']);
+      }
+      if (isTenant && paidLocationsResult.status === 'fulfilled') {
+        nextData.paidPropertyLocations = pickList(paidLocationsResult.value, ['data']);
       }
 
-      const [statsRes, activitiesRes, paidLocationsRes] = await Promise.all(dashboardRequests);
-
-      setStats(pickObject(statsRes, ['data']) || {});
-      setActivities(pickList(activitiesRes, ['data']));
-      setPaidPropertyLocations(isTenant ? pickList(paidLocationsRes, ['data']) : []);
-
-      if (isTenant || isLandlord) {
-        setReferralLoading(true);
-        try {
-          const referralRes = await referralService.getMyReferral();
-          if (referralRes?.success) {
-            setReferralInfo(referralRes.data || null);
-          } else {
-            setReferralInfo(null);
-          }
-        } catch (error) {
-          setReferralInfo(null);
-        } finally {
-          setReferralLoading(false);
-        }
+      if (!referralInfo) setReferralLoading(true);
+      try {
+        const referralRes = await referralService.getMyReferral();
+        if (referralRes?.success) setReferralInfo(referralRes.data || null);
+        // Failure keeps any previous referral card; never invents one.
+      } catch {
+        // Keep previous referral info.
+      } finally {
+        setReferralLoading(false);
       }
 
       if (isTenant) {
-        const [transportRes, rentSavingsRes] = await Promise.all([
+        const [transportResult, rentSavingsResult] = await Promise.allSettled([
           transportationService.getTenantStats(),
           rentSavingsService.getSummary(),
         ]);
-        if (transportRes?.success) {
-          setTransportStats(transportRes.data || null);
+        if (transportResult.status === 'fulfilled' && transportResult.value?.success) {
+          nextData.transportStats = transportResult.value.data || null;
         }
-        if (rentSavingsRes?.success) {
-          setRentSavingsStats(rentSavingsRes.data || null);
+        if (rentSavingsResult.status === 'fulfilled' && rentSavingsResult.value?.success) {
+          nextData.rentSavingsStats = rentSavingsResult.value.data || null;
         }
       }
 
       await loadWalletData();
+
+      const offlineReplay = [statsResult, activitiesResult, paidLocationsResult]
+        .find((result) => result.status === 'fulfilled' && result.value?.__offlineSnapshot);
+      if (!statsError && offlineReplay) {
+        // api.js replayed the offline snapshot: show it, label it stale with
+        // its original saved-at time, and do not re-save it as fresh data.
+        applyDashboardData(nextData);
+        hasDashboardDataRef.current = true;
+        snapshotDataRef.current = nextData;
+        setLoadError(null);
+        setShowingStaleData(true);
+        if (offlineReplay.value.__offlineSnapshotSavedAt) {
+          setSnapshotSavedAt(offlineReplay.value.__offlineSnapshotSavedAt);
+        }
+      } else if (!statsError) {
+        applyDashboardData(nextData);
+        hasDashboardDataRef.current = true;
+        snapshotDataRef.current = nextData;
+        setLoadError(null);
+        setShowingStaleData(false);
+        // Paid-property locations/addresses are not persisted to
+        // AsyncStorage; they only ever come from a live response.
+        const { paidPropertyLocations: _locations, ...snapshotData } = nextData;
+        const savedAt = await saveDashboardSnapshot({
+          userId: user?.id,
+          role: user?.user_type,
+          data: snapshotData,
+        });
+        if (savedAt) setSnapshotSavedAt(savedAt);
+      } else if (hasDashboardDataRef.current) {
+        // Keep showing the last real data, labelled as stale. Only a manual
+        // pull-to-refresh earns a toast; silent refreshes stay silent.
+        setShowingStaleData(true);
+        if (refresh && !silent) {
+          Toast.show({
+            type: 'error',
+            text1: ui("Failed"),
+            text2: getErrorMessage(statsError, 'Could not load dashboard'),
+          });
+        }
+      } else {
+        setLoadError(getErrorMessage(statsError, 'Could not load dashboard'));
+      }
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: ui("Failed"),
-        text2: getErrorMessage(error, 'Could not load dashboard'),
-      });
+      if (hasDashboardDataRef.current) {
+        setShowingStaleData(true);
+      } else {
+        setLoadError(getErrorMessage(error, 'Could not load dashboard'));
+      }
     } finally {
+      loadInFlightRef.current = false;
       setLoading(false);
       setRefreshing(false);
     }
   };
+  loadDashboardRef.current = loadDashboard;
 
   useEffect(() => {
-    loadDashboard();
-  }, [user?.user_type]);
+    let cancelled = false;
+    (async () => {
+      // A different user/role must never see the previous snapshot: clear
+      // first, then hydrate only this user + role's snapshot.
+      hasDashboardDataRef.current = false;
+      snapshotDataRef.current = null;
+      setStats(null);
+      setActivities([]);
+      setPaidPropertyLocations([]);
+      setTransportStats(null);
+      setRentSavingsStats(null);
+      setSnapshotSavedAt(null);
+      setShowingStaleData(false);
+      setLoadError(null);
+      if (!isTenant && !isLandlord) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      const snapshot = await loadDashboardSnapshot({
+        userId: user?.id,
+        role: user?.user_type,
+      });
+      if (cancelled) return;
+      if (snapshot?.data?.stats) {
+        snapshotDataRef.current = snapshot.data;
+        hasDashboardDataRef.current = true;
+        applyDashboardData(snapshot.data);
+        setSnapshotSavedAt(snapshot.savedAt);
+        setShowingStaleData(true);
+        setLoading(false);
+      }
+      loadDashboardRef.current?.({ silent: true });
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.user_type]);
 
   const getRentSavingsValue = () => {
-    if (!rentSavingsStats) return '0 plans';
+    if (!rentSavingsStats) return '—';
 
     const activePlans = Number(rentSavingsStats.active_plans || 0);
     const totalSaved = Number(rentSavingsStats.total_saved_across_plans || 0);
@@ -803,7 +946,9 @@ const DashboardScreen = ({ navigation }) => {
               <AppText style={styles.locationHint}>
                 {hasActivePropertyLocation
                   ? ui('Tap any active property card to open its location in Google Maps.')
-                  : ui('This card becomes clickable after your rent payment is confirmed.')}
+                  : propertyLocationCards.length
+                    ? ui('This card becomes clickable after your rent payment is confirmed.')
+                    : ui('No paid property location yet. It will appear here after your rent payment is confirmed.')}
               </AppText>
             </View>
           </View>
@@ -851,10 +996,29 @@ const DashboardScreen = ({ navigation }) => {
         </View>
       ) : null;
 
-  if (loading) {
+  if (loading && !hasDashboardDataRef.current) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#0284c7" />
+      </View>
+    );
+  }
+
+  if (loadError && !hasDashboardDataRef.current) {
+    return (
+      <View style={[styles.center, { padding: 24 }]}>
+        <AppText accessibilityRole="header" style={{ fontFamily: typography.bold, fontSize: typeScale.lg, color: colors.ink, textAlign: 'center', marginBottom: 8 }}>
+          {ui('Could not load your dashboard')}
+        </AppText>
+        <AppText style={{ color: colors.muted, textAlign: 'center', marginBottom: 20 }}>
+          {loadError}
+        </AppText>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => loadDashboard()}
+          style={{ backgroundColor: colors.blue, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 24 }}>
+          <AppText style={{ color: colors.white, fontFamily: typography.semibold }}>{ui('Try again')}</AppText>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -897,6 +1061,14 @@ const DashboardScreen = ({ navigation }) => {
       </View>
       </View>
 
+      {showingStaleData && snapshotSavedAt ? (
+        <AppText style={{ color: colors.muted, fontSize: typeScale.xs, marginBottom: 12 }}>
+          {ui('Showing your last updated dashboard from {value0}. It will refresh when you are back online.', {
+            value0: new Date(snapshotSavedAt).toLocaleString(),
+          })}
+        </AppText>
+      ) : null}
+
       <StatusCard
         name={String(user?.full_name || 'RentalHub').toUpperCase()}
         meta={isLandlord ? ui('Landlord') : ui('Tenant')}
@@ -904,19 +1076,19 @@ const DashboardScreen = ({ navigation }) => {
         leftValue={walletBalance == null ? '—' : `₦${Number(walletBalance).toLocaleString()}`}
         rightLabel={isLandlord ? ui('Available to Withdraw') : ui('Rent Savings')}
         rightValue={isLandlord ? (landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}` : '—') : getRentSavingsValue()}
-        footer={isLandlord ? `${ui('Properties')}: ${stats.total_properties ?? 0} · ${ui('Pending Applications')}: ${stats.pending_applications ?? 0}` : `${ui('Saved')}: ${stats.saved_properties_count ?? 0} · ${ui('Unlocked')}: ${stats.unlocked_properties_count ?? 0}`}
+        footer={isLandlord ? `${ui('Properties')}: ${stats?.total_properties ?? '—'} · ${ui('Pending Applications')}: ${stats?.pending_applications ?? '—'}` : `${ui('Saved')}: ${stats?.saved_properties_count ?? '—'} · ${ui('Unlocked')}: ${stats?.unlocked_properties_count ?? '—'}`}
         onPress={() => setShowWallet(true)}
       />
       <MainActions actions={isLandlord ? [
         { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AddProperty') },
         { label: ui('Properties'), icon: 'home-outline', color: colors.success, onPress: () => navigation.navigate('MyProperties') },
         { label: ui('Transactions'), icon: 'receipt-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
-        { label: ui('Applications'), icon: 'documents-outline', color: colors.success, badge: stats.pending_applications ? String(stats.pending_applications) : undefined, onPress: () => navigation.navigate('Applications') },
+        { label: ui('Applications'), icon: 'documents-outline', color: colors.success, badge: stats?.pending_applications ? String(stats.pending_applications) : undefined, onPress: () => navigation.navigate('Applications') },
       ] : [
         { label: ui('Pay Rent'), icon: 'card-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
         { label: ui('Browse'), icon: 'search-outline', color: colors.success, onPress: () => navigation.navigate('PropertyList') },
         { label: ui('Agreements'), icon: 'document-text-outline', color: colors.blue, onPress: () => navigation.navigate('TenancyAgreements') },
-        { label: ui('Saved'), icon: 'heart-outline', color: colors.success, badge: stats.saved_properties_count ? String(stats.saved_properties_count) : undefined, onPress: () => navigation.navigate('SavedProperties') },
+        { label: ui('Saved'), icon: 'heart-outline', color: colors.success, badge: stats?.saved_properties_count ? String(stats.saved_properties_count) : undefined, onPress: () => navigation.navigate('SavedProperties') },
       ]} />
       {verificationBanner ? <AlertBanner title={verificationBanner.title} onPress={() => navigation.navigate('VerificationStatus')} /> : null}
       <ServiceGrid services={[
@@ -952,7 +1124,7 @@ const DashboardScreen = ({ navigation }) => {
       !surveyStatus.completed ? (
         <TouchableOpacity
           activeOpacity={0.9}
-          onPress={() => navigation.navigate('Survey')}
+          onPress={() => navigation.navigate('Survey', { surveyType: surveyStatus.survey_type || (isLandlord ? 'landlord' : 'tenant') })}
           style={{
             backgroundColor: surveyStatus.part_a_done ? colors.navy : colors.blue,
             borderRadius: radius.lg,
@@ -989,9 +1161,11 @@ const DashboardScreen = ({ navigation }) => {
                 marginTop: 2,
               }}
             >
-              {surveyStatus.part_a_done
-                ? ui('You have one more step to finish the survey.')
-                : ui('Please complete Part A — this survey is required.')}
+              {!surveyStatus.part_a_done
+                ? ui('Please complete Part A — this survey is required.')
+                : surveyStatus.chunk?.gate
+                  ? ui('Answer the next questions to continue.')
+                  : ui('You have one more step to finish the survey.')}
             </AppText>
           </View>
           <Icon name="chevron-forward" size={20} color="#fff" />

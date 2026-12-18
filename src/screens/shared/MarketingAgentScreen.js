@@ -13,6 +13,7 @@ import {
   PremiumListScreen,
 } from '../../components/common/PremiumLayout';
 import NotificationBell from '../../components/common/NotificationBell';
+import UserAvatar from '../../components/common/UserAvatar';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import { AuthContext } from '../../context/AuthContext';
 import { surveyService } from '../../services/surveyService';
@@ -65,7 +66,6 @@ const MarketingAgentScreen = ({ navigation }) => {
     );
   }, [logout]);
 
-  const userInitial = String(user?.full_name || 'M').trim().charAt(0).toUpperCase() || 'M';
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -84,9 +84,7 @@ const MarketingAgentScreen = ({ navigation }) => {
             onPress={() => setHeaderMenuOpen((open) => !open)}
             style={styles.headerDropdownTrigger}
           >
-            <View style={styles.headerAvatarCircle}>
-              <AppText style={styles.headerAvatarText}>{userInitial}</AppText>
-            </View>
+            <UserAvatar user={user} size={26} interactive={false} />
             <Icon
               name={headerMenuOpen ? 'chevron-up' : 'chevron-down'}
               size={14}
@@ -96,7 +94,7 @@ const MarketingAgentScreen = ({ navigation }) => {
         </View>
       ),
     });
-  }, [navigation, headerMenuOpen, userInitial, interfaceLanguage]);
+  }, [navigation, headerMenuOpen, user, interfaceLanguage]);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -501,20 +499,6 @@ const styles = StyleSheet.create({
     height: Platform.OS === 'ios' ? 34 : 36,
     paddingLeft: 4,
     paddingRight: 8,
-  },
-  headerAvatarCircle: {
-    alignItems: 'center',
-    backgroundColor: colors.navy,
-    borderRadius: 13,
-    height: 26,
-    justifyContent: 'center',
-    width: 26,
-  },
-  headerAvatarText: {
-    color: colors.white,
-    fontFamily: typography.bold,
-    fontSize: 12,
-    lineHeight: 15,
   },
   dropdownBackdrop: {
     backgroundColor: 'rgba(15, 23, 42, 0.22)',

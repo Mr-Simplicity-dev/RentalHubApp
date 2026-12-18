@@ -8,6 +8,7 @@ import { biometricService } from '../services/biometricService';
 import { storageService } from '../services/storageService';
 import { unregisterPushDevice } from '../services/pushNotificationService';
 import { setOnUnauthorized } from '../services/api';
+import { subscribeNetworkStatus } from '../services/networkStatusService';
 
 export const AuthContext = createContext();
 
@@ -21,13 +22,39 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!user?.id) return;
     let active = true, inFlight = false;
-    const listener = AppState.addEventListener('change', async state => {
-      if (state !== 'active' || inFlight) return;
+    const refreshCurrentUser = async () => {
+      if (inFlight) return;
       inFlight = true;
-      try {const latest = await authService.getCurrentUser(); if (active && latest?.success && latest.data) {setUser(latest.data); await storageService.saveUser(latest.data);}} catch {}
-      finally {inFlight = false;}
+      try {
+        const latest = await authService.getCurrentUser();
+        if (active && latest?.success && latest.data) {
+          setUser(latest.data);
+          await storageService.saveUser(latest.data);
+        }
+      } catch (error) {
+        // Audit item 5: only a terminal 401 ends the session here (api.js
+        // has already invalidated it in that case). A 403 — MFA required /
+        // enrolment included — and any network error keep the cached user
+        // signed in; api.js routes MFA 403s to Profile.
+        if (active && error?.response?.status === 401 && !error?.sessionInvalidated) {
+          await clearLocalSessionRef.current?.();
+        }
+      } finally {inFlight = false;}
+    };
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshCurrentUser();
     });
-    return () => {active = false; listener.remove();};
+    // Audit item 4: refresh on offline -> online, not only on foregrounding.
+    // subscribeNetworkStatus fires immediately with the current snapshot, so
+    // only a genuine false -> true transition counts as a reconnect.
+    let wasOnline = null;
+    const unsubscribeNetwork = subscribeNetworkStatus(status => {
+      const online = Boolean(status?.online);
+      const reconnected = wasOnline === false && online;
+      wasOnline = online;
+      if (reconnected) refreshCurrentUser();
+    });
+    return () => {active = false; listener.remove(); unsubscribeNetwork();};
   }, [user?.id]);
 
   const logoutRef = useRef();
@@ -76,9 +103,10 @@ export const AuthProvider = ({ children }) => {
       // access/session token sees their logged-in dashboard immediately
       // instead of waiting on the splash screen for a network check that
       // can take the full API timeout with data off. Verification below
-      // still runs in the background: a terminal 401/403 clears the
-      // session, while a network error keeps the cached dashboard and
-      // the AppState/network refresh updates it when data returns.
+      // still runs in the background: only a terminal 401 clears the
+      // session (a 403, MFA included, keeps it — audit item 5), while a
+      // network error keeps the cached dashboard and the AppState/network
+      // refresh updates it when data returns.
       const [cachedUser, hasUsableLocalSession] = await Promise.all([
         storageService.getUser(),
         authService.hasLocallyUsableSession(),
@@ -100,6 +128,12 @@ export const AuthProvider = ({ children }) => {
         if (response.success && response.data) {
           setUser(response.data);
           setIsAuthenticated(true);
+        } else if (/MFA|TOTP/i.test(String(response?.code || ''))) {
+          // MFA gate answered without an HTTP error: keep the session and
+          // let the cached user continue; Profile completes verification.
+          const userData = await storageService.getUser();
+          if (userData) setUser(userData);
+          setIsAuthenticated(true);
         } else {
           await clearLocalSessionRef.current?.();
         }
@@ -108,7 +142,11 @@ export const AuthProvider = ({ children }) => {
           return;
         }
 
-        if (error?.response?.status === 401 || error?.response?.status === 403) {
+        if (error?.response?.status === 401) {
+          // Only a terminal 401 signs out. A 403 (MFA required/enrolment or
+          // a permission denial) falls through to the cached-session branch
+          // below so the user stays signed in and can finish MFA in Profile
+          // (api.js already routes MFA 403s there).
           await clearLocalSessionRef.current?.();
         } else {
           const userData = await storageService.getUser();

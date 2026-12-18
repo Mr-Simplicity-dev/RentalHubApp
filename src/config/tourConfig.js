@@ -181,8 +181,32 @@ const localizeSteps = (steps, language = 'en') => {
 export const getEffectiveTourRole = (user) => (
   user?.is_recruitment_admin === true && user?.user_type !== 'super_admin'
     ? 'recruitment_admin'
-    : user?.user_type || 'tenant'
+    : user?.user_type || null
 );
+
+// Guided tour allowlist (audit item 20): tenant/landlord/agent/marketing/
+// lawyer only. Admin and staff roles (super/state/zonal/lga/financial/
+// support/transportation/fumigation/recruitment admins) get no tour: no
+// auto-prompt, no replay, no steps. Lawyer tiers share the lawyer tour.
+// Unknown/missing roles are ineligible rather than defaulting to tenant.
+export const TOUR_ELIGIBLE_ROLES = Object.freeze([
+  'tenant',
+  'user',
+  'landlord',
+  'agent',
+  'marketing_agent',
+  'lawyer',
+  'state_lawyer',
+  'zonal_lawyer',
+  'super_lawyer',
+]);
+
+export const isTourEligibleRole = (roleOrUser) => {
+  const role = roleOrUser && typeof roleOrUser === 'object'
+    ? getEffectiveTourRole(roleOrUser)
+    : roleOrUser;
+  return TOUR_ELIGIBLE_ROLES.includes(String(role || '').trim().toLowerCase());
+};
 
 const getWorkflowGroupsForRole = (role) => {
   const normalizedRole = String(role || '').trim().toLowerCase();
@@ -239,7 +263,7 @@ const getWorkflowGroupsForRole = (role) => {
 };
 
 export const getTourStepsForRole = (role, language = 'en') => {
-  if (/(^|_)admin($|_)/.test(String(role || ''))) language = 'en';
+  if (!isTourEligibleRole(role)) return [];
   if (role === 'tenant' || role === 'user') return localizeSteps(tenantSteps, language);
   if (role === 'landlord') return localizeSteps(landlordSteps, language);
   if (role === 'agent') return localizeSteps(agentSteps, language);
@@ -270,6 +294,7 @@ export const getTourStepsForRole = (role, language = 'en') => {
 };
 
 export const getTourWorkflowCatalog = (role, language = 'en') => {
+  if (!isTourEligibleRole(role)) return [];
   const allSteps = getTourStepsForRole(role, language);
   const allOperationalIds = allSteps
     .filter(({ id }) => id !== 'tour_settings')
@@ -340,6 +365,7 @@ export const getTourDashboardType = (role) => {
 };
 
 export const getTourDestinationForRole = (role, stepDefinition = {}) => {
+  if (!isTourEligibleRole(role)) return null;
   if (stepDefinition.destination?.name) {
     if (
       stepDefinition.destination.name === 'ServiceBookings' &&
@@ -384,6 +410,7 @@ export const getTourDestinationForRole = (role, stepDefinition = {}) => {
 };
 
 export const getTourPreparationDestinationForRole = (role, definition = {}) => {
+  if (!isTourEligibleRole(role)) return null;
   if (definition.id === 'header_notifications') return destination('MainTabs', { screen: 'HomeTab' });
   if (definition.action && !definition.prepareAtDestination) {
     return getTourDestinationForRole(role, { id: definition.id });

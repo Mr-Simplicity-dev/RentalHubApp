@@ -29,7 +29,7 @@ function createCallSoundSession({ loadSettings, play, onBlocked = () => {}, time
   return { start, stop };
 }
 const ringingExpiry = (call, now = Date.now()) => {
-  if (call.expiresAt) return call.expiresAt;
+  if (call.expiresAt && Number.isFinite(Date.parse(call.expiresAt))) return call.expiresAt;
   const created = Date.parse(call.createdAt);
   return new Date((Number.isFinite(created) ? created : now) + 45000).toISOString();
 };

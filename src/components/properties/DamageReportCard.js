@@ -23,7 +23,7 @@ const DamageReportCard = ({ report, onPress, compact = false }) => {
     low: '#059669',
     medium: '#d97706',
     high: '#dc2626',
-    critical: '#7c3aed',
+    critical: '#991B1B',
   };
 
   const severityColor = severityColors[report.severity?.toLowerCase()] || '#64748b';

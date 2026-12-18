@@ -1,4 +1,3 @@
-import { translateUi as ui } from '../i18n/interfaceRuntime.cjs';
 import { NativeModules, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { messageService } from './messageService';
@@ -8,6 +7,16 @@ import {
   subscribeAppSettings,
 } from './appSettingsService';
 import { trackMobileEvent } from './mobileDiagnosticsService';
+
+// Badge semantics (audit 2026-12-18, items 14-16):
+//   bell badge     = unread notifications only
+//   envelope badge = unread messages only
+//   app-icon badge = none. A combined notifications+messages total on the
+//   launcher icon (and the Android unread-summary notification that kept it
+//   alive) mislabels which surface needs attention, so it is removed here.
+//   This service still publishes the separate counts for the in-app bell
+//   and envelope badges, and actively clears any icon badge / summary left
+//   behind by an older build.
 
 const toCount = (response) => {
   const candidates = [
@@ -22,8 +31,6 @@ const toCount = (response) => {
 };
 
 export const fetchUnreadActivityCount = async () => {
-  // Prefer the server's single combined total so the count cannot drift
-  // between the icon badge and the in-app badge.
   const activityResult = await Promise.allSettled([
     notificationService.getUnreadActivity(),
   ]);
@@ -69,13 +76,10 @@ export const fetchUnreadActivityCount = async () => {
 };
 
 const SUMMARY_ID = 'rentalhub-unread-summary';
-const SUMMARY_CHANNEL_ID = 'unread-activity';
-const SUMMARY_TEMPLATE = '{missed} missed calls · {messages} unread messages · {updates} other updates';
 let sessionVersion = 0;
 let refreshVersion = 0;
 let badgeQueue = Promise.resolve();
 let lastTrackedCountsSignature = null;
-let lastSummaryFailureAt = 0;
 const emptyUnreadActivity = Object.freeze({ total: 0, unreadMessages: 0, unreadNotifications: 0, unreadMissedCalls: 0, unreadOtherUpdates: 0 });
 let unreadActivity = emptyUnreadActivity;
 const unreadListeners = new Set();
@@ -88,118 +92,55 @@ const publishUnreadActivity = counts => {
   unreadActivity = counts;
   unreadListeners.forEach(listener => listener());
 };
-const SUMMARY_FAILURE_TELEMETRY_COOLDOWN_MS = 15 * 60 * 1000;
 
-const ensureSummaryChannel = async () => {
-  await Notifications.setNotificationChannelAsync(SUMMARY_CHANNEL_ID, {
-    name: ui('Unread activity'),
-    importance: Notifications.AndroidImportance.LOW,
-    showBadge: true,
-    sound: null,
-    enableVibrate: false,
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility?.PRIVATE ?? 0,
+// Clear (never set) the launcher icon badge and the legacy Android unread
+// summary. Queued and version-guarded so a stale clear from a previous
+// session cannot run after logout/login.
+const clearAppIconBadgeInternal = () => {
+  const version = sessionVersion;
+  badgeQueue = badgeQueue.catch(() => {}).then(async () => {
+    if (version !== sessionVersion) return { supported: false, total: 0, stale: true };
+
+    if (Platform.OS === 'android') {
+      const native = NativeModules?.RentalHubIncomingCalls;
+      if (native?.configureUnreadSummary && native?.updateUnreadSummary) {
+        try {
+          native.configureUnreadSummary(false, '');
+          await native.updateUnreadSummary(0, -1, -1, -1, 0, '');
+        } catch {
+          // Native summary already gone / unavailable; the Expo dismissal
+          // and badge clear below still run.
+        }
+      }
+      await Promise.allSettled([
+        Notifications.dismissNotificationAsync?.(SUMMARY_ID),
+        Notifications.cancelScheduledNotificationAsync?.(SUMMARY_ID),
+      ]);
+    }
+
+    if (version !== sessionVersion) return { supported: false, total: 0, stale: true };
+    try {
+      const supported = await Notifications.setBadgeCountAsync(0);
+      return { supported, total: 0 };
+    } catch {
+      // Badge support varies by Android launcher; failure should never affect the app.
+      return { supported: false, total: 0 };
+    }
   });
+  return badgeQueue;
 };
 
 export const resetBadgeSession = () => {
   sessionVersion += 1;
   lastTrackedCountsSignature = null;
-  lastSummaryFailureAt = 0;
   publishUnreadActivity(emptyUnreadActivity);
-  return clearAppIconBadge();
+  return clearAppIconBadgeInternal();
 };
-export const setAppIconBadgeCount = (count, activity = null) => {
-  const version = sessionVersion;
-  const total = Number.isFinite(Number(count)) ? Math.max(0, Math.floor(Number(count))) : 0;
-  badgeQueue = badgeQueue.catch(() => {}).then(async () => {
-    if (version !== sessionVersion) return;
-    const settings = await getAppSettings();
-    if (version !== sessionVersion) return;
-    const value = settings.notificationBadges === false ? 0 : total;
-    const missed = activity?.unreadMissedCalls;
-    const messages = activity?.unreadMessages;
-    const updates = activity?.unreadOtherUpdates;
-    const hasBreakdown = [missed, messages, updates].every(n => Number.isFinite(n) && n >= 0) && missed + messages + updates === total;
-    const summary = hasBreakdown
-      ? ui(SUMMARY_TEMPLATE, { missed, messages, updates })
-      : ui('{count} unread updates', { count: value });
 
-    // Android launchers only show an app badge while the app owns an active
-    // notification (or exposes a launcher-specific badge provider). A silent,
-    // low-priority summary keeps the unread number visible after the app is
-    // minimised; setBadgeCountAsync handles launchers that support ShortcutBadger.
-    if (Platform.OS === 'android') {
-      const native = NativeModules?.RentalHubIncomingCalls;
-      if (native?.configureUnreadSummary && native?.updateUnreadSummary) {
-        try {
-          native.configureUnreadSummary(settings.notificationBadges !== false, ui(SUMMARY_TEMPLATE));
-          await Promise.allSettled([Notifications.dismissNotificationAsync?.(SUMMARY_ID), Notifications.cancelScheduledNotificationAsync?.(SUMMARY_ID)]);
-          if (version !== sessionVersion) return;
-          await native.updateUnreadSummary(value, hasBreakdown ? missed : -1, hasBreakdown ? messages : -1,
-            hasBreakdown ? updates : -1, Number(activity?.asOf || 0), summary);
-        } catch (error) {
-          if (Date.now() - lastSummaryFailureAt >= SUMMARY_FAILURE_TELEMETRY_COOLDOWN_MS) {
-            lastSummaryFailureAt = Date.now();
-            trackMobileEvent('app_icon_badge_summary_failed', { message: String(error?.message || error) });
-          }
-        }
-      } else
-      if (value === 0) {
-        await Promise.allSettled([
-          Notifications.dismissNotificationAsync?.(SUMMARY_ID),
-          Notifications.cancelScheduledNotificationAsync?.(SUMMARY_ID),
-        ]);
-      } else {
-        let canPostSummary = false;
-        try {
-          const permission = await Notifications.getPermissionsAsync();
-          canPostSummary = permission.granted || permission.status === 'granted';
-        } catch {
-          canPostSummary = false;
-        }
-
-        if (version !== sessionVersion) return;
-        if (canPostSummary) {
-          try {
-            await ensureSummaryChannel();
-            if (version !== sessionVersion) return;
-            await Notifications.scheduleNotificationAsync({
-              identifier: SUMMARY_ID,
-              content: {
-                title: ui('Amana RentalHub NG'),
-                body: summary,
-                badge: value,
-                sound: false,
-                autoDismiss: false,
-                data: { screen: 'Notifications', badgeSummary: true },
-              },
-              trigger: { channelId: SUMMARY_CHANNEL_ID },
-            });
-          } catch (error) {
-            const now = Date.now();
-            if (now - lastSummaryFailureAt >= SUMMARY_FAILURE_TELEMETRY_COOLDOWN_MS) {
-              lastSummaryFailureAt = now;
-              trackMobileEvent('app_icon_badge_summary_failed', {
-                message: String(error?.message || error),
-              });
-            }
-          }
-        }
-      }
-    }
-
-    if (version !== sessionVersion) return;
-    try {
-      const supported = await Notifications.setBadgeCountAsync(value);
-      return { supported, total: value };
-    } catch {
-      // Badge support varies by Android launcher; failure should never affect the app.
-      return { supported: false, total: value };
-    }
-  });
-  return badgeQueue;
-};
-export const clearAppIconBadge = () => setAppIconBadgeCount(0);
+// Legacy API kept for existing callers: the count is intentionally ignored.
+// There is no app-icon badge any more; calling this only clears leftovers.
+export const setAppIconBadgeCount = () => clearAppIconBadgeInternal();
+export const clearAppIconBadge = () => clearAppIconBadgeInternal();
 
 export const syncAppIconBadge = async (reason = 'manual') => {
   const version = sessionVersion;
@@ -208,24 +149,21 @@ export const syncAppIconBadge = async (reason = 'manual') => {
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
   const counts = await fetchUnreadActivityCount();
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
-  // Disabling the launcher badge must not disable unread counts inside RentalHub.
+  // Publish the separate bell/envelope counts, then make sure no combined
+  // total is sitting on the app icon.
   publishUnreadActivity(counts);
-  if (settings.notificationBadges === false) {
-    await clearAppIconBadge();
-    return { ...counts, disabled: true };
-  }
-  await setAppIconBadgeCount(counts.total, counts);
+  await clearAppIconBadgeInternal();
   const signature = [counts.total, counts.unreadMessages, counts.unreadNotifications].join(':');
   if (signature !== lastTrackedCountsSignature) {
     lastTrackedCountsSignature = signature;
-    trackMobileEvent('app_icon_badge_synced', {
+    trackMobileEvent('unread_activity_synced', {
       reason,
       total: counts.total,
       unread_messages: counts.unreadMessages,
       unread_notifications: counts.unreadNotifications,
     });
   }
-  return counts;
+  return settings.notificationBadges === false ? { ...counts, disabled: true } : counts;
 };
 
 export const subscribeBadgeSettings = () =>

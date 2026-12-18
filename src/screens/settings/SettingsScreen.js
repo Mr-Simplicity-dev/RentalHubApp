@@ -50,7 +50,7 @@ const labels = {
 const SettingsScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user, logout } = useContext(AuthContext);
-  const { replayTour } = useTour();
+  const { replayTour, tourEligible } = useTour();
   const { language, languages, setLanguage, t, languageSelectionEnabled } = useLanguage();
   const [settings, setSettings] = useState(DEFAULT_APP_SETTINGS);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -436,13 +436,15 @@ const SettingsScreen = ({ navigation }) => {
             thumbColor={settings.reduceMotion ? colors.blue : colors.white}
           />
         </View>
-        <ActionRow
-          title={ui("Replay app tour")}
-          subtitle={ui("Open the guided mobile walkthrough again.")}
-          icon="map-outline"
-          onPress={replayTour}
-          tourTarget="settings_replay"
-        />
+        {tourEligible ? (
+          <ActionRow
+            title={ui("Replay app tour")}
+            subtitle={ui("Open the guided mobile walkthrough again.")}
+            icon="map-outline"
+            onPress={replayTour}
+            tourTarget="settings_replay"
+          />
+        ) : null}
         <ActionRow
           title={ui("Reset local settings")}
           subtitle={ui("Restore this device’s app settings to default.")}

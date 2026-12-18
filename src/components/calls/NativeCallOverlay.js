@@ -442,7 +442,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const hasRemoteVideo = !callOnHold && remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',
   ));
-  const participantColors = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444'];
+  const participantColors = ['#3B82F6', colors.navySoft, '#1D4ED8', '#10B981', '#F59E0B', '#EF4444'];
   const participantSummary = displayParticipants.length > 1
     ? ui('{value0}-way support room', { value0: displayParticipants.length })
     : callTitle(activeCall);

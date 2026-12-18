@@ -24,7 +24,7 @@ import { getNotificationSections } from '../../utils/notificationSections.cjs';
 const notificationVisual = (type = '') => {
   const value = String(type).toLowerCase();
   if (value === 'missed_call') return { icon: 'call-outline', color: colors.danger, bg: '#FFF0EF' };
-  if (value.includes('payment')) return { icon: 'card-outline', color: '#8B5CF6', bg: '#F3EEFF' };
+  if (value.includes('payment')) return { icon: 'card-outline', color: '#A66B00', bg: '#FFF3D6' };
   if (value.includes('message')) return { icon: 'chatbubble-outline', color: colors.blue, bg: colors.surfaceBlue };
   if (value.includes('application')) return { icon: 'document-text-outline', color: '#D97706', bg: '#FFF7E6' };
   if (value.includes('verification')) return { icon: 'shield-checkmark-outline', color: colors.success, bg: '#EAF9F2' };

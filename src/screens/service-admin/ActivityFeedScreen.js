@@ -43,7 +43,7 @@ const ActivityFeedScreen = ({ navigation, route }) => {
   const actionColor = (action) => {
     if (action?.includes('resolved')) return '#059669';
     if (action?.includes('assigned')) return '#2563EB';
-    if (action?.includes('created') || action?.includes('promote')) return '#7C3AED';
+    if (action?.includes('created') || action?.includes('promote')) return '#B7791F';
     return '#475569';
   };
 

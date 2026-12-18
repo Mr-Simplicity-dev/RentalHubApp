@@ -20,7 +20,7 @@ import TourTarget from '../../components/tour/TourTarget';
 const STATUS_COLORS = {
   pending: colors.warning,
   confirmed: colors.blue,
-  scheduled: colors.purple || '#8B5CF6',
+  scheduled: colors.navySoft,
   in_progress: colors.info || '#06B6D4',
   completed: colors.success,
   cancelled: colors.danger,

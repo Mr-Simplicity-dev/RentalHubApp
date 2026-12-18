@@ -17,12 +17,65 @@ import {
 } from '../tour/TourScrollContext';
 
 import AppText from '../../components/common/AppText';
+import AnimatedCount from './AnimatedCount';
+import {
+  DashboardSearchBar,
+  DashboardSearchProvider,
+  DashboardSearchRegistrar,
+  useDashboardSearchItem,
+} from './DashboardSearch';
+
+// Labels arriving from screens may be raw English or already translated;
+// ui() passes unknown/already-translated text through unchanged, so wrapping
+// every displayed label here enforces translation without double-translating
+// (audit item 13). Names are the exception and are rendered as given.
+const t = (value) => (typeof value === 'string' ? ui(value) : value);
+
+// Stable list keys: prefer an explicit id/key/tourTarget over the label,
+// which can repeat or change with language (audit item 9).
+const stableKey = (item, index) =>
+  String(item?.id ?? item?.key ?? item?.tourTarget ?? `${item?.label ?? 'item'}-${index}`);
+
+// A badge of 0 is a real count and stays visible (audit item 12).
+const hasBadge = (badge) => badge != null && badge !== '';
+
+// "More" reveals the next few in sequence, never everything at once
+// (audit items 8-9). Shared by MainActions and ServiceGrid here and
+// mirrored in WorkspaceBoard.
+export const MoreButton = ({ expanded, onPress }) => {
+  useInterfaceLanguage();
+  const { hitSlop } = useAccessibilityPreferences();
+  return (
+    <TouchableOpacity
+      accessibilityLabel={expanded ? ui('Show less') : ui('More')}
+      accessibilityRole="button"
+      hitSlop={hitSlop}
+      onPress={onPress}
+      style={styles.moreButton}
+    >
+      <AppText style={styles.moreButtonText}>
+        {expanded ? ui('Show less') : ui('More')}
+      </AppText>
+      <Icon
+        name={expanded ? 'chevron-up' : 'chevron-down'}
+        size={17}
+        color={colors.blue}
+      />
+    </TouchableOpacity>
+  );
+};
 export const DashboardScreen = ({
   children,
   refreshing = false,
   onRefresh,
   contentContainerStyle,
-  keyboardShouldPersistTaps,
+  keyboardShouldPersistTaps = 'handled',
+  // Extra current-screen search entries ({ id, label, subLabels, aliases,
+  // icon, onPress }) for cards that do not register themselves. Cards from
+  // this kit and WorkspaceBoard register automatically; the search only ever
+  // covers this dashboard, with no API or global fallback (audit item 7).
+  searchItems = [],
+  showSearch = true,
 }) => {
   useInterfaceLanguage();
   const { reduceMotion } = useAccessibilityPreferences();
@@ -30,6 +83,8 @@ export const DashboardScreen = ({
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <DashboardSearchProvider extraItems={searchItems}>
+      {showSearch ? <DashboardSearchBar inset /> : null}
       <TourScrollProvider controller={tourScroll}>
         <ScrollView
           ref={tourScroll.scrollRef}
@@ -53,6 +108,7 @@ export const DashboardScreen = ({
           {children}
         </ScrollView>
       </TourScrollProvider>
+      </DashboardSearchProvider>
     </SafeAreaView>
   );
 };
@@ -95,9 +151,9 @@ export const DashboardHero = ({
           ) : null}
         </View>
       </View>
-      <AppText minFontSize={11} style={[styles.eyebrow, { fontSize: 11 }]}>{eyebrow}</AppText>
+      <AppText minFontSize={11} style={[styles.eyebrow, { fontSize: 11 }]}>{t(eyebrow)}</AppText>
       <AppText accessibilityRole="header" style={[styles.heroTitle, { fontSize: 24, lineHeight: 30 }]}>{title}</AppText>
-      <AppText style={[styles.heroSubtitle, { fontSize: 13, lineHeight: 20 }]}>{subtitle}</AppText>
+      <AppText style={[styles.heroSubtitle, { fontSize: 13, lineHeight: 20 }]}>{t(subtitle)}</AppText>
     </View>
   );
 };
@@ -105,7 +161,7 @@ export const DashboardHero = ({
 export const MetricGrid = ({ children, tourTarget, tourLabel = 'Dashboard metrics' }) => {
   useInterfaceLanguage();
   const tourTargetProps = useTourTarget(tourTarget, {
-    label: tourLabel,
+    label: ui(tourLabel),
     padding: 8,
     radius: radius.md,
   });
@@ -132,10 +188,12 @@ export const MetricCard = ({
     padding: 6,
     radius: radius.md,
   });
+  useDashboardSearchItem({ label, icon, onPress });
 
   return (
     <Container
       {...tourTargetProps}
+      accessibilityLabel={onPress ? t(label) : undefined}
       accessibilityRole={onPress ? 'button' : undefined}
       hitSlop={onPress ? hitSlop : undefined}
       style={[styles.metricCard, singleColumn && styles.metricCardWide]}
@@ -144,8 +202,11 @@ export const MetricCard = ({
       <View style={[styles.metricIcon, { backgroundColor: `${color}16` }]}>
         <Icon name={icon} size={17} color={color} />
       </View>
-      <AppText minFontSize={12} style={[styles.metricLabel, { fontSize: 12 }]}>{label}</AppText>
-      <AppText style={[styles.metricValue, { fontSize: 19 }]}>{value}</AppText>
+      {onPress ? (
+        <Icon name="chevron-forward" size={16} color={colors.muted} style={styles.metricChevron} />
+      ) : null}
+      <AppText minFontSize={12} style={[styles.metricLabel, { fontSize: 12 }]}>{t(label)}</AppText>
+      <AnimatedCount value={value} style={[styles.metricValue, { fontSize: 19 }]} />
     </Container>
   );
 };
@@ -161,8 +222,8 @@ export const DashboardSection = ({ title, subtitle, children, tourTarget }) => {
   return (
     <View style={styles.section}>
       <View {...tourTargetProps}>
-        <AppText accessibilityRole="header" style={[styles.sectionTitle, { fontSize: 17 }]}>{title}</AppText>
-        {subtitle ? <AppText minFontSize={12} style={[styles.sectionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
+        <AppText accessibilityRole="header" style={[styles.sectionTitle, { fontSize: 17 }]}>{t(title)}</AppText>
+        {subtitle ? <AppText minFontSize={12} style={[styles.sectionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{t(subtitle)}</AppText> : null}
       </View>
       <View style={styles.sectionBody}>{children}</View>
     </View>
@@ -195,12 +256,20 @@ const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) =
     radius: radius.md,
   });
 
+  useDashboardSearchItem({
+    label: title,
+    subLabels: subtitle ? [subtitle] : [],
+    icon,
+    onPress,
+  });
+  const Container = onPress ? TouchableOpacity : View;
+
   return (
-    <TouchableOpacity
+    <Container
       {...tourTargetProps}
-      accessibilityLabel={ui("{value0}{value1}", {value0: (title), value1: (subtitle ? `. ${subtitle}` : '')})}
-      accessibilityRole="button"
-      hitSlop={hitSlop}
+      accessibilityLabel={onPress ? ui("{value0}{value1}", {value0: (t(title)), value1: (subtitle ? `. ${t(subtitle)}` : '')}) : undefined}
+      accessibilityRole={onPress ? 'button' : undefined}
+      hitSlop={onPress ? hitSlop : undefined}
       style={styles.actionRow}
       onPress={onPress}
     >
@@ -209,13 +278,13 @@ const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) =
       </View>
       <View style={styles.actionCopy}>
         <View style={styles.actionTitleRow}>
-          <AppText style={[styles.actionTitle, { fontSize: 14 }]}>{title}</AppText>
-          {badge ? <AppText minFontSize={11} style={[styles.actionBadge, { fontSize: 11 }]}>{badge}</AppText> : null}
+          <AppText style={[styles.actionTitle, { fontSize: 14 }]}>{t(title)}</AppText>
+          {hasBadge(badge) ? <AppText minFontSize={11} style={[styles.actionBadge, { fontSize: 11 }]}>{t(badge)}</AppText> : null}
         </View>
-        {subtitle ? <AppText minFontSize={12} style={[styles.actionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{subtitle}</AppText> : null}
+        {subtitle ? <AppText minFontSize={12} style={[styles.actionSubtitle, { fontSize: 12, lineHeight: 18 }]}>{t(subtitle)}</AppText> : null}
       </View>
-      <Icon name="chevron-forward" size={18} color={colors.muted} />
-    </TouchableOpacity>
+      {onPress ? <Icon name="chevron-forward" size={18} color={colors.muted} /> : null}
+    </Container>
   );
 };
 
@@ -236,8 +305,8 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
         color={warning ? '#92400E' : colors.blue}
       />
       <View style={styles.noticeCopy}>
-        <AppText style={[styles.noticeTitle, warning && styles.noticeTitleWarning, { fontSize: 13 }]}>{title}</AppText>
-        <AppText minFontSize={12} style={[styles.noticeMessage, warning && styles.noticeMessageWarning, { fontSize: 12, lineHeight: 18 }]}>{message}</AppText>
+        <AppText style={[styles.noticeTitle, warning && styles.noticeTitleWarning, { fontSize: 13 }]}>{t(title)}</AppText>
+        <AppText minFontSize={12} style={[styles.noticeMessage, warning && styles.noticeMessageWarning, { fontSize: 12, lineHeight: 18 }]}>{t(message)}</AppText>
       </View>
     </View>
   );
@@ -245,113 +314,285 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
 
 
 // --- Reference-style design system (RentalHub colours) ---
-export const StatusCard = ({ name, meta, leftLabel, leftValue, rightLabel, rightValue, footer, onPress, tourTarget }) => {
+
+// Only money is masked (audit item 10). A side counts as sensitive when the
+// caller says so (sensitive / leftSensitive / rightSensitive), otherwise it
+// is inferred from a currency value or a money label — so a count such as
+// Marketing's "Captured" is always visible, while "Commission balance" /
+// "Available Balance" stay hidden until the eye is tapped. Note "Commissions"
+// (a count of commission records) deliberately does not match.
+const MONEY_LABEL = /\b(balance|withdraw\w*|savings|earnings|revenue|payout\w*|wallet|income|amount due|total paid)\b/i;
+const MONEY_VALUE = /[₦$£€]|\b(NGN|USD|GBP|EUR)\b/;
+const isMoneyLike = (label, value) =>
+  MONEY_VALUE.test(String(value ?? '')) || MONEY_LABEL.test(String(label ?? ''));
+
+export const StatusCard = ({
+  name,
+  meta,
+  leftLabel,
+  leftValue,
+  rightLabel,
+  rightValue,
+  footer,
+  onPress,
+  onRightPress,
+  tourTarget,
+  sensitive,
+  leftSensitive,
+  rightSensitive,
+}) => {
   useInterfaceLanguage();
   const [hidden, setHidden] = useState(true);
-  const show = (v) => (hidden ? '***' : String(v ?? '—'));
+  const leftIsSensitive = leftSensitive ?? sensitive ?? isMoneyLike(leftLabel, leftValue);
+  const rightIsSensitive = rightSensitive ?? sensitive ?? isMoneyLike(rightLabel, rightValue);
+  const anySensitive = leftIsSensitive || (Boolean(rightLabel) && rightIsSensitive);
   const tourTargetProps = useTourTarget(tourTarget, { label: name, padding: 8, radius: radius.lg });
+
+  // Both labels are findable from this dashboard's search (e.g. "Captured");
+  // tapping a result opens the same details as tapping the card.
+  useDashboardSearchItem({
+    label: leftLabel,
+    subLabels: [meta].filter(Boolean),
+    onPress,
+  });
+  useDashboardSearchItem({
+    label: rightLabel,
+    subLabels: [meta].filter(Boolean),
+    onPress: onRightPress || onPress,
+  });
+
+  const renderValue = (value, isSensitive, showChevron) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {isSensitive && hidden ? (
+        <AppText style={styles.statusValue}>{'***'}</AppText>
+      ) : (
+        // A missing count is a real 0; a missing money figure stays "—"
+        // rather than inventing a zero balance.
+        <AnimatedCount
+          value={value}
+          fallback={isSensitive ? '—' : '0'}
+          style={styles.statusValue}
+        />
+      )}
+      {showChevron ? <AppText style={styles.statusValue}>{' ›'}</AppText> : null}
+    </View>
+  );
+
+  const cardHandler = onPress || onRightPress;
+  const Container = cardHandler ? TouchableOpacity : View;
+
   return (
-    <View {...tourTargetProps} style={styles.statusCard}>
+    <Container
+      {...tourTargetProps}
+      accessibilityLabel={cardHandler ? `${name ? `${name}: ` : ''}${t(leftLabel)}` : undefined}
+      accessibilityRole={cardHandler ? 'button' : undefined}
+      activeOpacity={0.9}
+      onPress={cardHandler}
+      style={styles.statusCard}
+    >
       <View style={styles.statusTop}>
         <Icon name="home-outline" size={18} color={colors.gold} />
         <AppText numberOfLines={1} style={styles.statusName}>{name}</AppText>
-        {meta ? <AppText style={styles.statusMeta}>{meta}</AppText> : null}
+        {meta ? <AppText style={styles.statusMeta}>{t(meta)}</AppText> : null}
       </View>
       <View style={styles.statusRow}>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <AppText style={styles.statusLabel}>{leftLabel}</AppText>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={hidden ? ui('Show balance') : ui('Hide balance')} accessibilityState={{ selected: !hidden }} onPress={() => setHidden((v) => !v)} style={styles.eyeBtn}>
-              <Icon name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color="#E6F4EA" />
-            </TouchableOpacity>
+            <AppText style={styles.statusLabel}>{t(leftLabel)}</AppText>
+            {anySensitive ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={hidden ? ui('Show balance') : ui('Hide balance')}
+                accessibilityState={{ selected: !hidden }}
+                onPress={() => setHidden((v) => !v)}
+                style={styles.eyeBtn}
+              >
+                <Icon name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color="#E6F4EA" />
+              </TouchableOpacity>
+            ) : null}
           </View>
-          <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center' }}>
-            <AppText style={styles.statusValue}>{show(leftValue)} ›</AppText>
-          </TouchableOpacity>
+          <View style={{ minHeight: 48, justifyContent: 'center' }}>
+            {renderValue(leftValue, leftIsSensitive, Boolean(onPress))}
+          </View>
         </View>
         {rightLabel ? (
           <View style={{ flex: 1 }}>
-            <AppText style={styles.statusLabel}>{rightLabel}</AppText>
-            <View style={{ minHeight: 48, justifyContent: 'center' }}><AppText style={styles.statusValue}>{show(rightValue)} ›</AppText></View>
+            <AppText style={styles.statusLabel}>{t(rightLabel)}</AppText>
+            {onRightPress ? (
+              <TouchableOpacity
+                accessibilityLabel={t(rightLabel)}
+                accessibilityRole="button"
+                onPress={onRightPress}
+                style={{ minHeight: 48, justifyContent: 'center' }}
+              >
+                {renderValue(rightValue, rightIsSensitive, true)}
+              </TouchableOpacity>
+            ) : (
+              <View style={{ minHeight: 48, justifyContent: 'center' }}>
+                {renderValue(rightValue, rightIsSensitive, false)}
+              </View>
+            )}
           </View>
         ) : null}
       </View>
-      {footer ? <View style={styles.statusFooter}><AppText style={styles.statusFooterText}>{footer}</AppText></View> : null}
-    </View>
+      {footer ? <View style={styles.statusFooter}><AppText style={styles.statusFooterText}>{t(footer)}</AppText></View> : null}
+    </Container>
   );
 };
+
 const MainActionItem = ({ action: a }) => {
   useInterfaceLanguage();
   const tourTargetProps = useTourTarget(a.tourTarget, { label: a.label, onAction: a.onPress, padding: 6, radius: radius.md });
+  useDashboardSearchItem({
+    label: a.label,
+    subLabels: a.subLabels,
+    aliases: a.aliases,
+    icon: a.icon,
+    onPress: a.onPress,
+  });
+  const Container = a.onPress ? TouchableOpacity : View;
   return (
-    <TouchableOpacity {...tourTargetProps} accessibilityRole="button" accessibilityLabel={a.badge ? `${a.label}, ${a.badge}` : a.label} accessibilityState={{ selected: !!a.selected }} onPress={a.onPress} style={styles.mainAction}>
+    <Container {...tourTargetProps} accessibilityRole={a.onPress ? 'button' : undefined} accessibilityLabel={a.onPress ? (hasBadge(a.badge) ? `${t(a.label)}, ${a.badge}` : t(a.label)) : undefined} accessibilityState={{ selected: !!a.selected }} onPress={a.onPress} style={styles.mainAction}>
       <View style={[styles.mainCircle, { backgroundColor: a.color || colors.blue }, a.selected && styles.mainCircleSelected]}>
         <Icon name={a.icon} size={26} color={colors.white} />
-        {a.badge ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
+        {hasBadge(a.badge) ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
       </View>
-      <AppText numberOfLines={1} style={styles.mainLabel}>{a.label}</AppText>
-    </TouchableOpacity>
+      <AppText numberOfLines={1} style={styles.mainLabel}>{t(a.label)}</AppText>
+    </Container>
   );
 };
+
+// First row of 4, then "More" reveals 8 more at a time in sequence; nothing
+// past the 4th action is silently dropped any more (audit item 9).
 export const MainActions = ({ actions = [] }) => {
   useInterfaceLanguage();
+  const [visibleCount, setVisibleCount] = useState(4);
+  if (!actions.length) return null;
+  const shown = actions.slice(0, visibleCount);
+  const hasMore = visibleCount < actions.length;
   return (
-    <View style={styles.mainActions}>
-      {actions.slice(0, 4).map((a) => <MainActionItem key={a.label} action={a} />)}
+    <View style={styles.mainActionsWrap}>
+      <View style={styles.mainActions}>
+        {shown.map((a, index) => <MainActionItem key={stableKey(a, index)} action={a} />)}
+      </View>
+      {actions.slice(visibleCount).map((a, index) => (
+        <DashboardSearchRegistrar
+          key={`search-${stableKey(a, visibleCount + index)}`}
+          item={{ label: a.label, subLabels: a.subLabels, aliases: a.aliases, icon: a.icon, onPress: a.onPress }}
+        />
+      ))}
+      {hasMore ? (
+        <MoreButton onPress={() => setVisibleCount((count) => count + 8)} />
+      ) : visibleCount > 4 ? (
+        <MoreButton expanded onPress={() => setVisibleCount(4)} />
+      ) : null}
     </View>
   );
 };
+
 export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress }) => {
   useInterfaceLanguage();
+  useDashboardSearchItem({ label: title, icon, onPress });
   if (!title) return null;
+  const Container = onPress ? TouchableOpacity : View;
   return (
-    <View style={styles.alertBanner}>
+    <Container
+      accessibilityLabel={onPress ? t(title) : undefined}
+      accessibilityRole={onPress ? 'button' : undefined}
+      activeOpacity={0.9}
+      onPress={onPress}
+      style={styles.alertBanner}
+    >
       <Icon name={icon} size={22} color="#B45309" />
-      <AppText style={styles.alertTitle}>{title}</AppText>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Go')} onPress={onPress} style={styles.goBtn}>
-        <AppText style={styles.goText}>{ui('GO')}</AppText>
-      </TouchableOpacity>
-    </View>
+      <AppText style={styles.alertTitle}>{t(title)}</AppText>
+      {onPress ? (
+        <View style={styles.goBtn}>
+          <AppText style={styles.goText}>{ui('GO')}</AppText>
+        </View>
+      ) : null}
+    </Container>
   );
 };
+
 const ServiceGridItem = ({ service: s }) => {
   useInterfaceLanguage();
   const tourTargetProps = useTourTarget(s.tourTarget, { label: s.label, onAction: s.onPress, padding: 6, radius: radius.md });
+  useDashboardSearchItem({
+    label: s.label,
+    subLabels: s.subLabels,
+    aliases: s.aliases,
+    icon: s.icon,
+    onPress: s.onPress,
+  });
+  const Container = s.onPress ? TouchableOpacity : View;
   return (
-    <TouchableOpacity {...tourTargetProps} accessibilityRole="button" accessibilityLabel={s.badge ? `${s.label}, ${s.badge}` : s.label} accessibilityState={{ selected: !!s.selected }} onPress={s.onPress} style={styles.serviceItem}>
+    <Container {...tourTargetProps} accessibilityRole={s.onPress ? 'button' : undefined} accessibilityLabel={s.onPress ? (hasBadge(s.badge) ? `${t(s.label)}, ${s.badge}` : t(s.label)) : undefined} accessibilityState={{ selected: !!s.selected }} onPress={s.onPress} style={styles.serviceItem}>
       <View style={[styles.serviceIcon, s.selected && styles.serviceIconSelected]}>
         <Icon name={s.icon} size={24} color={colors.navy} />
-        {s.badge ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
+        {hasBadge(s.badge) ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
       </View>
-      <AppText numberOfLines={2} style={styles.serviceLabel}>{s.label}</AppText>
-    </TouchableOpacity>
+      <AppText numberOfLines={2} style={styles.serviceLabel}>{t(s.label)}</AppText>
+    </Container>
   );
 };
+
+// First 8 services, then "More" reveals 8 more at a time in sequence
+// (audit item 9).
 export const ServiceGrid = ({ services = [] }) => {
   useInterfaceLanguage();
+  const [visibleCount, setVisibleCount] = useState(8);
   if (!services.length) return null;
+  const shown = services.slice(0, visibleCount);
+  const hasMore = visibleCount < services.length;
   return (
     <View style={styles.serviceCard}>
       <View style={styles.serviceGrid}>
-        {services.map((s) => <ServiceGridItem key={s.label} service={s} />)}
+        {shown.map((s, index) => <ServiceGridItem key={stableKey(s, index)} service={s} />)}
       </View>
+      {services.slice(visibleCount).map((s, index) => (
+        <DashboardSearchRegistrar
+          key={`search-${stableKey(s, visibleCount + index)}`}
+          item={{ label: s.label, subLabels: s.subLabels, aliases: s.aliases, icon: s.icon, onPress: s.onPress }}
+        />
+      ))}
+      {hasMore ? (
+        <MoreButton onPress={() => setVisibleCount((count) => count + 8)} />
+      ) : visibleCount > 8 ? (
+        <MoreButton expanded onPress={() => setVisibleCount(8)} />
+      ) : null}
     </View>
   );
 };
+
 export const PromoCard = ({ title, subtitle, actionLabel, onPress }) => {
   useInterfaceLanguage();
+  useDashboardSearchItem({
+    label: title,
+    subLabels: subtitle ? [subtitle] : [],
+    aliases: actionLabel ? [actionLabel] : [],
+    onPress,
+  });
+  const Container = onPress ? TouchableOpacity : View;
   return (
-    <View style={styles.promoCard}>
+    <Container
+      accessibilityLabel={onPress ? t(title) : undefined}
+      accessibilityRole={onPress ? 'button' : undefined}
+      activeOpacity={0.9}
+      onPress={onPress}
+      style={styles.promoCard}
+    >
       <View style={{ flex: 1 }}>
-        <AppText accessibilityRole="header" style={styles.promoTitle}>{title}</AppText>
-        {subtitle ? <AppText style={styles.promoSub}>{subtitle}</AppText> : null}
+        <AppText accessibilityRole="header" style={styles.promoTitle}>{t(title)}</AppText>
+        {subtitle ? <AppText style={styles.promoSub}>{t(subtitle)}</AppText> : null}
       </View>
-      {actionLabel ? (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onPress} style={styles.promoBtn}>
-          <AppText style={styles.promoBtnText}>{actionLabel}</AppText>
-        </TouchableOpacity>
+      {actionLabel && onPress ? (
+        <View style={styles.promoBtn}>
+          <AppText style={styles.promoBtnText}>{t(actionLabel)}</AppText>
+        </View>
+      ) : actionLabel ? (
+        <AppText style={styles.promoActionText}>{t(actionLabel)}</AppText>
       ) : null}
-    </View>
+    </Container>
   );
 };
 
@@ -452,6 +693,7 @@ const styles = StyleSheet.create({
     width: 30,
   },
   metricCardWide: { width: '100%' },
+  metricChevron: { position: 'absolute', right: 10, top: 12 },
   metricLabel: {
     color: colors.muted,
     fontFamily: typography.medium,
@@ -582,8 +824,9 @@ const styles = StyleSheet.create({
   eyeBtn:{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'},
   statusFooter:{backgroundColor:'#E6F4EA',borderRadius:12,padding:12,marginTop:8},
   statusFooterText:{color:colors.navy,fontFamily:typography.semibold,fontSize:13},
-  mainActions:{flexDirection:'row',justifyContent:'space-between',marginBottom:14},
-  mainAction:{flex:1,alignItems:'center',minHeight:96},
+  mainActionsWrap:{marginBottom:14},
+  mainActions:{flexDirection:'row',flexWrap:'wrap'},
+  mainAction:{width:'25%',alignItems:'center',minHeight:96,marginBottom:8},
   mainCircle:{width:64,height:64,borderRadius:32,alignItems:'center',justifyContent:'center'},
   mainCircleSelected:{borderWidth:3,borderColor:colors.gold},
   mainLabel:{color:colors.ink,fontFamily:typography.medium,fontSize:13,marginTop:8,textAlign:'center'},
@@ -606,6 +849,9 @@ const styles = StyleSheet.create({
   promoSub:{color:colors.muted,fontFamily:typography.regular,fontSize:13,marginTop:4},
   promoBtn:{backgroundColor:colors.success,borderRadius:999,minHeight:48,minWidth:72,alignItems:'center',justifyContent:'center',paddingHorizontal:18},
   promoBtnText:{color:colors.white,fontFamily:typography.bold,fontSize:14},
+  promoActionText:{color:colors.navy,fontFamily:typography.semibold,fontSize:13},
+  moreButton:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,minHeight:48,borderRadius:radius.md,backgroundColor:colors.surfaceBlue,marginTop:4},
+  moreButtonText:{color:colors.blue,fontFamily:typography.semibold,fontSize:14},
   noticeMessageWarning: {
     color: '#B45309',
   },

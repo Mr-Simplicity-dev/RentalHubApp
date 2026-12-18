@@ -24,7 +24,7 @@ DashboardHero,
 const STATUS_COLORS = {
   open: colors.blue,
   pending: '#A66B00',
-  in_progress: '#7C3AED',
+  in_progress: colors.navySoft,
   resolved: colors.success,
   closed: colors.muted,
 };

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  nestedCard: { marginLeft: 12, borderLeftWidth: 3, borderLeftColor: '#6366f1' },
+  nestedCard: { marginLeft: 12, borderLeftWidth: 3, borderLeftColor: '#1769E0' },
   inactiveCard: { opacity: 0.75, backgroundColor: '#f8fafc' },
   cardBody: { flex: 1, paddingRight: 8 },
   cardTitle: { fontSize: typeScale.base, lineHeight: 24, fontWeight: '600', color: '#0f172a' },
