@@ -17,7 +17,8 @@ import { stateAdminService } from '../../services/stateAdminService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 const formatDate = (value) => {
@@ -150,12 +151,13 @@ const StateAdminFinanceScreen = () => {
   }
 
   return (
-    <>
+    <DashboardSearchProvider>
       <ScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <DashboardSearchBar />
 
         {tab === 'summary' ? (
         <StatusCard
@@ -166,7 +168,8 @@ const StateAdminFinanceScreen = () => {
           rightLabel="Transactions"
           rightValue={String(transactions.length)}
           footer={`Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
-          onPress={() => setTab('withdraw')}
+          searchOnPress={() => setTab('summary')}
+          onRightSearchPress={() => setTab('transactions')}
         />
         ) : null}
         <MainActions actions={[
@@ -175,19 +178,9 @@ const StateAdminFinanceScreen = () => {
           { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, selected: tab === 'withdrawals', badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
           { label: 'Request', icon: 'paper-plane-outline', color: colors.success, selected: tab === 'withdraw', onPress: () => setTab('withdraw') },
         ]} />
-        {tab === 'summary' ? (
-        <AlertBanner
-          title={withdrawals.filter((item) => item.status === 'pending').length ? `${withdrawals.filter((item) => item.status === 'pending').length} withdrawal request(s) pending` : 'Request a commission payout'}
-          icon="wallet-outline"
-          onPress={() => setTab(withdrawals.filter((item) => item.status === 'pending').length ? 'withdrawals' : 'withdraw')}
-        />
-        ) : null}
         <ServiceGrid services={[
           { label: 'Refresh', icon: 'refresh-outline', onPress: load },
         ]} />
-        {tab === 'summary' ? (
-        <PromoCard title="Request a withdrawal" subtitle="Two-factor verification is required to request a payout." actionLabel="Request" onPress={() => setTab('withdraw')} />
-        ) : null}
 
         {tab === "summary" ? (
           <PremiumCard>
@@ -323,7 +316,7 @@ const StateAdminFinanceScreen = () => {
           onCancel={() => setFactor(null)}
         />
       ) : null}
-    </>
+    </DashboardSearchProvider>
   );
 };
 

@@ -35,7 +35,6 @@ import {
   DashboardSection,
   AlertBanner,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
@@ -540,7 +539,7 @@ const LgaFinancialAdminDashboardScreen = ({ navigation }) => {
         rightLabel="Total earned"
         rightValue={formatCurrency(totalEarned)}
         footer={`Requests: ${withdrawals.length} · Pending: ${pendingCount}`}
-        onPress={() => setWithdrawalModalVisible(true)}
+        searchOnPress={() => setWithdrawalModalVisible(true)}
       />
       <MainActions actions={[
         { label: 'Withdraw', icon: 'cash-outline', color: colors.success, tourTarget: 'lga_financial_withdrawal', badge: withdrawable >= 1000 ? 'Available' : undefined, onPress: () => setWithdrawalModalVisible(true) },
@@ -551,12 +550,10 @@ const LgaFinancialAdminDashboardScreen = ({ navigation }) => {
       <AlertBanner
         title={loadError ? 'Some finance data did not load' : pendingCount > 0 ? `${pendingCount} withdrawal request(s) pending` : 'Request a payout from your commissions'}
         icon="wallet-outline"
-        onPress={loadError ? loadFinanceData : () => setWithdrawalModalVisible(true)}
       />
       <ServiceGrid services={[
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
       ]} />
-      <PromoCard title="Commission payouts" subtitle="Requests are reviewed through the financial approval workflow." actionLabel="Withdraw" onPress={() => setWithdrawalModalVisible(true)} />
 
       <DashboardNotice
         title={"Assigned jurisdiction"}

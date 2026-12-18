@@ -18,7 +18,8 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
+import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 const LawyerDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [properties, setProperties] = useState([]);
@@ -87,6 +88,8 @@ const LawyerDashboardScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <DashboardSearchProvider>
+    <DashboardSearchBar inset />
     <TourScrollProvider controller={tourScroll}>
     <ScrollView
       ref={tourScroll.scrollRef}
@@ -105,7 +108,7 @@ const LawyerDashboardScreen = ({ navigation }) => {
         rightLabel={ui('Disputes')}
         rightValue={String(disputes.length)}
         footer={selectedProperty ? `${ui('Selected')}: ${selectedProperty.title}` : ui('Review authorised properties and resolve disputes')}
-        onPress={() => navigation.navigate('VerifyCase')}
+        searchOnPress={() => navigation.navigate('VerifyCase')}
       />
       <MainActions actions={[
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
@@ -113,12 +116,6 @@ const LawyerDashboardScreen = ({ navigation }) => {
         { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('StateMigration') },
         { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
       ]} />
-      <AlertBanner
-        title={properties.length ? `${properties.length} ${ui('authorised properties to review')}` : ui('No authorized properties.')}
-        icon="scale-outline"
-        onPress={properties.length ? () => navigation.navigate('VerifyCase') : loadProperties}
-      />
-      <PromoCard title={ui('Verify evidence integrity')} subtitle={ui('Trace evidence and resolve disputes.')} actionLabel={ui('Verify')} onPress={() => navigation.navigate('VerifyCase')} />
 
       <TourTarget id="lawyer_cases" label={ui("Authorised cases")} padding={8} radius={radius.md}>
         <View>
@@ -214,6 +211,7 @@ const LawyerDashboardScreen = ({ navigation }) => {
       ) : null}
     </ScrollView>
     </TourScrollProvider>
+    </DashboardSearchProvider>
     </SafeAreaView>
   );
 };

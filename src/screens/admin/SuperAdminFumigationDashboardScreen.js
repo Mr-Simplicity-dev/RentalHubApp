@@ -6,10 +6,8 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  AlertBanner,
   DashboardScreen,
   MainActions,
-  PromoCard,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -40,19 +38,19 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
     loadStats();
   }, []);
 
-  const totalBookings = stats?.total_bookings ?? stats?.totalBookings ?? 0;
+  const totalBookings = stats?.total_bookings ?? stats?.totalBookings;
   const compliancePercent = stats?.compliance_rate;
-  const activeProviders = stats?.active_providers ?? stats?.activeProviders ?? 0;
+  const activeProviders = stats?.active_providers ?? stats?.activeProviders;
 
   const summaryCards = [
-    { label: "Nationwide Bookings", value: String(totalBookings), icon: 'calendar-outline', color: colors.blue },
+    { label: "Nationwide Bookings", value: totalBookings == null ? '-' : String(totalBookings), icon: 'calendar-outline', color: colors.blue },
     {
       label: "Compliance %",
       value: compliancePercent == null ? '-' : `${compliancePercent}%`,
       icon: 'shield-checkmark-outline',
       color: colors.success,
     },
-    { label: "Active Providers", value: String(activeProviders), icon: 'people-outline', color: colors.navy },
+    { label: "Active Providers", value: activeProviders == null ? '-' : String(activeProviders), icon: 'people-outline', color: colors.navy },
   ];
 
   return (
@@ -66,16 +64,13 @@ const SuperAdminFumigationDashboardScreen = ({ navigation }) => {
         rightLabel={summaryCards[1].label}
         rightValue={summaryCards[1].value}
         footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })}
+        searchOnPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })}
       />
+      {/* One entrance to ServiceBookings: the old Pending/Completed/etc. cards all opened this same unfiltered list (ServiceBookings only reads `type`), so their labels are search aliases here and their counts stay in the hero above. */}
       <MainActions actions={[
-        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, tourTarget: 'service_bookings', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Compliance', icon: 'shield-checkmark-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
-        { label: 'Providers', icon: 'people-outline', color: colors.blue, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Bookings', aliases: ['Compliance', 'Providers'], icon: 'calendar-outline', color: colors.blue, tourTarget: 'service_bookings', onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadStats },
       ]} />
-      <AlertBanner title={'Review nationwide fumigation bookings'} icon="sparkles-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
-      <PromoCard title={'National fumigation oversight'} subtitle={'Monitor nationwide bookings, provider compliance and active service providers.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })} />
 
       <TransportShortcuts navigation={navigation} service="fumigation" />
 

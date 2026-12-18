@@ -11,17 +11,15 @@ import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import PropertyRequestWorkflowSection from '../../components/admin/PropertyRequestWorkflowSection';
 import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSection';
 import {
-  AlertBanner,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 
-const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
+const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const StateAdminDashboardScreen = ({ navigation }) => {
   const { user } = useContext(AuthContext);
@@ -82,7 +80,8 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         rightLabel={overviewCards[1].label}
         rightValue={overviewCards[1].value}
         footer={overviewCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('AdminUsers')}
+        searchOnPress={() => navigation.navigate('AdminUsers')}
+        onRightSearchPress={() => navigation.navigate('StateAdminFinance')}
       />
       <MainActions actions={[
         { label: 'Approvals', icon: 'business-outline', color: colors.blue, tourTarget: 'state_management', onPress: () => navigation.navigate('StateAdminMigrations') },
@@ -90,7 +89,6 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialTransactions') },
         { label: 'Commissions', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('StateAdminFinance') },
       ]} />
-      <AlertBanner title={'Review state approvals, users and commissions'} icon="map-outline" onPress={() => navigation.navigate('StateAdminMigrations')} />
       <ServiceGrid services={[
         { label: 'Oversight', icon: 'shield-outline', onPress: () => navigation.navigate('AdminCompliance') },
         { label: 'Calculator Fees', icon: 'calculator-outline', onPress: () => navigation.navigate('RentCalculatorFeesAdmin') },
@@ -98,7 +96,6 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         ...(hasRecruitmentAccess ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', onPress: loadDashboard },
       ]} />
-      <PromoCard title={'State command centre'} subtitle={'Manage local users, approvals, tenancy workflows and commissions.'} actionLabel={'Go'} onPress={() => navigation.navigate('AdminUsers')} />
 <PropertyProtectionEntry />
       <AdminAccountActions navigation={navigation} />
 

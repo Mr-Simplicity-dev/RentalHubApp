@@ -17,6 +17,7 @@ import {
 } from '../tour/TourScrollContext';
 
 import AppText from '../../components/common/AppText';
+import BrandLogoMark from '../brand/BrandLogoMark';
 import AnimatedCount from './AnimatedCount';
 import {
   DashboardSearchBar,
@@ -76,6 +77,10 @@ export const DashboardScreen = ({
   // covers this dashboard, with no API or global fallback (audit item 7).
   searchItems = [],
   showSearch = true,
+  // Offline/stale labelling: when the screen is showing a cached snapshot,
+  // pass its savedAt so the data is never presented as live.
+  lastUpdatedAt = null,
+  isStale = false,
 }) => {
   useInterfaceLanguage();
   const { reduceMotion } = useAccessibilityPreferences();
@@ -85,6 +90,18 @@ export const DashboardScreen = ({
     <SafeAreaView edges={['top']} style={styles.safeArea}>
       <DashboardSearchProvider extraItems={searchItems}>
       {showSearch ? <DashboardSearchBar inset /> : null}
+      {isStale || lastUpdatedAt ? (
+        <View style={styles.staleBanner} accessibilityRole="alert">
+          <Icon name="cloud-offline-outline" size={16} color="#92400E" />
+          <AppText style={styles.staleText}>
+            {lastUpdatedAt
+              ? ui('Last updated {value0}. Showing saved information until connection returns.', {
+                  value0: new Date(lastUpdatedAt).toLocaleString(),
+                })
+              : ui('Showing saved information until connection returns.')}
+          </AppText>
+        </View>
+      ) : null}
       <TourScrollProvider controller={tourScroll}>
         <ScrollView
           ref={tourScroll.scrollRef}
@@ -133,9 +150,7 @@ export const DashboardHero = ({
   return (
     <View {...tourTargetProps} style={styles.hero}>
       <View style={styles.heroTop}>
-        <View style={styles.heroIcon}>
-          <Icon name={icon} size={23} color={colors.gold} />
-        </View>
+        <BrandLogoMark size={44} />
         <View style={styles.heroActions}>
           {headerRight}
           {onRefresh ? (
@@ -175,7 +190,12 @@ export const MetricCard = ({
   icon = 'analytics-outline',
   color = colors.blue,
   onPress,
+  // Findable in this dashboard's search (opening the same details as the
+  // canonical entrance) without becoming a second tappable entrance.
+  searchOnPress,
   tourTarget,
+  id,
+  destination,
 }) => {
   useInterfaceLanguage();
   const Container = onPress ? TouchableOpacity : View;
@@ -188,7 +208,7 @@ export const MetricCard = ({
     padding: 6,
     radius: radius.md,
   });
-  useDashboardSearchItem({ label, icon, onPress });
+  useDashboardSearchItem({ label, icon, onPress: onPress || searchOnPress, id, destination: destination ?? id ?? tourTarget });
 
   return (
     <Container
@@ -202,9 +222,6 @@ export const MetricCard = ({
       <View style={[styles.metricIcon, { backgroundColor: `${color}16` }]}>
         <Icon name={icon} size={17} color={color} />
       </View>
-      {onPress ? (
-        <Icon name="chevron-forward" size={16} color={colors.muted} style={styles.metricChevron} />
-      ) : null}
       <AppText minFontSize={12} style={[styles.metricLabel, { fontSize: 12 }]}>{t(label)}</AppText>
       <AnimatedCount value={value} style={[styles.metricValue, { fontSize: 19 }]} />
     </Container>
@@ -237,6 +254,9 @@ export const ActionRow = ({
   onPress,
   badge,
   tourTarget,
+  id,
+  destination,
+  disabled = false,
 }) => { useInterfaceLanguage(); return (<ActionRowInner
     title={title}
     subtitle={subtitle}
@@ -244,9 +264,12 @@ export const ActionRow = ({
     onPress={onPress}
     badge={badge}
     tourTarget={tourTarget}
+    id={id}
+    destination={destination}
+    disabled={disabled}
   />); };
 
-const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) => {
+const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget, id, destination, disabled = false }) => {
   useInterfaceLanguage();
   const { hitSlop } = useAccessibilityPreferences();
   const tourTargetProps = useTourTarget(tourTarget, {
@@ -260,7 +283,9 @@ const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) =
     label: title,
     subLabels: subtitle ? [subtitle] : [],
     icon,
-    onPress,
+    onPress: disabled ? undefined : onPress,
+    id,
+    destination: destination ?? id ?? tourTarget,
   });
   const Container = onPress ? TouchableOpacity : View;
 
@@ -269,8 +294,10 @@ const ActionRowInner = ({ title, subtitle, icon, onPress, badge, tourTarget }) =
       {...tourTargetProps}
       accessibilityLabel={onPress ? ui("{value0}{value1}", {value0: (t(title)), value1: (subtitle ? `. ${t(subtitle)}` : '')}) : undefined}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={onPress ? { disabled } : undefined}
+      disabled={disabled}
       hitSlop={onPress ? hitSlop : undefined}
-      style={styles.actionRow}
+      style={[styles.actionRow, disabled && styles.actionRowDisabled]}
       onPress={onPress}
     >
       <View style={styles.actionIcon}>
@@ -336,6 +363,11 @@ export const StatusCard = ({
   footer,
   onPress,
   onRightPress,
+  // Hero labels stay findable in this dashboard's search and open the same
+  // details as the canonical entrance, while the hero itself is not a
+  // second tappable entrance (one destination, one entrance).
+  searchOnPress,
+  onRightSearchPress,
   tourTarget,
   sensitive,
   leftSensitive,
@@ -353,15 +385,19 @@ export const StatusCard = ({
   useDashboardSearchItem({
     label: leftLabel,
     subLabels: [meta].filter(Boolean),
-    onPress,
+    onPress: onPress || searchOnPress,
+    id: tourTarget ? `${tourTarget}-left` : undefined,
+    destination: tourTarget ? `${tourTarget}-left` : undefined,
   });
   useDashboardSearchItem({
     label: rightLabel,
     subLabels: [meta].filter(Boolean),
-    onPress: onRightPress || onPress,
+    onPress: onRightPress || onRightSearchPress || onPress || searchOnPress,
+    id: tourTarget ? `${tourTarget}-right` : undefined,
+    destination: tourTarget ? `${tourTarget}-right` : undefined,
   });
 
-  const renderValue = (value, isSensitive, showChevron) => (
+  const renderValue = (value, isSensitive) => (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {isSensitive && hidden ? (
         <AppText style={styles.statusValue}>{'***'}</AppText>
@@ -374,7 +410,6 @@ export const StatusCard = ({
           style={styles.statusValue}
         />
       )}
-      {showChevron ? <AppText style={styles.statusValue}>{' ›'}</AppText> : null}
     </View>
   );
 
@@ -391,7 +426,7 @@ export const StatusCard = ({
       style={styles.statusCard}
     >
       <View style={styles.statusTop}>
-        <Icon name="home-outline" size={18} color={colors.gold} />
+        <BrandLogoMark size={26} />
         <AppText numberOfLines={1} style={styles.statusName}>{name}</AppText>
         {meta ? <AppText style={styles.statusMeta}>{t(meta)}</AppText> : null}
       </View>
@@ -412,7 +447,7 @@ export const StatusCard = ({
             ) : null}
           </View>
           <View style={{ minHeight: 48, justifyContent: 'center' }}>
-            {renderValue(leftValue, leftIsSensitive, Boolean(onPress))}
+            {renderValue(leftValue, leftIsSensitive)}
           </View>
         </View>
         {rightLabel ? (
@@ -425,11 +460,11 @@ export const StatusCard = ({
                 onPress={onRightPress}
                 style={{ minHeight: 48, justifyContent: 'center' }}
               >
-                {renderValue(rightValue, rightIsSensitive, true)}
+                {renderValue(rightValue, rightIsSensitive)}
               </TouchableOpacity>
             ) : (
               <View style={{ minHeight: 48, justifyContent: 'center' }}>
-                {renderValue(rightValue, rightIsSensitive, false)}
+                {renderValue(rightValue, rightIsSensitive)}
               </View>
             )}
           </View>
@@ -449,6 +484,8 @@ const MainActionItem = ({ action: a }) => {
     aliases: a.aliases,
     icon: a.icon,
     onPress: a.onPress,
+    id: a.id ?? a.tourTarget,
+    destination: a.destination ?? a.id ?? a.tourTarget,
   });
   const Container = a.onPress ? TouchableOpacity : View;
   return (
@@ -457,7 +494,7 @@ const MainActionItem = ({ action: a }) => {
         <Icon name={a.icon} size={26} color={colors.white} />
         {hasBadge(a.badge) ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
       </View>
-      <AppText numberOfLines={1} style={styles.mainLabel}>{t(a.label)}</AppText>
+      <AppText numberOfLines={2} style={styles.mainLabel}>{t(a.label)}</AppText>
     </Container>
   );
 };
@@ -478,7 +515,7 @@ export const MainActions = ({ actions = [] }) => {
       {actions.slice(visibleCount).map((a, index) => (
         <DashboardSearchRegistrar
           key={`search-${stableKey(a, visibleCount + index)}`}
-          item={{ label: a.label, subLabels: a.subLabels, aliases: a.aliases, icon: a.icon, onPress: a.onPress }}
+          item={{ label: a.label, subLabels: a.subLabels, aliases: a.aliases, icon: a.icon, onPress: a.onPress, id: a.id ?? a.tourTarget, destination: a.destination ?? a.id ?? a.tourTarget }}
         />
       ))}
       {hasMore ? (
@@ -490,9 +527,9 @@ export const MainActions = ({ actions = [] }) => {
   );
 };
 
-export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress }) => {
+export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress, id, destination }) => {
   useInterfaceLanguage();
-  useDashboardSearchItem({ label: title, icon, onPress });
+  useDashboardSearchItem({ label: title, icon, onPress, id, destination: destination ?? id });
   if (!title) return null;
   const Container = onPress ? TouchableOpacity : View;
   return (
@@ -505,11 +542,6 @@ export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress }) =
     >
       <Icon name={icon} size={22} color="#B45309" />
       <AppText style={styles.alertTitle}>{t(title)}</AppText>
-      {onPress ? (
-        <View style={styles.goBtn}>
-          <AppText style={styles.goText}>{ui('GO')}</AppText>
-        </View>
-      ) : null}
     </Container>
   );
 };
@@ -523,6 +555,8 @@ const ServiceGridItem = ({ service: s }) => {
     aliases: s.aliases,
     icon: s.icon,
     onPress: s.onPress,
+    id: s.id ?? s.tourTarget,
+    destination: s.destination ?? s.id ?? s.tourTarget,
   });
   const Container = s.onPress ? TouchableOpacity : View;
   return (
@@ -552,7 +586,7 @@ export const ServiceGrid = ({ services = [] }) => {
       {services.slice(visibleCount).map((s, index) => (
         <DashboardSearchRegistrar
           key={`search-${stableKey(s, visibleCount + index)}`}
-          item={{ label: s.label, subLabels: s.subLabels, aliases: s.aliases, icon: s.icon, onPress: s.onPress }}
+          item={{ label: s.label, subLabels: s.subLabels, aliases: s.aliases, icon: s.icon, onPress: s.onPress, id: s.id ?? s.tourTarget, destination: s.destination ?? s.id ?? s.tourTarget }}
         />
       ))}
       {hasMore ? (
@@ -564,13 +598,15 @@ export const ServiceGrid = ({ services = [] }) => {
   );
 };
 
-export const PromoCard = ({ title, subtitle, actionLabel, onPress }) => {
+export const PromoCard = ({ title, subtitle, actionLabel, onPress, id, destination }) => {
   useInterfaceLanguage();
   useDashboardSearchItem({
     label: title,
     subLabels: subtitle ? [subtitle] : [],
     aliases: actionLabel ? [actionLabel] : [],
     onPress,
+    id,
+    destination: destination ?? id,
   });
   const Container = onPress ? TouchableOpacity : View;
   return (
@@ -585,18 +621,30 @@ export const PromoCard = ({ title, subtitle, actionLabel, onPress }) => {
         <AppText accessibilityRole="header" style={styles.promoTitle}>{t(title)}</AppText>
         {subtitle ? <AppText style={styles.promoSub}>{t(subtitle)}</AppText> : null}
       </View>
-      {actionLabel && onPress ? (
-        <View style={styles.promoBtn}>
-          <AppText style={styles.promoBtnText}>{t(actionLabel)}</AppText>
-        </View>
-      ) : actionLabel ? (
-        <AppText style={styles.promoActionText}>{t(actionLabel)}</AppText>
-      ) : null}
     </Container>
   );
 };
 
 const styles = StyleSheet.create({
+  staleBanner: {
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    flexDirection: 'row',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  staleText: {
+    color: '#78350F',
+    flex: 1,
+    fontFamily: typography.semibold,
+    fontSize: typeScale.xs,
+    lineHeight: 18,
+  },
+  actionRowDisabled: { opacity: 0.55 },
   safeArea: {
     flex: 1,
     backgroundColor: colors.surface,

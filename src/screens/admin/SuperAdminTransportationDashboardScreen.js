@@ -6,15 +6,13 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  AlertBanner,
   DashboardScreen,
   MainActions,
-  PromoCard,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
-const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
+const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
   const [dashboard, setDashboard] = useState(null);
@@ -43,16 +41,16 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
     loadDashboard();
   }, []);
 
-  const totalBookings = dashboard?.total_bookings ?? dashboard?.totalBookings ?? 0;
-  const completedBookings = dashboard?.completed_bookings ?? 0;
-  const totalRevenue = dashboard?.total_revenue ?? dashboard?.totalRevenue ?? 0;
-  const pendingBookings = dashboard?.pending_bookings ?? 0;
+  const totalBookings = dashboard?.total_bookings ?? dashboard?.totalBookings;
+  const completedBookings = dashboard?.completed_bookings;
+  const totalRevenue = dashboard?.total_revenue ?? dashboard?.totalRevenue;
+  const pendingBookings = dashboard?.pending_bookings;
 
   const summaryCards = [
-    { label: "Total Bookings", value: String(totalBookings), icon: 'calendar-outline', color: colors.blue },
-    { label: "Completed", value: String(completedBookings), icon: 'checkmark-circle-outline', color: colors.success },
+    { label: "Total Bookings", value: totalBookings == null ? '-' : String(totalBookings), icon: 'calendar-outline', color: colors.blue },
+    { label: "Completed", value: completedBookings == null ? '-' : String(completedBookings), icon: 'checkmark-circle-outline', color: colors.success },
     { label: "Revenue", value: formatCurrency(totalRevenue), icon: 'cash-outline', color: colors.success },
-    { label: "Pending", value: String(pendingBookings), icon: 'alert-circle-outline', color: '#A66B00' },
+    { label: "Pending", value: pendingBookings == null ? '-' : String(pendingBookings), icon: 'alert-circle-outline', color: '#A66B00' },
   ];
 
   return (
@@ -66,16 +64,12 @@ const SuperAdminTransportationDashboardScreen = ({ navigation }) => {
         rightLabel={summaryCards[1].label}
         rightValue={summaryCards[1].value}
         footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })}
+        searchOnPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })}
       />
+      {/* One entrance to ServiceBookings: the old Pending/Completed/etc. cards all opened this same unfiltered list (ServiceBookings only reads `type`), so their labels are search aliases here and their counts stay in the hero above. */}
       <MainActions actions={[
-        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, tourTarget: 'service_bookings', badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
-        { label: 'Completed', icon: 'checkmark-circle-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
-        { label: 'Revenue', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
-        { label: 'Pending', icon: 'alert-circle-outline', color: colors.success, badge: summaryCards[3].value !== '-' ? String(summaryCards[3].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
+        { label: 'Bookings', aliases: ['Completed', 'Revenue', 'Pending'], icon: 'calendar-outline', color: colors.blue, tourTarget: 'service_bookings', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation_super' }) },
       ]} />
-      <AlertBanner title={'Review pending national transportation bookings'} icon="car-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })} />
-      <PromoCard title={'National transport oversight'} subtitle={'Monitor nationwide bookings, active LGAs, revenue and pending operational issues.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation_super' })} />
 
       <TransportShortcuts navigation={navigation} />
 

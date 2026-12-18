@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { colors, radius, typography } from '../../theme';
 import AppText from '../common/AppText';
@@ -72,6 +73,7 @@ export const useDashboardSearchItem = (item) => {
 
   const label = item?.label;
   const id = item?.id;
+  const destination = item?.destination;
   const icon = item?.icon;
   const hasHandler = typeof item?.onPress === 'function';
   const subLabelsKey = (item?.subLabels || []).filter(Boolean).join('|');
@@ -81,13 +83,14 @@ export const useDashboardSearchItem = (item) => {
     if (!register || !label || !hasHandler) return undefined;
     return register({
       id,
+      destination,
       label,
       icon,
       subLabels: subLabelsKey ? subLabelsKey.split('|') : [],
       aliases: aliasesKey ? aliasesKey.split('|') : [],
       onPress: () => handlerRef.current?.(),
     });
-  }, [register, id, label, icon, hasHandler, subLabelsKey, aliasesKey]);
+  }, [register, id, destination, label, icon, hasHandler, subLabelsKey, aliasesKey]);
 };
 
 // Registers an item that is not currently rendered (e.g. behind a "More"
@@ -97,21 +100,30 @@ export const DashboardSearchRegistrar = ({ item }) => {
   return null;
 };
 
-const MAX_RESULTS = 12;
+// First 8 matches, then "More" reveals 8 more in sequence; no match is
+// silently dropped behind a result cap.
+const INITIAL_RESULTS = 8;
 
-export const DashboardSearchBar = ({ items: itemsProp, inset = false }) => {
+export const DashboardSearchBar = ({ items: itemsProp, inset = false, safeTop = false }) => {
   useInterfaceLanguage();
+  const insets = useSafeAreaInsets();
   const context = useContext(DashboardSearchContext);
   const [query, setQuery] = useState('');
+  const [visibleResults, setVisibleResults] = useState(INITIAL_RESULTS);
 
   const allItems = useMemo(() => {
     const source = itemsProp || [...(context?.extraItems || []), ...(context?.items || [])];
-    // One result per label: the same destination can be registered by more
-    // than one card type (e.g. a main action and a workspace card).
+    // Dedupe by DESTINATION + label, never by label alone: two cards with
+    // the same label opening different details both stay findable, while
+    // the same card registered twice (visible + behind "More") collapses
+    // to one result. Items with no destination/id are never hidden.
     const seen = new Set();
-    return source.filter((item) => {
+    return source.filter((item, index) => {
       if (!item?.label || typeof item.onPress !== 'function') return false;
-      const key = normalize(item.label);
+      const destination = item.destination ?? item.id;
+      const key = destination != null && destination !== ''
+        ? `${String(destination)}|${normalize(item.label)}`
+        : `unique-${index}|${normalize(item.label)}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -141,19 +153,19 @@ export const DashboardSearchBar = ({ items: itemsProp, inset = false }) => {
   // Nothing (or only one thing) on this dashboard to search yet.
   if (allItems.length < 2) return null;
 
-  const shownResults = results.slice(0, MAX_RESULTS);
+  const shownResults = results.slice(0, visibleResults);
   const hiddenCount = results.length - shownResults.length;
 
   return (
-    <View style={[styles.wrap, inset && styles.wrapInset]}>
+    <View style={[styles.wrap, inset && styles.wrapInset, safeTop && { paddingTop: insets.top + 10 }]}>
       <View style={styles.inputRow}>
         <Icon name="search-outline" size={19} color={colors.muted} />
         <TextInput
-          accessibilityLabel={ui('Search this dashboard')}
+          accessibilityLabel={ui('Search this dashboard…')}
           autoCapitalize="none"
           autoCorrect={false}
-          onChangeText={setQuery}
-          placeholder={ui('Search this dashboard')}
+          onChangeText={(value) => { setQuery(value); setVisibleResults(INITIAL_RESULTS); }}
+          placeholder={ui('Search this dashboard…')}
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           style={styles.input}
@@ -178,7 +190,7 @@ export const DashboardSearchBar = ({ items: itemsProp, inset = false }) => {
               <TouchableOpacity
                 accessibilityLabel={ui(item.label)}
                 accessibilityRole="button"
-                key={item.id || item.label}
+                key={String(item.id ?? item.destination ?? item.label)}
                 onPress={() => {
                   setQuery('');
                   item.onPress();
@@ -207,11 +219,15 @@ export const DashboardSearchBar = ({ items: itemsProp, inset = false }) => {
             </AppText>
           )}
           {hiddenCount > 0 ? (
-            <AppText style={styles.moreResults}>
-              {ui('{value0} more — keep typing to narrow it down', {
-                value0: hiddenCount,
-              })}
-            </AppText>
+            <TouchableOpacity
+              accessibilityLabel={ui('More')}
+              accessibilityRole="button"
+              onPress={() => setVisibleResults((count) => count + 8)}
+              style={styles.moreButton}
+            >
+              <AppText style={styles.moreButtonText}>{ui('More')}</AppText>
+              <Icon name="chevron-down" size={17} color={colors.blue} />
+            </TouchableOpacity>
           ) : null}
         </View>
       ) : null}
@@ -298,12 +314,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     padding: 14,
   },
-  moreResults: {
-    color: colors.muted,
-    fontFamily: typography.regular,
-    fontSize: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+  moreButton: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 4,
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  moreButtonText: {
+    color: colors.blue,
+    fontFamily: typography.semibold,
+    fontSize: 14,
   },
 });
 

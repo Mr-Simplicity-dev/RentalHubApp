@@ -26,7 +26,6 @@ import {
   DashboardSection,
   AlertBanner,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
@@ -153,7 +152,7 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
         rightLabel="Total earned"
         rightValue={formatCurrency(totalEarned)}
         footer={`Zone revenue: ${formatCurrency(overview?.totalRevenue)} · Pending: ${pendingCount}`}
-        onPress={() => setWithdrawalModalVisible(true)}
+        searchOnPress={() => setWithdrawalModalVisible(true)}
       />
       <MainActions actions={[
         { label: 'Withdraw', icon: 'cash-outline', color: colors.success, tourTarget: 'lga_financial_withdrawal', badge: withdrawable >= 1000 ? 'Available' : undefined, onPress: () => setWithdrawalModalVisible(true) },
@@ -164,12 +163,10 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
       <AlertBanner
         title={loadError ? 'Some finance data did not load' : pendingCount > 0 ? `${pendingCount} withdrawal request(s) pending` : zone ? `Monitor finance across ${zone} Zone` : 'No assigned zone is configured'}
         icon="wallet-outline"
-        onPress={loadError ? loadFinanceData : () => setWithdrawalModalVisible(true)}
       />
       <ServiceGrid services={[
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
       ]} />
-      <PromoCard title="Commission payouts" subtitle="Requests are reviewed through the financial approval workflow." actionLabel="Withdraw" onPress={() => setWithdrawalModalVisible(true)} />
 
       <DashboardNotice
         title={"Assigned jurisdiction"}

@@ -7,17 +7,15 @@ import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  AlertBanner,
   DashboardScreen,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
-const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
+const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const FinancialAdminDashboardScreen = ({ navigation }) => {
   const { user } = useContext(AuthContext);
@@ -46,14 +44,14 @@ const FinancialAdminDashboardScreen = ({ navigation }) => {
     loadOverview();
   }, []);
 
-  const totalRevenue = overview?.total_revenue ?? overview?.totalRevenue ?? 0;
-  const pendingPayments = overview?.pending_payments ?? overview?.pendingPayments ?? 0;
-  const completedTransactions = overview?.completed_transactions ?? overview?.completedTransactions ?? 0;
+  const totalRevenue = overview?.total_revenue ?? overview?.totalRevenue;
+  const pendingPayments = overview?.pending_payments ?? overview?.pendingPayments;
+  const completedTransactions = overview?.completed_transactions ?? overview?.completedTransactions ;
 
   const summaryCards = [
     { label: "Revenue", value: formatCurrency(totalRevenue), icon: 'trending-up-outline', color: colors.blue },
     { label: "Pending", value: formatCurrency(pendingPayments), icon: 'time-outline', color: '#A66B00' },
-    { label: "Completed", value: String(completedTransactions), icon: 'checkmark-circle-outline', color: colors.success },
+    { label: "Completed", value: completedTransactions == null ? '-' : String(completedTransactions), icon: 'checkmark-circle-outline', color: colors.success },
   ];
 
   return (
@@ -67,7 +65,8 @@ const FinancialAdminDashboardScreen = ({ navigation }) => {
         rightLabel={summaryCards[1].label}
         rightValue={summaryCards[1].value}
         footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('FinancialTransactions')}
+        searchOnPress={() => navigation.navigate('FinancialTransactions')}
+        onRightSearchPress={() => navigation.navigate('FinancialWithdrawals')}
       />
       <MainActions actions={[
         { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, tourTarget: 'financial_reports', onPress: () => navigation.navigate('FinancialRevenueReport') },
@@ -75,13 +74,11 @@ const FinancialAdminDashboardScreen = ({ navigation }) => {
         { label: 'Withdrawals', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialWithdrawals') },
         { label: 'Commissions', icon: 'people-outline', color: colors.success, onPress: () => navigation.navigate('FinancialCommissions') },
       ]} />
-      <AlertBanner title={'Review pending settlements and payout requests'} icon="time-outline" onPress={() => navigation.navigate('FinancialWithdrawals')} />
       <ServiceGrid services={[
         { label: 'Controls', icon: 'shield-checkmark-outline', tourTarget: 'financial_settlements', onPress: () => navigation.navigate('FinancialControls') },
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
       ]} />
-      <PromoCard title={'Money at a glance'} subtitle={'Review revenue, settlements, commissions and payout activity.'} actionLabel={'Go'} onPress={() => navigation.navigate('FinancialRevenueReport')} />
       <AdminAccountActions navigation={navigation} />
 
     </DashboardScreen>

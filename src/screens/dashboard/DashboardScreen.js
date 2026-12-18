@@ -23,11 +23,12 @@ import {
   AlertBanner,
   DashboardSection,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { dashboardService } from '../../services/dashboardService';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import {
   loadDashboardSnapshot,
   saveDashboardSnapshot,
@@ -1025,6 +1026,8 @@ const DashboardScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <DashboardSearchProvider>
+    <DashboardSearchBar inset />
     <TourScrollProvider controller={tourScroll}>
     <ScrollView
       ref={tourScroll.scrollRef}
@@ -1043,6 +1046,7 @@ const DashboardScreen = ({ navigation }) => {
       }>
       <View style={styles.welcomePanel}>
       <View style={styles.topBar}>
+        <BrandLogoMark size={42} />
         <View style={styles.welcomeCopy}>
           <AppText style={styles.topEyebrow}>{ui("MY HUB")}</AppText>
           <AppText accessibilityRole="header" style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
@@ -1077,7 +1081,8 @@ const DashboardScreen = ({ navigation }) => {
         rightLabel={isLandlord ? ui('Available to Withdraw') : ui('Rent Savings')}
         rightValue={isLandlord ? (landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}` : '—') : getRentSavingsValue()}
         footer={isLandlord ? `${ui('Properties')}: ${stats?.total_properties ?? '—'} · ${ui('Pending Applications')}: ${stats?.pending_applications ?? '—'}` : `${ui('Saved')}: ${stats?.saved_properties_count ?? '—'} · ${ui('Unlocked')}: ${stats?.unlocked_properties_count ?? '—'}`}
-        onPress={() => setShowWallet(true)}
+        searchOnPress={() => setShowWallet(true)}
+        onRightSearchPress={() => setShowWallet(true)}
       />
       <MainActions actions={isLandlord ? [
         { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AddProperty') },
@@ -1104,14 +1109,12 @@ const DashboardScreen = ({ navigation }) => {
           { label: ui('Protection'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('PropertyProtection') },
         ]),
       ]} />
-      <PromoCard title={ui('Save & Earn More')} subtitle={ui('Grow your rent savings and invite others to RentalHub.')} actionLabel={ui('Go')} onPress={() => navigation.navigate(isTenant ? 'RentSavingsDashboard' : 'Subscribe')} />
 
       <EmailVerificationNotice navigation={navigation} />
 
       {lawyerInviteSummary ? (
         <StatusBanner
           {...lawyerInviteSummary}
-          onPress={() => navigation.navigate('Profile')}
         />
       ) : null}
 
@@ -1146,7 +1149,7 @@ const DashboardScreen = ({ navigation }) => {
               justifyContent: 'center',
             }}
           >
-            <Icon name="chatbubbles-outline" size={20} color="#fff" />
+            <Icon name="clipboard-outline" size={20} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
             <AppText style={{ color: '#fff', fontFamily: typography.bold, fontSize: typeScale.reading, lineHeight: 22 }}>
@@ -1168,7 +1171,6 @@ const DashboardScreen = ({ navigation }) => {
                   : ui('You have one more step to finish the survey.')}
             </AppText>
           </View>
-          <Icon name="chevron-forward" size={20} color="#fff" />
         </TouchableOpacity>
       ) : null}
 
@@ -1428,6 +1430,7 @@ const DashboardScreen = ({ navigation }) => {
       ) : null}
     </ScrollView>
     </TourScrollProvider>
+    </DashboardSearchProvider>
     </SafeAreaView>
   );
 };

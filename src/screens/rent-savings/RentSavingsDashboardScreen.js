@@ -10,8 +10,9 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
-const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
+import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const RentSavingsDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
@@ -48,12 +49,14 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
     loadDashboard();
   };
 
-  const totalSaved = dashboard?.total_saved_across_plans ?? 0;
-  const totalGoals = dashboard?.total_plans ?? 0;
-  const activeGoals = dashboard?.active_plans ?? 0;
+  const totalSaved = dashboard?.total_saved_across_plans;
+  const totalGoals = dashboard?.total_plans ?? '—';
+  const activeGoals = dashboard?.active_plans;
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <DashboardSearchProvider>
+    <DashboardSearchBar inset />
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
@@ -66,9 +69,9 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
         leftLabel={ui('Total saved')}
         leftValue={formatCurrency(totalSaved)}
         rightLabel={ui('Active plans')}
-        rightValue={String(activeGoals)}
+        rightValue={activeGoals == null ? '—' : String(activeGoals)}
         footer={`${ui('Total plans')}: ${totalGoals} · ${ui('Upcoming')}: ${dashboard?.upcoming_due?.length || 0}`}
-        onPress={() => navigation.navigate('SavingsGoalList')}
+        searchOnPress={() => navigation.navigate('SavingsGoalList')}
       />
       <MainActions actions={[
         { label: ui('Create'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('SavingsGoalCreate') },
@@ -76,12 +79,6 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
         { label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
         { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, onPress: onRefresh },
       ]} />
-      <AlertBanner
-        title={dashboard?.upcoming_due?.length ? `${dashboard.upcoming_due.length} ${ui('rent plan(s) coming due')}` : ui('Start a rent savings plan today')}
-        icon="leaf-outline"
-        onPress={() => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalCreate')}
-      />
-      <PromoCard title={ui('Save for rent steadily')} subtitle={ui('Build your next rent payment steadily and confidently.')} actionLabel={ui('Create')} onPress={() => navigation.navigate('SavingsGoalCreate')} />
 
       {dashboard?.upcoming_due?.length > 0 && (
         <>
@@ -122,6 +119,7 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
         </>
       )}
     </ScrollView>
+    </DashboardSearchProvider>
     </SafeAreaView>
   );
 };

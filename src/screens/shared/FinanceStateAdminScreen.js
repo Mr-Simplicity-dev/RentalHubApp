@@ -17,7 +17,8 @@ import { financialAdminService } from '../../services/financialAdminService';
 import { getErrorMessage, pickList } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
+import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -173,12 +174,13 @@ const FinanceStateAdminScreen = () => {
   }
 
   return (
-    <>
+    <DashboardSearchProvider>
       <ScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <DashboardSearchBar />
 
         <StatusCard
           name={String(user?.full_name || 'Super Finance').toUpperCase()}
@@ -188,25 +190,14 @@ const FinanceStateAdminScreen = () => {
           rightLabel="Frozen funds"
           rightValue={String(admins.filter((admin) => admin.is_funds_frozen).length)}
           footer={`Active: ${admins.filter((admin) => admin.is_active).length} · Inactive: ${admins.filter((admin) => !admin.is_active).length}`}
-          onPress={load}
+          searchOnPress={load}
         />
+        {/* Admins/Frozen cards only re-ran load (no filter exists), so they are
+            search aliases on Refresh; the list below is the one entrance. */}
         <MainActions actions={[
-          { label: isSuperAdmin ? 'Create' : 'Admins', icon: 'person-add-outline', color: colors.success, onPress: isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load },
-          { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: load },
-          { label: 'Admins', icon: 'people-outline', color: colors.blue, badge: admins.length ? String(admins.length) : undefined, onPress: load },
-          { label: 'Frozen', icon: 'lock-closed-outline', color: colors.success, badge: admins.filter((admin) => admin.is_funds_frozen).length ? String(admins.filter((admin) => admin.is_funds_frozen).length) : undefined, onPress: load },
+          ...(isSuperAdmin ? [{ label: 'Create', icon: 'person-add-outline', color: colors.success, onPress: () => { setCreateOpen(true); setError(''); } }] : []),
+          { label: 'Refresh', aliases: ['Admins', 'Frozen', 'State admins', 'Frozen funds'], icon: 'refresh-outline', color: colors.blue, onPress: load },
         ]} />
-        <AlertBanner
-          title={admins.filter((admin) => admin.is_funds_frozen).length ? `${admins.filter((admin) => admin.is_funds_frozen).length} admin fund(s) frozen` : 'No frozen admin funds'}
-          icon="people-outline"
-          onPress={load}
-        />
-        <PromoCard
-          title={isSuperAdmin ? 'Create a state admin' : 'Review state admins'}
-          subtitle="Manage state financial admins, their commission rates and fund freezes."
-          actionLabel={isSuperAdmin ? 'Create' : 'Refresh'}
-          onPress={isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load}
-        />
 
         {admins.length === 0 ? (
           <PremiumCard>
@@ -338,7 +329,7 @@ const FinanceStateAdminScreen = () => {
           </View>
         </Modal>
       ) : null}
-    </>
+    </DashboardSearchProvider>
   );
 };
 

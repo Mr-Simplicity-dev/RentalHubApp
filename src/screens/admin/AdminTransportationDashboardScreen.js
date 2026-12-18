@@ -6,10 +6,8 @@ import { serviceAdminService } from '../../services/serviceAdminService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
-  AlertBanner,
   DashboardScreen,
   MainActions,
-  PromoCard,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -50,7 +48,7 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
       color: colors.success,
     },
     { label: "Pending", value: stats.pending_bookings ?? '-', icon: 'time-outline', color: '#A66B00' },
-    { label: "Revenue", value: `₦${Number(stats.total_revenue ?? stats.totalRevenue ?? 0).toLocaleString()}`, icon: 'cash-outline', color: colors.success },
+    { label: "Revenue", value: stats.total_revenue == null && stats.totalRevenue == null ? '-' : `₦${Number(stats.total_revenue ?? stats.totalRevenue).toLocaleString()}`, icon: 'cash-outline', color: colors.success },
   ];
 
   return (
@@ -64,16 +62,12 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
         rightLabel={cards[1].label}
         rightValue={cards[1].value}
         footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })}
+        searchOnPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })}
       />
+      {/* One entrance to ServiceBookings: the old Pending/Completed/etc. cards all opened this same unfiltered list (ServiceBookings only reads `type`), so their labels are search aliases here and their counts stay in the hero above. */}
       <MainActions actions={[
-        { label: 'Bookings', icon: 'calendar-outline', color: colors.blue, badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
-        { label: 'Active Trips', icon: 'car-outline', color: colors.success, badge: cards[1].value !== '-' ? String(cards[1].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
-        { label: 'Pending', icon: 'time-outline', color: colors.blue, badge: cards[2].value !== '-' ? String(cards[2].value) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
-        { label: 'Revenue', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Bookings', aliases: ['Active Trips', 'Pending', 'Revenue'], icon: 'calendar-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
       ]} />
-      <AlertBanner title={'Review pending transportation bookings'} icon="car-outline" onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })} />
-      <PromoCard title={'Transportation desk'} subtitle={'Monitor bookings, trips, dispatches and revenue.'} actionLabel={'Go'} onPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })} />
 
       <TransportShortcuts navigation={navigation} />
 

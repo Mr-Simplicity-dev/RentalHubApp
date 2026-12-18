@@ -25,7 +25,7 @@ import AppText from '../../components/common/AppText';
 const statusOptions = ['all', 'submitted', 'under_review', 'shortlisted', 'approved', 'rejected', 'disqualified'];
 const paymentOptions = ['all', 'not_applicable', 'pending', 'paid', 'failed'];
 
-const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
+const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const getList = (response) => {
   if (Array.isArray(response?.data?.data)) return response.data.data;
@@ -163,9 +163,9 @@ const RecruitmentAdminScreen = ({ navigation }) => {
   }, [loadData]);
 
   const funnel = Array.isArray(analytics?.conversion_funnel) ? analytics.conversion_funnel : [];
-  const paidFees = analytics?.total_fees_collected || 0;
-  const completedInterviews = analytics?.interview?.completed || 0;
-  const averageScore = analytics?.interview?.average_score || 0;
+  const paidFees = analytics?.total_fees_collected;
+  const completedInterviews = analytics?.interview?.completed;
+  const averageScore = analytics?.interview?.average_score;
 
   const updateFilter = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value, page: 1 }));
@@ -269,11 +269,11 @@ const RecruitmentAdminScreen = ({ navigation }) => {
       <AdminAccountActions navigation={navigation} />
 
       <MetricGrid tourTarget="recruitment_overview" tourLabel={"Recruitment overview"}>
-        <MetricCard label={"Volunteers"} value={String(analytics?.volunteer_applicants||0)} icon="heart-outline" color={colors.success} />
+        <MetricCard label={"Volunteers"} value={analytics?.volunteer_applicants == null ? '—' : String(analytics.volunteer_applicants)} icon="heart-outline" color={colors.success} />
         <MetricCard label={"Applicants"} value={String(analytics?.total_applicants || pagination?.total || applicants.length)} icon="people-outline" color={colors.blue} />
         <MetricCard label={"Fees"} value={formatCurrency(paidFees)} icon="card-outline" color={colors.success} />
-        <MetricCard label={"Interviews"} value={String(completedInterviews)} icon="videocam-outline" color="#A66B00" />
-        <MetricCard label={"Avg score"} value={`${Math.round(Number(averageScore || 0))}%`} icon="school-outline" color={colors.navy} />
+        <MetricCard label={"Interviews"} value={completedInterviews == null ? '—' : String(completedInterviews)} icon="videocam-outline" color="#A66B00" />
+        <MetricCard label={"Avg score"} value={averageScore == null ? '—' : `${Math.round(Number(averageScore))}%`} icon="school-outline" color={colors.navy} />
       </MetricGrid>
 
       <RecruitmentOpportunityManager status={status} cycles={cycles} roles={roles} onSaved={loadData} />

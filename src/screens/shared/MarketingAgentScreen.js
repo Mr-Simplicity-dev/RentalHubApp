@@ -23,7 +23,8 @@ import { getErrorMessage } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 import TourTarget from '../../components/tour/TourTarget';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 
 const formatDate = (value) => {
   if (!value) return '';
@@ -207,7 +208,7 @@ const MarketingAgentScreen = ({ navigation }) => {
   const territory = [user?.assigned_lga, user?.assigned_state].filter(Boolean).join(', ');
 
   return (
-    <>
+    <DashboardSearchProvider>
       <PremiumListScreen
         data={responses}
         keyExtractor={(item, index) => String(item.id || item.respondent_code || `r-${index}`)}
@@ -215,7 +216,7 @@ const MarketingAgentScreen = ({ navigation }) => {
         onRefresh={() => load(true)}
         header={
           <>
-
+            <DashboardSearchBar />
             <StatusCard tourTarget="marketing_metrics"
               name={String(user?.full_name || 'Marketing Agent').toUpperCase()}
               meta={territory || ui('Marketing agent')}
@@ -224,26 +225,20 @@ const MarketingAgentScreen = ({ navigation }) => {
               rightLabel={ui('Commission balance')}
               rightValue={`₦${Number(summary?.commissions?.wallet_balance || 0).toLocaleString()}`}
               footer={`${ui('In progress')}: ${Number(summary?.stats?.in_progress) || 0} · ${ui('With phone')}: ${Number(summary?.stats?.with_phone) || 0}`}
-              onPress={() => navigation.navigate('PublicSurvey', { agent: true })}
+              searchOnPress={() => navigation.navigate('PublicSurvey', { agent: true })}
             />
             <MainActions actions={[
               { label: ui('Survey'), icon: 'add-circle-outline', color: colors.success, tourTarget: 'marketing_capture', onPress: () => navigation.navigate('PublicSurvey', { agent: true }) },
               { label: ui('Share'), icon: 'share-social-outline', color: colors.blue, onPress: shareInvite },
               { label: ui('Withdraw'), icon: 'cash-outline', color: colors.blue, onPress: () => setWithdrawOpen(true) },
-              { label: ui('Messages'), icon: 'chatbubbles-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
+              { label: ui('Messages'), icon: 'mail-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
             ]} />
-            <AlertBanner
-              title={Number(summary?.stats?.in_progress) > 0 ? `${summary.stats.in_progress} ${ui('survey(s) in progress')}` : ui('Conduct a survey to capture respondents')}
-              icon="megaphone-outline"
-              onPress={() => navigation.navigate('PublicSurvey', { agent: true })}
-            />
             <ServiceGrid services={[
               { label: ui('Properties'), icon: 'home-outline', onPress: () => navigation.navigate('PropertyList') },
               { label: ui('Profile'), icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
               { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
               { label: ui('Refresh'), icon: 'refresh-outline', onPress: () => load(true) },
             ]} />
-            <PromoCard title={ui('Capture your next respondent')} subtitle={ui('Conduct surveys, share your invite link, and track commissions.')} actionLabel={ui('Survey')} onPress={() => navigation.navigate('PublicSurvey', { agent: true })} />
 
             {invite?.invite_url ? (
               <PremiumCard>
@@ -259,14 +254,6 @@ const MarketingAgentScreen = ({ navigation }) => {
                 <AppText style={styles.inviteUrl} selectable numberOfLines={2}>
                   {invite.invite_url}
                 </AppText>
-                <TouchableOpacity
-                  style={styles.shareButton}
-                  activeOpacity={0.85}
-                  onPress={shareInvite}
-                >
-                  <Icon name="share-social-outline" size={18} color={colors.white} />
-                  <AppText style={styles.shareButtonText}>{ui('Share invite link')}</AppText>
-                </TouchableOpacity>
               </PremiumCard>
             ) : null}
 
@@ -383,31 +370,7 @@ const MarketingAgentScreen = ({ navigation }) => {
               </View>
             </View>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              activeOpacity={0.75}
-              style={styles.dropdownItem}
-              onPress={() => {
-                setHeaderMenuOpen(false);
-                navigation.navigate('PropertyList');
-              }}
-            >
-              <Icon name="home-outline" size={18} color={colors.blue} />
-              <AppText style={styles.dropdownItemText}>{ui('Property Market')}</AppText>
-            </TouchableOpacity>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              activeOpacity={0.75}
-              style={styles.dropdownItem}
-              onPress={() => {
-                setHeaderMenuOpen(false);
-                navigation.navigate('Messages');
-              }}
-            >
-              <Icon name="chatbubbles-outline" size={18} color={colors.navy} />
-              <AppText style={styles.dropdownItemText}>{ui('Messages')}</AppText>
-            </TouchableOpacity>
 
             <TouchableOpacity
               accessibilityRole="button"
@@ -467,7 +430,7 @@ const MarketingAgentScreen = ({ navigation }) => {
         setWithdrawForm={setWithdrawForm}
         withdrawHistory={[]}
       />
-    </>
+    </DashboardSearchProvider>
   );
 };
 

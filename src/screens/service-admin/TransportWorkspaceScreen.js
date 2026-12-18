@@ -8,7 +8,8 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { PremiumButton, PremiumCard, PremiumScreen } from '../../components/common/PremiumLayout';
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
-import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
+import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 
 const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
 const workspaceTitle = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
@@ -188,6 +189,8 @@ export default function TransportWorkspaceScreen({ route }) {
   };
   return (
     <PremiumScreen>
+    <DashboardSearchProvider>
+      <DashboardSearchBar />
 
       <StatusCard
         name={workspaceTitle(service).toUpperCase()}
@@ -197,24 +200,15 @@ export default function TransportWorkspaceScreen({ route }) {
         rightLabel="Conversations"
         rightValue={String(messages?.tickets?.length ?? 0)}
         footer={view === 'alerts' ? 'Showing team alerts' : 'Showing customer conversations'}
-        onPress={() => setView('alerts')}
+        searchOnPress={() => setView('alerts')}
+        onRightSearchPress={() => setView('messages')}
       />
       <MainActions actions={[
         { label: 'Messages', icon: 'mail-outline', color: colors.blue, selected: view === 'messages', badge: unreadTicketCount(messages) ? String(toBadge(unreadTicketCount(messages))) : undefined, onPress: () => setView('messages') },
         { label: 'Alerts', icon: 'notifications-outline', color: colors.success, selected: view === 'alerts', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: refresh },
-        { label: 'Reload', icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },
+        { label: 'Reload alerts', aliases: ['Reload'], icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },
       ]} />
-      <AlertBanner
-        title={alerts.data?.unread ? `${alerts.data.unread} unread alert(s)` : 'No unread alerts'}
-        icon="notifications-outline"
-        onPress={() => setView(alerts.data?.unread ? 'alerts' : 'messages')}
-      />
-      <PromoCard title={`${workspaceTitle(service)} workspace`} subtitle="Reply to customers and act on team alerts." actionLabel="Messages" onPress={() => setView('messages')} />
-      <View style={styles.shortcuts}>
-        <PremiumButton title="Messages" icon="mail-outline" variant="secondary" onPress={() => setView('messages')} />
-        <PremiumButton title="Alerts" icon="notifications-outline" variant="secondary" onPress={() => setView('alerts')} />
-      </View>
       {(error || (view === 'alerts' && alerts.error)) && <AppText style={styles.error}>{error || alerts.error}</AppText>}
       {view === 'messages' && !messages && !error && <AppText style={styles.meta}>Loading transport messages…</AppText>}
       {view === 'messages' && messages?.tickets.length === 0 && <AppText style={styles.meta}>No transport conversations in your queue.</AppText>}
@@ -238,6 +232,7 @@ export default function TransportWorkspaceScreen({ route }) {
           {booking && alert.booking_id === booking && !alert.ticket_id && <BookingContext id={booking} service={service} />}
         </PremiumCard>
       ))}
+    </DashboardSearchProvider>
     </PremiumScreen>
   );
 }

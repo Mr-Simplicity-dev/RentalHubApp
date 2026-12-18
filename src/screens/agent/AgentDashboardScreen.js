@@ -8,11 +8,9 @@ import Toast from 'react-native-toast-message';
 import { agentService } from '../../services/agentService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
-  AlertBanner,
   DashboardNotice,
   DashboardScreen,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
@@ -56,25 +54,19 @@ const AgentDashboardScreen = ({ navigation }) => {
         rightLabel={ui('Unread messages')}
         rightValue={String(unreadMessages || 0)}
         footer={assignment ? `${ui('Assigned to')} ${assignment.landlord_name || ui('your landlord')}` : ui('No active assignment yet')}
-        onPress={() => navigation.navigate('Messages')}
+        searchOnPress={() => navigation.navigate('Messages')}
       />
       <MainActions actions={[
         { label: ui('Properties'), icon: 'business-outline', color: colors.blue, tourTarget: 'agent_properties', onPress: () => navigation.navigate('MyProperties') },
         { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('AddProperty') },
-        { label: ui('Messages'), icon: 'chatbubbles-outline', color: colors.blue, badge: unreadMessages > 0 ? String(unreadMessages) : undefined, onPress: () => navigation.navigate('Messages') },
+        { label: ui('Messages'), icon: 'mail-outline', color: colors.blue, badge: unreadMessages > 0 ? String(unreadMessages) : undefined, onPress: () => navigation.navigate('Messages') },
         { label: ui('Earnings'), icon: 'trending-up-outline', color: colors.success, tourTarget: 'agent_commissions', onPress: () => navigation.navigate('AgentEarnings') },
       ]} />
-      <AlertBanner
-        title={assignment ? ui('Manage your delegated properties') : ui('No active assignment yet')}
-        icon={assignment ? 'business-outline' : 'alert-circle-outline'}
-        onPress={() => navigation.navigate(assignment ? 'MyProperties' : 'MyStaffIdentity')}
-      />
       <ServiceGrid services={[
         { label: ui('Withdrawals'), icon: 'wallet-outline', tourTarget: 'agent_withdrawals', onPress: () => navigation.navigate('AgentWithdrawals') },
         { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
         { label: ui('Migration'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('StateMigration') },
       ]} />
-      <PromoCard title={ui('Grow your listings')} subtitle={ui('Publish a new listing for your landlord.')} actionLabel={ui('Add')} onPress={() => navigation.navigate('AddProperty')} />
 
       {!assignment ? (
         <DashboardNotice

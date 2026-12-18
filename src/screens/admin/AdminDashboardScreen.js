@@ -10,11 +10,9 @@ import PropertyRequestWorkflowSection from '../../components/admin/PropertyReque
 import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { colors } from '../../theme';
 import {
-  AlertBanner,
   DashboardScreen,
   DashboardSection,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
@@ -68,7 +66,8 @@ const AdminDashboardScreen = ({ navigation }) => {
         rightLabel={cards[1].label}
         rightValue={cards[1].value}
         footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('AdminUsers')}
+        searchOnPress={() => navigation.navigate('AdminUsers')}
+        onRightSearchPress={() => navigation.navigate('AdminProperties', { pending: false })}
       />
       <MainActions actions={[
         { label: 'Users', icon: 'people-outline', color: colors.blue, tourTarget: role === 'lga_admin' ? 'lga_admin_services' : 'admin_workspaces', badge: cards[0].value !== '-' ? String(cards[0].value) : undefined, onPress: () => navigation.navigate('AdminUsers') },
@@ -76,14 +75,12 @@ const AdminDashboardScreen = ({ navigation }) => {
         { label: 'Approvals', icon: 'checkmark-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AdminProperties', { pending: true }) },
         { label: 'Verifications', icon: 'shield-checkmark-outline', color: colors.success, badge: cards[4].value !== '-' ? String(cards[4].value) : undefined, onPress: () => navigation.navigate('AdminVerifications') },
       ]} />
-      <AlertBanner title={'Review pending verifications and property approvals'} icon="shield-checkmark-outline" onPress={() => navigation.navigate('AdminVerifications')} />
       <ServiceGrid services={[
         { label: 'Applications', icon: 'documents-outline', badge: cards[3].value !== '-' ? String(cards[3].value) : undefined, onPress: () => navigation.navigate('AdminApplications') },
         ...(isCoreAdmin ? [{ label: 'Compliance & Risk', icon: 'shield-outline', tourTarget: 'admin_compliance', onPress: () => navigation.navigate('AdminCompliance') },{ label: 'Agent Assignments', icon: 'people-circle-outline', onPress: () => navigation.navigate('AdminAgentAssignments') }] : [{ label: 'Transportation', icon: 'car-outline', onPress: () => navigation.navigate('AdminTransportationDashboard') },{ label: 'Fumigation & Cleaning', icon: 'sparkles-outline', onPress: () => navigation.navigate('AdminFumigationDashboard') }]),
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', onPress: loadStats },
       ]} />
-      <PromoCard title={'Administration hub'} subtitle={'Monitor users, listings, verification and local workflows.'} actionLabel={'Go'} onPress={() => navigation.navigate('AdminUsers')} />
 <PropertyProtectionEntry />
       <AdminAccountActions navigation={navigation} />
 

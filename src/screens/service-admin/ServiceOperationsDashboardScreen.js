@@ -10,13 +10,11 @@ import { supportService } from '../../services/supportService';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors } from '../../theme';
 import {
-  AlertBanner,
   DashboardScreen,
   DashboardSection,
   MainActions,
   MetricCard,
   MetricGrid,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
@@ -24,7 +22,7 @@ import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import NationalSupportReports from '../../components/dashboard/NationalSupportReports';
 
-const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
+const money = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const getRoleProfile = (role = '') => {
   const normalized = String(role || '').trim().toLowerCase();
@@ -146,7 +144,7 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
 
   const cards = supportDashboard
     ? [
-        { label: "Total tickets", value: totalTickets, icon: 'chatbubbles-outline', color: colors.blue },
+        { label: "Total tickets", value: totalTickets, icon: 'ticket-outline', color: colors.blue },
         { label: "Open", value: openTickets ?? '—', icon: 'chatbox-outline', color: colors.blue },
         { label: "In progress", value: inProgressTickets ?? '—', icon: 'time-outline', color: colors.blue },
         { label: "Resolved", value: resolvedTickets ?? '—', icon: 'checkmark-circle-outline', color: colors.success },
@@ -174,12 +172,11 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         rightLabel={supportDashboard ? 'Open tickets' : 'Pending'}
         rightValue={String(supportDashboard ? (openTickets ?? '—') : (stats.pending_bookings ?? stats.pendingBookings ?? 0))}
         footer={supportDashboard ? `Resolved: ${resolvedTickets ?? '—'} · In progress: ${inProgressTickets ?? '—'}` : `Completed: ${stats.completed_bookings ?? stats.completedBookings ?? 0} · Revenue: ${money(stats.total_revenue ?? stats.totalRevenue)}`}
-        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
+        searchOnPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
       />
       <MainActions actions={supportDashboard ? [
         { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, tourTarget: 'support_tickets', badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
-        { label: 'Messages', icon: 'chatbubbles-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
-        { label: 'Alerts', icon: 'notifications-outline', color: colors.blue, onPress: () => navigation.navigate('Notifications') },
+        { label: 'Messages', icon: 'mail-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
         { label: 'Register', icon: 'person-add-outline', color: colors.success, onPress: () => navigation.navigate('AssistedRegistration') },
       ] : [
         { label: 'Bookings', icon: profile.icon, color: colors.blue, tourTarget: 'service_bookings', badge: Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? String(stats.pending_bookings ?? stats.pendingBookings) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: profile.bookingsType }) },
@@ -187,11 +184,6 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
         { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
       ]} />
-      <AlertBanner
-        title={supportDashboard && Number(openTickets) > 0 ? `${openTickets} open ticket(s) need attention` : !supportDashboard && Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? `${stats.pending_bookings ?? stats.pendingBookings} pending booking(s) need attention` : 'Review your work queue'}
-        icon={profile.icon}
-        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
-      />
       <ServiceGrid services={supportDashboard ? [
         { label: 'Admin Pool', icon: 'people-outline', tourTarget: 'support_operations', onPress: () => navigation.navigate('AdminPool') },
         { label: 'Activity Feed', icon: 'reader-outline', tourTarget: 'support_audit', onPress: () => navigation.navigate('ActivityFeed') },
@@ -201,25 +193,19 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         { label: 'Oversight', icon: 'speedometer-outline', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
       ]} />
-      <PromoCard
-        title={supportDashboard ? 'Clear your ticket queue' : 'Review service bookings'}
-        subtitle={supportDashboard ? 'Review tickets and open your support tools.' : 'Review bookings, payments and service queues.'}
-        actionLabel="Open"
-        onPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
-      />
 
       {operations && <TransportShortcuts navigation={navigation} service={service} />}
 
       {supportDashboard ? (
         <DashboardSection title="Ticket report">
           <MetricGrid>
-            {cards.map(card => <MetricCard key={card.label} {...card} />)}
+            {cards.map(card => <MetricCard key={card.label} {...card} searchOnPress={() => navigation.navigate('SupportTickets')} />)}
           </MetricGrid>
         </DashboardSection>
       ) : (
         <MetricGrid tourTarget="service_dashboard" tourLabel="Service operations overview">
           {cards.map(card => (
-            <MetricCard key={card.label} {...card} tourTarget={card.id === 'revenue' ? 'service_payments' : undefined} />
+            <MetricCard key={card.label} {...card} searchOnPress={() => navigation.navigate('ServiceBookings', { type: profile.bookingsType })} tourTarget={card.id === 'revenue' ? 'service_payments' : undefined} />
           ))}
         </MetricGrid>
       )}

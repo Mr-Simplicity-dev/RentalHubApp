@@ -9,10 +9,8 @@ import { legalService } from '../../services/legalService';
 import { colors } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 import {
-  AlertBanner,
   DashboardScreen,
   MainActions,
-  PromoCard,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 
@@ -71,16 +69,12 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
         rightLabel={summaryCards[1].label}
         rightValue={summaryCards[1].value}
         footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        onPress={() => navigation.navigate('LawyerDashboard')}
+        searchOnPress={() => navigation.navigate('LawyerDashboard')}
       />
       <MainActions actions={[
-        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('Clients'), icon: 'people-outline', color: colors.success, badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
-        { label: ui('States'), icon: 'location-outline', color: colors.blue, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Properties'), aliases: [ui('Clients'), ui('Locations'), ui('States')], icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
       ]} />
-      <AlertBanner title={ui('Review authorized properties and client matters')} icon="scale-outline" onPress={() => navigation.navigate('LawyerDashboard')} />
-      <PromoCard title={ui('Senior legal oversight')} subtitle={ui('Review authorised property assignments and client matters without exposing unassigned confidential cases.')} actionLabel={ui('Go')} onPress={() => navigation.navigate('LawyerDashboard')} />
 <PropertyProtectionEntry />
 
       <LawyerTransfers />

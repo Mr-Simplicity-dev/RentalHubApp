@@ -30,12 +30,11 @@ import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSectio
 import PropertyRequestWorkflowSection from '../../components/admin/PropertyRequestWorkflowSection';
 import {
   ActionRow,
-  AlertBanner,
   MainActions,
-  PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
 import { colors, typography, radius, typeScale } from '../../theme';
@@ -48,7 +47,6 @@ import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPrefere
 import Icon from 'react-native-vector-icons/Ionicons';
 
 import AppText from '../../components/common/AppText';
-import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import UserAvatar from '../../components/common/UserAvatar';
 
 const Button = ({ style, textStyle, ...props }) => (
@@ -439,7 +437,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: () => (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <HeadphoneSupportButton />
         <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Notifications${(unreadCount ? `, ${unreadCount} unread` : '') ?? "{value0}"}`}
@@ -1037,7 +1034,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
     ];
 
     return (
-      <View>
+      <DashboardSearchProvider>
+        <DashboardSearchBar />
         <StatusCard
           name="National Admin"
           meta="Nigeria"
@@ -1046,6 +1044,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           rightLabel="Applications"
           rightValue={summaryCards[1].value.toLocaleString()}
           footer={`Verified users ${summaryCards[2].value.toLocaleString()} · Unread notifications ${unreadCount}`}
+          searchOnPress={() => setSection('properties')}
+          onRightSearchPress={() => setSection('property_requests')}
         />
         <MainActions actions={[
           { label: 'Approvals', icon: 'checkmark-circle-outline', onPress: () => setSection('pending_approvals') },
@@ -1053,7 +1053,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           { label: 'Users', icon: 'people-outline', onPress: () => setSection('users') },
           { label: 'Reports', icon: 'bar-chart-outline', onPress: () => setSection('reports') },
         ]} />
-        <AlertBanner title={unreadCount > 0 ? `${unreadCount} unread notifications need attention` : 'Review pending approvals and verifications'} onPress={() => unreadCount > 0 ? navigation.navigate('Notifications') : setSection('pending_approvals')} />
         <ServiceGrid services={[
           { label: 'Verifications', icon: 'shield-checkmark-outline', onPress: () => setSection('verifications') },
           { label: 'Moderation', icon: 'flag-outline', onPress: () => setSection('moderation') },
@@ -1062,9 +1061,8 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           { label: 'Requests', icon: 'documents-outline', onPress: () => setSection('property_requests') },
           { label: 'Pricing', icon: 'pricetag-outline', onPress: () => setSection('pricing') },
           { label: 'Broadcasts', icon: 'megaphone-outline', onPress: () => setSection('broadcasts') },
-          { label: 'More', icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowSectionPicker(true) },
+          { label: 'All sections', aliases: ['More'], icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowSectionPicker(true) },
         ]} />
-        <PromoCard title="National operations" subtitle="Approvals, trust, properties and reports in one place." actionLabel="Open" onPress={() => setShowSectionPicker(true)} />
 
         <WorkspaceBoard groups={overviewGroups} collapsible visibleGroups={1} />
 
@@ -1117,7 +1115,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         )}
 
         <TenancyWorkflowSection title="National Tenancy Grace and Refund Enablement" />
-      </View>
+      </DashboardSearchProvider>
     );
   };
 
