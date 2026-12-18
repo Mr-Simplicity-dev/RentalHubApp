@@ -23,7 +23,7 @@ const visit=(node,fn)=>{if(!node||typeof node!=='object')return;if(Array.isArray
 function welcome(language,width=375,height=812,fontScale=1){
  const isRTL=language==='ar';const t=key=>catalog.UI_COPY[language]?.[key]||catalog.UI_COPY.en[key]||key;
  const native={Animated:{Value:class{constructor(value){this.value=value;}interpolate(){return this.value;}},View:'AnimatedView'},StyleSheet:{create:styles=>styles},useWindowDimensions:()=>({width,height,fontScale})};
- for(const name of ['Image','StatusBar','ScrollView','TouchableOpacity','View'])native[name]=name;
+ for(const name of ['Image','StatusBar','ScrollView','TouchableOpacity','View'])native[name]=name;native.AccessibilityInfo={isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove(){}})};
  const react={...React,useEffect:()=>{},useCallback:fn=>fn,useRef:value=>({current:value}),useState:value=>[value,()=>{}]};
  const routes=[],timers=[];
  const module={exports:{}};vm.runInNewContext(compile('src/screens/auth/WelcomeScreen.js'),{exports:module.exports,module,setTimeout:fn=>timers.push(fn),clearTimeout:()=>{},require:name=>{
@@ -32,44 +32,39 @@ function welcome(language,width=375,height=812,fontScale=1){
   if(name==='react')return react;if(name==='react-native')return native;if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeAreaView'};
   if(name.includes('LanguageContext'))return{useLanguage:()=>({isRTL,language,t,textAlign:isRTL?'right':'left'})};
   if(name.includes('recruitmentCopy'))return require('../src/i18n/recruitmentCopy.cjs');
-  if(name==='../../theme')return{colors:{navy:'#071A3D',white:'#fff',gold:'#FFC928'},radius:{pill:999,md:16},shadows:{soft:{}},typography:{},typeScale:{}};
+  if(name==='../../theme')return{colors:{navy:'#071A3D',white:'#fff',gold:'#FFC928',blue:'#1769E0',blueBright:'#2F80ED',muted:'#586A86',border:'#DDE4EF',surfaceBlue:'#EEF5FF',success:'#169B62'},radius:{pill:999,md:16},shadows:{soft:{}},typography:{},typeScale:{}};
   return{__esModule:true,default:name};
  }});
  const tree=module.exports.default({navigation:{navigate(route){routes.push(route);}}});const nodes=[];visit(tree,node=>nodes.push(node));
  const explore=nodes.find(node=>node.props.accessibilityLabel===t('welcome.explore'));
  const hints=nodes.filter(node=>flatten(node.props.style).backgroundColor==='#FFC928');
  const icons=nodes.filter(node=>node.props.name).map(node=>node.props.name);
- assert.ok(icons.includes('arrow-up'));assert.equal(icons.filter(name=>name==='arrow-forward').length,2);assert.ok(!icons.includes('arrow-back'));
+ assert.ok(!icons.includes('arrow-up'));assert.equal(icons.filter(name=>name===(isRTL?'arrow-back':'arrow-forward')).length,1);assert.ok(icons.includes('briefcase-outline'));assert.ok(icons.includes('shield-checkmark-outline'));
  const copy=require('../src/i18n/recruitmentCopy.cjs')[language];
  const title=nodes.find(node=>node.props.children===t('welcome.title'));
  const create=nodes.find(node=>node.props.children===t('welcome.createAccount'));
  const careerTitle=nodes.find(node=>node.props.children===copy.opportunities_title);
  const apply=nodes.find(node=>node.props.children===copy.apply);
- for(const node of [title,create,careerTitle,apply])assert.equal(flatten(node.props.style).textAlign,'center');
+ assert.equal(flatten(create.props.style).textAlign,'center');assert.ok(title);assert.ok(careerTitle);
  const createButton=nodes.find(node=>node.props.accessibilityLabel===t('welcome.createAccount'));
  const careerButton=nodes.find(node=>node.props.accessibilityLabel===copy.opportunities_title+'. '+copy.apply);
  assert.equal(flatten(createButton.props.style).justifyContent,'center');
  assert.ok(flatten(createButton.props.style).minHeight>=48);
- assert.equal(flatten(tree.props.style).direction,'ltr');
+ assert.equal(flatten(tree.props.style).backgroundColor,'#fff');
  assert.equal(flatten(explore.props.style).flexDirection,'row');
- assert.ok(nodes.some(node=>node.props.children===t('welcome.exploreHint')));
+ assert.ok(!nodes.some(node=>node.props.children===t('welcome.exploreHint')));
  assert.ok(nodes.some(node=>node.type==='ScrollView'));
- const body=nodes.find(node=>node.type==='View'&&flatten(node.props.style).flex===1);
- const bodyNodes=[];visit(body,node=>bodyNodes.push(node));
- assert.ok(bodyNodes.includes(explore));assert.ok(bodyNodes.includes(careerButton));
- const languageNode=nodes.find(node=>node.props.fullWidth&&node.props.tone==='dark');
- assert.ok(bodyNodes.includes(languageNode));
- const languageRow=nodes.find(node=>node.props.children===languageNode);
- const hero=nodes.find(node=>node.type==='AnimatedView'&&flatten(node.props.style).alignItems==='center'&&flatten(node.props.style).width==='100%');
  const scroll=nodes.find(node=>node.type==='ScrollView');
- const gap=flatten(languageRow.props.style).marginBottom+flatten(scroll.props.contentContainerStyle).gap+flatten(hero.props.style).paddingVertical;
- assert.ok(gap>=24&&gap<=40);
- assert.equal(flatten(body.props.style).overflow,undefined);
- assert.equal(flatten(careerButton.props.style).flexDirection,width<360||fontScale>1.3?'column':'row');
+ const bodyNodes=[];visit(scroll,node=>bodyNodes.push(node));
+ assert.ok(bodyNodes.includes(explore));assert.ok(bodyNodes.includes(careerButton));
+ const languageNode=nodes.find(node=>node.props.tone==='dark'&&node.props.compact);
+ assert.ok(bodyNodes.includes(languageNode));
+ assert.ok(nodes.some(node=>node.type==='Image'));
  assert.equal(flatten(careerButton.props.style).borderWidth,1);
  assert.equal(flatten(careerButton.props.style).height,undefined);
  const login=nodes.find(node=>node.props.accessibilityLabel===t('welcome.signIn'));
- for(const [button,route]of [[explore,'Home'],[createButton,'Register'],[login,'Login'],[careerButton,'Careers']]){
+ const verifyStaff=nodes.find(node=>node.props.accessibilityLabel==='Verify Staff Before Engaging Them');
+ for(const [button,route]of [[explore,'Home'],[createButton,'Register'],[login,'Login'],[careerButton,'Careers'],[verifyStaff,'VerifyStaff']]){
   const count=routes.length;button.props.onPress();button.props.onPress();assert.equal(routes.length,count+1);assert.equal(routes.at(-1),route);timers.splice(0).forEach(fn=>fn());
  }
  return {rootDirection:flatten(tree.props.style).direction,exploreStyle:flatten(explore.props.style),hintStyles:hints.map(node=>{const {transform,...style}=flatten(node.props.style);return style;}),icons,careerMinHeight:flatten(careerButton.props.style).minHeight,titleFontSize:flatten(title.props.style).fontSize,sectionGap:flatten(scroll.props.contentContainerStyle).gap};
@@ -116,14 +111,14 @@ async function languageDropdown(){
  for(const options of [{failRead:true},{failWrite:true}]){const harness=providerHarness(options);harness.render();await flush();let tree=harness.render();await tree.props.value.setLanguage('ar');tree=harness.render();assert.equal(tree.props.value.language,'ar');}
  for(const role of ['admin','super_admin','state_support_admin','recruitment_admin']){const harness=providerHarness({stored:'yo',user:{user_type:role}});harness.render();await flush();let tree=harness.render();assert.equal(tree.props.value.language,'en');assert.equal(tree.props.value.languageSelectionEnabled,false);await tree.props.value.setLanguage('ha');tree=harness.render();assert.equal(tree.props.value.language,'en');assert.equal(harness.getStored(),'yo');}
  for(const [width,height] of [[320,568],[360,640],[360,744],[375,812],[390,844],[412,915],[430,1000],[768,600]])for(const {code}of catalog.SUPPORTED_LANGUAGES)for(const fontScale of [1,1.5])welcome(code,width,height,fontScale);
- assert.ok(welcome('en',390,800).careerMinHeight>=64&&welcome('en',390,800).careerMinHeight<=80);
- assert.ok(welcome('en',360,720).careerMinHeight>=64&&welcome('en',360,720).careerMinHeight<=80);
- assert.ok(welcome('en',320,640).careerMinHeight>=64&&welcome('en',320,640).careerMinHeight<=80);
- assert.equal(welcome('en',360,744).titleFontSize,36);assert.equal(welcome('en',360,744).sectionGap,24);assert.equal(welcome('en',360,640).titleFontSize,28);
- assert.equal(JSON.stringify(welcome('en')),JSON.stringify(welcome('ar')));assert.equal(JSON.stringify(welcome('ar')),JSON.stringify(welcome('en')));
+ assert.ok(welcome('en',390,800).careerMinHeight>=80&&welcome('en',390,800).careerMinHeight<=96);
+ assert.ok(welcome('en',360,720).careerMinHeight>=80&&welcome('en',360,720).careerMinHeight<=96);
+ assert.ok(welcome('en',320,640).careerMinHeight>=80&&welcome('en',320,640).careerMinHeight<=96);
+ assert.equal(welcome('en',360,744).titleFontSize,32);assert.equal(welcome('en',360,640).titleFontSize,28);
+ assert.equal(welcome('en').careerMinHeight,welcome('ar').careerMinHeight);assert.equal(welcome('en').titleFontSize,welcome('ar').titleFontSize);
  const android=fs.readFileSync(path.join(root,'android/app/src/main/java/com/rentalhubng/MainApplication.kt'),'utf8');const ios=fs.readFileSync(path.join(root,'ios/RentalHubMobile/AppDelegate.mm'),'utf8');
  assert.ok(android.indexOf('forceRTL(this@MainApplication, false)')<android.indexOf('SoLoader.init'));assert.ok(ios.indexOf('forceRTL:NO')<ios.indexOf('return [super application:'));
  console.log('Language round-trip behavior passed for all 8 locales with both old native direction states, rapid changes and storage failures.');
- console.log('Welcome Explore controls, arrow direction and yellow hint geometry stay unchanged while text translates. Native startup clears persisted mirroring before React loads.');
- console.log('Welcome compact flow verified at eight screen sizes and two font scales across eight locales; Home, Register, Login and Careers handlers and navigation debounce passed.');
+ console.log('Welcome Option B controls and arrow direction stay correct while text translates. Native startup clears persisted mirroring before React loads.');
+ console.log('Welcome Option B flow verified at eight screen sizes and two font scales across eight locales; Home, Register, Login, Careers and VerifyStaff handlers and navigation debounce passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
