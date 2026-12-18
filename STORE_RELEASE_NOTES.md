@@ -1,4 +1,4 @@
-# RentalHub Mobile Store Release Notes
+# Amana RentalHub Mobile Store Release Notes
 
 ## Distribution vs hosting
 

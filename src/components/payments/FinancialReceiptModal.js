@@ -162,7 +162,6 @@ const FinancialReceiptModal = ({ visible, kind, recordId, record, onClose }) => 
               <View>
                 <View style={styles.brandBlock}>
                   <BrandMark size={40} />
-                  <AppText style={styles.amanaScript}>Amana</AppText>
                   <AppText style={styles.brandTitle}>Amana RentalHub NG</AppText>
                   <AppText style={styles.brandSub}>rentalhub.com.ng • support@rentalhub.com.ng</AppText>
                   <AppText style={styles.docType}>{receipt.documentType}</AppText>
@@ -342,13 +341,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#0284C7',
     paddingBottom: 14,
     marginBottom: 14,
-  },
-  amanaScript: {
-    marginTop: 6,
-    fontSize: 22,
-    fontStyle: 'italic',
-    color: '#6E1B2B',
-    fontFamily: typography.semibold,
   },
   brandTitle: {
     fontSize: 17,

@@ -19,7 +19,7 @@ const reviewed = {
   'APPLICATION #': ['BUƘATA #', 'ÌBÉÈRÈ #', 'AKWỤKWỌ ANAMACHỌIHE #'],
   'PREMIUM ACCESS': ['SAMUN DAMA NA MUSAMMAN', 'ÀǸFÀÀNÍ PÀTÀKÌ', 'NNWETA PỤRỤ ICHE'],
   'Property Details': ['Bayanan kadara', 'Àlàyé ilé', 'Nkọwa ụlọ'],
-  'RentalHub app version': ['Sigar manhajar RentalHub', 'Ẹ̀yà app RentalHub', 'Nsụgharị ngwa RentalHub'],
+  'Amana RentalHub app version': ['Sigar manhajar Amana RentalHub', 'Ẹ̀yà app Amana RentalHub', 'Nsụgharị ngwa Amana RentalHub'],
   'Other': ['Sauran', 'Mìíràn', 'Ọzọ'],
   'Basic': ['Na asali', 'Ìpìlẹ̀', 'Nke isi'],
   'Premium': ['Na musamman', 'Pàtàkì', 'Pụrụ iche'],

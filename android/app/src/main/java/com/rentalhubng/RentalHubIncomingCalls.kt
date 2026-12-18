@@ -208,7 +208,7 @@ object IncomingCalls {
         val answer = pending(c, id, "answer", true)
         val decline = pending(c, id, "decline", false)
         val fullScreen = pending(c, id, "show", true)
-        val callerName = data.optString("callerName", "RentalHub caller").take(120)
+        val callerName = data.optString("callerName", "Amana RentalHub caller").take(120)
         val callerDetail = data.optString("callerDetail").take(160)
         val person = Person.Builder().setName(callerName)
           .setIcon(IconCompat.createWithResource(c, R.mipmap.ic_launcher))
@@ -351,13 +351,13 @@ class IncomingCallActivity : Activity() {
     }, LinearLayout.LayoutParams(96, 96).apply { gravity = Gravity.CENTER })
     layout.addView(TextView(this).apply { text = "Amana RentalHub NG"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(-1); setPadding(0, 16, 0, 8) })
     layout.addView(TextView(this).apply {
-      text = "Incoming RentalHub call"
+      text = "Incoming Amana RentalHub call"
       textSize = 16f
       gravity = Gravity.CENTER
       setTextColor(0xffCBD5E1.toInt())
     })
     layout.addView(TextView(this).apply {
-      text = data.optString("callerName", "RentalHub caller").take(120)
+      text = data.optString("callerName", "Amana RentalHub caller").take(120)
       textSize = 24f
       gravity = Gravity.CENTER
       setTextColor(-1)

@@ -147,7 +147,7 @@ const ListingAssistancePanel = ({
         const payment = response.data.payment;
         if (payment.payment_method === 'paystack') {
           await Linking.openURL(payment.authorization_url);
-          Toast.show({ type: 'info', text1: 'Paystack opened', text2: 'Return to RentalHub after payment to see your request status.' });
+          Toast.show({ type: 'info', text1: 'Paystack opened', text2: 'Return to Amana RentalHub after payment to see your request status.' });
         } else {
           setBankCheckout({ amount: payment.amount, reference: payment.reference });
         }
@@ -184,7 +184,7 @@ const ListingAssistancePanel = ({
 
   return (
     <View style={styles.card}>
-      <AppText style={styles.title}>Request RentalHub listing assistance</AppText>
+      <AppText style={styles.title}>Request Amana RentalHub listing assistance</AppText>
       <AppText style={styles.body}>
         Landlords who paid for agent access during sign-up will not be charged again. Other landlords must pay the current fee before their request is sent for assignment.
       </AppText>

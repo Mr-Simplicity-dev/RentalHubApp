@@ -64,7 +64,7 @@ assert.equal(input.styles.container.marginBottom, 18);
 assert.equal(input.styles.compactContainer.marginBottom, 10);
 assert.equal(input.styles.compactInput.paddingVertical, 10);
 assert.match(input.source, /compact = false/);
-for (const text of ["Choose how you'll use RentalHub and tell us how to reach you.", "I'm registering as", "Enter the agent's full name.", "Enter the agent's phone number.", "I agree to RentalHub's", 'Starting payment…']) {
+for (const text of ["Choose how you'll use Amana RentalHub and tell us how to reach you.", "I'm registering as", "Enter the agent's full name.", "Enter the agent's phone number.", "I agree to Amana RentalHub's", 'Starting payment…']) {
   const key = text.toLowerCase();
   assert.equal(copy[key].en, text);
   for (const locale of ['en', 'ar', 'fr', 'ru', 'zh', 'ha', 'yo', 'ig']) {

@@ -48,7 +48,7 @@ const SupportScreen = ({ navigation }) => {
       </TourTarget>
 
       <DashboardSection title={ui("Help and support")}>
-        <ActionRow title={ui("Chat assistant")} subtitle={ui("Ask questions about RentalHub or your signed-in account.")} icon="chatbubbles-outline" onPress={() => navigation.navigate('WhatsAppBot')} />
+        <ActionRow title={ui("Chat assistant")} subtitle={ui("Ask questions about Amana RentalHub or your signed-in account.")} icon="chatbubbles-outline" onPress={() => navigation.navigate('WhatsAppBot')} />
         <ActionRow title={ui("Submit a support ticket")} subtitle={ui("Describe a problem and send it to our support team.")} icon="create-outline" onPress={() => navigation.navigate('ContactWidget', {initialView:'form'})} />
         {isAuthenticated ? <ActionRow title={ui("My support tickets")} subtitle={ui("Check progress, read replies and continue your conversations.")} icon="document-text-outline" onPress={() => navigation.navigate('ContactWidget', {initialView:'tickets'})} /> : null}
         <ActionRow title={ui("Live support and in-app calls")} subtitle={ui("Open the support conversation and calling options.")} icon="headset-outline" onPress={() => navigation.navigate('ContactWidget')} />

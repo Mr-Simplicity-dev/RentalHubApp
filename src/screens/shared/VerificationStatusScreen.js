@@ -231,8 +231,8 @@ const VerificationStatusScreen = ({ navigation }) => {
               </AppText>
               <AppText style={styles.heroText}>
                 {completedCount === requiredCount
-                  ? ui('Your verified profile helps create a safer RentalHub community.')
-                  : ui('Complete verification to unlock the full RentalHub workflow.')}
+                  ? ui('Your verified profile helps create a safer Amana RentalHub community.')
+                  : ui('Complete verification to unlock the full Amana RentalHub workflow.')}
               </AppText>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: progress }]} />

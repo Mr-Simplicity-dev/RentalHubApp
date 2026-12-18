@@ -17,7 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Keeps a RentalHub WebRTC call alive when the screen dims or locks.
+ * Keeps an Amana RentalHub WebRTC call alive when the screen dims or locks.
  *
  * v2 corrections over the first version handed over on 2026-12-17:
  *  - Proximity screen-off is only held on the earpiece route. On speaker,
@@ -99,7 +99,7 @@ class RentalHubCallService : Service() {
     )
     val notification = NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.mipmap.ic_launcher)
-      .setContentTitle("RentalHub call in progress")
+      .setContentTitle("Amana RentalHub call in progress")
       .setContentText("Tap to return to your call")
       .setContentIntent(pending)
       .setSilent(true).setOngoing(true).setOnlyAlertOnce(true)
@@ -163,7 +163,7 @@ class RentalHubCallService : Service() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (manager.getNotificationChannel(CHANNEL) == null) {
       manager.createNotificationChannel(
-        NotificationChannel(CHANNEL, "RentalHub calls", NotificationManager.IMPORTANCE_LOW).apply {
+        NotificationChannel(CHANNEL, "Amana RentalHub calls", NotificationManager.IMPORTANCE_LOW).apply {
           setShowBadge(false); setSound(null, null); enableVibration(false)
           lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }

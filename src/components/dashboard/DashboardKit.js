@@ -340,7 +340,7 @@ export const DashboardNotice = ({ title, message, variant = 'info', tourTarget }
 };
 
 
-// --- Reference-style design system (RentalHub colours) ---
+// --- Reference-style design system (Amana RentalHub colours) ---
 
 // Only money is masked (audit item 10). A side counts as sensitive when the
 // caller says so (sensitive / leftSensitive / rightSensitive), otherwise it

@@ -538,7 +538,7 @@ const GuestStack = () => { useInterfaceLanguage(); return (<Stack.Navigator init
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: ui("Privacy") }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: ui("Terms") }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: ui("Nigeria") }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About RentalHub") }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About Amana RentalHub") }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: ui("Service Catalog") }} />
   </Stack.Navigator>); };
@@ -651,7 +651,7 @@ const TenantRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scre
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: ui("Privacy") }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: ui("Terms") }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: ui("Nigeria") }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About RentalHub") }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About Amana RentalHub") }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: ui("Service Catalog") }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: ui("More Tools") }} />
@@ -701,7 +701,7 @@ const LandlordRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator sc
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: ui("Privacy") }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: ui("Terms") }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: ui("Nigeria") }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About RentalHub") }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About Amana RentalHub") }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: ui("Service Catalog") }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: ui("More Tools") }} />
@@ -750,7 +750,7 @@ const AgentRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scree
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: ui("Privacy") }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: ui("Terms") }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: ui("Nigeria") }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About RentalHub") }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About Amana RentalHub") }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: ui("Service Catalog") }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: ui("More Tools") }} />
@@ -800,7 +800,7 @@ const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceL
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: ui("Privacy") }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: ui("Terms") }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: ui("Nigeria") }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About RentalHub") }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: ui("About Amana RentalHub") }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: ui("Support") }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: ui("Service Catalog") }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: ui("More Tools") }} />
@@ -944,7 +944,7 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: "Privacy" }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: "Terms" }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: "Nigeria" }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About RentalHub" }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About Amana RentalHub" }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: "Support" }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: "Service Catalog" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />
@@ -997,7 +997,7 @@ const FinancialAdminRoot = ({ initialRouteName = 'FinancialAdminDashboard' }) =>
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: "Privacy" }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: "Terms" }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: "Nigeria" }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About RentalHub" }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About Amana RentalHub" }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: "Support" }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: "Service Catalog" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />
@@ -1061,7 +1061,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="Privacy" component={PublicInfoScreen} initialParams={{ page: 'privacy' }} options={{ title: "Privacy" }} />
     <Stack.Screen name="Terms" component={PublicInfoScreen} initialParams={{ page: 'terms' }} options={{ title: "Terms" }} />
     <Stack.Screen name="NigeriaPage" component={PublicInfoScreen} initialParams={{ page: 'nigeria' }} options={{ title: "Nigeria" }} />
-    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About RentalHub" }} />
+    <Stack.Screen name="AboutUs" component={AboutUsScreen} options={{ title: "About Amana RentalHub" }} />
     <Stack.Screen name="Support" component={SupportScreen} options={{ title: "Support" }} />
     <Stack.Screen name="FumigationCleaningCatalog" component={FumigationCleaningCatalogScreen} options={{ title: "Service Catalog" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />

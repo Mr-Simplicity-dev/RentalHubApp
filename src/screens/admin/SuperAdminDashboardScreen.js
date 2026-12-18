@@ -1250,7 +1250,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
                       type: 'ban_user',
                       target: item,
                       title: "Ban user account",
-                      message: `${(item.full_name || item.email || "This user") ?? "{value0}"} will be blocked from accessing RentalHub.`,
+                      message: `${(item.full_name || item.email || "This user") ?? "{value0}"} will be blocked from accessing Amana RentalHub.`,
                       label: "Ban reason",
                       placeholder: "Explain why this user must be banned",
                       confirmText: "Ban user",

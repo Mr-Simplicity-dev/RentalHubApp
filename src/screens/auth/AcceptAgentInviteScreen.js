@@ -80,7 +80,7 @@ const AcceptAgentInviteScreen = ({ navigation, route }) => {
         variant="account"
         eyebrow={ui("Agent onboarding")}
         title={ui("Activate your agent profile")}
-        subtitle={ui("Complete your delegated access setup and start managing assigned RentalHub work from mobile.")}
+        subtitle={ui("Complete your delegated access setup and start managing assigned Amana RentalHub work from mobile.")}
         icon="briefcase-outline"
       />
 

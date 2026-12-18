@@ -61,7 +61,7 @@ const FinancialRevenueReportScreen = () => {
         <PremiumHero
           eyebrow={"Financial admin"}
           title={"Revenue command centre"}
-          subtitle={"Monitor RentalHub revenue trends and the latest payment flow with a native executive summary."}
+          subtitle={"Monitor Amana RentalHub revenue trends and the latest payment flow with a native executive summary."}
           icon="analytics-outline"
         />
       </TourTarget>

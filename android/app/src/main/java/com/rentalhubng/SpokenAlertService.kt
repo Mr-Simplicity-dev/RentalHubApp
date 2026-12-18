@@ -160,7 +160,7 @@ class SpokenAlertService : Service(), TextToSpeech.OnInitListener {
     if (Build.VERSION.SDK_INT < 26) return
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (manager.getNotificationChannel(CHANNEL) == null) {
-      val channel = NotificationChannel(CHANNEL, "RentalHub voice alerts", NotificationManager.IMPORTANCE_MIN).apply {
+      val channel = NotificationChannel(CHANNEL, "Amana RentalHub voice alerts", NotificationManager.IMPORTANCE_MIN).apply {
         setShowBadge(false)
         setSound(null, null)
         enableVibration(false)
@@ -181,7 +181,7 @@ class SpokenAlertService : Service(), TextToSpeech.OnInitListener {
     )
     val notification = NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.mipmap.ic_launcher)
-      .setContentTitle("RentalHub voice alert")
+      .setContentTitle("Amana RentalHub voice alert")
       .setContentText("Playing your alert")
       .setContentIntent(pending)
       .setSilent(true)

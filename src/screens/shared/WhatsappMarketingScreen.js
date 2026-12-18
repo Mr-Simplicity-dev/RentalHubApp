@@ -607,7 +607,7 @@ const WhatsappMarketingScreen = () => {
 
             <PremiumSectionTitle
               title={ui("WhatsApp contacts")}
-              subtitle={ui("Import contacts and confirm them using messages received by RentalHub.")}
+              subtitle={ui("Import contacts and confirm them using messages received by Amana RentalHub.")}
             />
             <PremiumCard>
               <View style={styles.contactStatsRow}>

@@ -65,7 +65,7 @@ const otherParty = (call = {}) => call?.direction === 'incoming' ? call?.caller 
 
 const otherPartyName = (call = {}) => {
   const party = otherParty(call);
-  return party.call_display_name || party.full_name || party.name || ui('RentalHub user');
+  return party.call_display_name || party.full_name || party.name || ui('Amana RentalHub user');
 };
 
 const otherPartyDetails = (call = {}) => {

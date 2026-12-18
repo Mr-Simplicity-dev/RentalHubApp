@@ -62,7 +62,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
     });
     const previous = await Notifications.getNotificationChannelAsync?.('general');
     await Notifications.setNotificationChannelAsync('activity-v2', {
-      name: 'RentalHub updates',
+      name: 'Amana RentalHub updates',
       showBadge: false,
       importance: previous && previous.importance < Notifications.AndroidImportance.DEFAULT
         ? previous.importance : Notifications.AndroidImportance.HIGH,

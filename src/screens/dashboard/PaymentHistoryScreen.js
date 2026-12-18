@@ -344,7 +344,7 @@ const PaymentHistoryScreen = ({ navigation, route }) => {
               <AppText style={styles.emptyTitle}>{ui("No transactions here")}</AppText>
               <AppText style={styles.emptyText}>
                 {filter === "all"
-                  ? ui('Your RentalHub payments will appear here.')
+                  ? ui('Your Amana RentalHub payments will appear here.')
                   : ui("You don’t have any {value0} transactions.", {value0: (filter)})}
               </AppText>
             </View>
@@ -445,7 +445,7 @@ const PaymentHistoryScreen = ({ navigation, route }) => {
               <View style={styles.paymentBody}>
                 <AppText style={styles.type}>{formatPaymentType(item.payment_type)}</AppText>
                 <AppText style={styles.meta} numberOfLines={1}>
-                  {item.property_title || item.payment_method || ui('RentalHub transaction')}
+                  {item.property_title || item.payment_method || ui('Amana RentalHub transaction')}
                 </AppText>
                 <AppText style={styles.date}>
                   {item.created_at ? new Date(item.created_at).toLocaleString() : ''}

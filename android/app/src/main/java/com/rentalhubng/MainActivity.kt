@@ -28,7 +28,7 @@ class MainActivity : ReactActivity() {
         isClickable = true
         isFocusable = true
         addView(TextView(this@MainActivity).apply {
-          text = "Connecting RentalHub call…"
+          text = "Connecting Amana RentalHub call…"
           setTextColor(0xffffffff.toInt())
           textSize = 18f
           gravity = Gravity.CENTER

@@ -179,8 +179,8 @@ const MarketingAgentScreen = ({ navigation }) => {
     if (!invite?.invite_url) return;
     try {
       await Share.share({
-        title: ui('Join RentalHub Nigeria'),
-        message: ui('Open your RentalHub account here: {value0}', {
+        title: ui('Join Amana RentalHub Nigeria'),
+        message: ui('Open your Amana RentalHub account here: {value0}', {
           value0: invite.invite_url,
         }),
         url: invite.invite_url,

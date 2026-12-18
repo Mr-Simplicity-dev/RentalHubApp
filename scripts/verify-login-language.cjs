@@ -24,7 +24,7 @@ function render(){cursor=0;nodes.length=0;visit(mod.exports.default({navigation:
  runtime.setInterfaceLanguage('ar');render();
  const texts=nodes.flatMap(n=>typeof n.props.children==='string'?[n.props.children]:[]);
  for(const text of ['مرحبًا بعودتك','سعداء بعودتك.','هل نسيت كلمة المرور؟','إنشاء حساب'])assert.ok(texts.some(value=>value.trim()===text),text);
- assert.ok(!texts.some(text=>['WELCOME BACK','Good to see you again.','New to RentalHub?'].includes(text)));
+ assert.ok(!texts.some(text=>['WELCOME BACK','Good to see you again.','New to Amana RentalHub?'].includes(text)));
  const inputs=nodes.filter(n=>typeof n.props.onChangeText==='function');assert.equal(inputs[1].props.label,'كلمة المرور');
  const signIn=nodes.find(n=>n.props.title==='تسجيل الدخول');await signIn.props.onPress();assert.equal(notice.text1,'خطأ');assert.equal(notice.text2,'يرجى ملء جميع الحقول');
  inputs[0].props.onChangeText('user@example.com');inputs[1].props.onChangeText('Password');

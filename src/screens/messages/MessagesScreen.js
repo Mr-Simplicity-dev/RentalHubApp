@@ -240,7 +240,7 @@ const MessagesScreen = ({ navigation, route }) => {
       } else if (!mine) {
         Toast.show({
           type: 'info',
-          text1: message.sender_name || ui("New RentalHub message"),
+          text1: message.sender_name || ui("New Amana RentalHub message"),
           text2: message.message_text,
         });
       }
@@ -357,7 +357,7 @@ const MessagesScreen = ({ navigation, route }) => {
       (item) => Number(item.other_user_id) === Number(senderId)
     ) || {
       other_user_id: senderId,
-      other_user_name: route?.params?.senderName || 'RentalHub user',
+      other_user_name: route?.params?.senderName || 'Amana RentalHub user',
       unread_count: 0,
     };
     navigation.setParams({ senderId: undefined, senderName: undefined });
@@ -374,7 +374,7 @@ const MessagesScreen = ({ navigation, route }) => {
   const startConversation = (recipient) => {
     const next = {
       other_user_id: recipient.id,
-      other_user_name: recipient.full_name || recipient.name || 'RentalHub user',
+      other_user_name: recipient.full_name || recipient.name || 'Amana RentalHub user',
       other_user_type: recipient.user_type,
       unread_count: 0,
     };
@@ -499,7 +499,7 @@ const MessagesScreen = ({ navigation, route }) => {
             </View>
             <View style={styles.threadHeaderCopy}>
               <AppText style={styles.threadName} numberOfLines={1}>
-                {selected.other_user_name || ui('RentalHub user')}
+                {selected.other_user_name || ui('Amana RentalHub user')}
               </AppText>
               <AppText style={styles.threadRole}>
                 {typingUserId
@@ -558,7 +558,7 @@ const MessagesScreen = ({ navigation, route }) => {
                   <AppText style={styles.emptyThreadText}>
                     {canCompose
                       ? ui('Send a clear message to begin.')
-                      : ui('Messages from RentalHub support will appear here.')}
+                      : ui('Messages from Amana RentalHub support will appear here.')}
                   </AppText>
                 </View>
               )
@@ -657,7 +657,7 @@ const MessagesScreen = ({ navigation, route }) => {
           ) : (
             <View style={styles.readOnlyBar}>
               <Icon name="lock-closed-outline" size={16} color={colors.muted} />
-              <AppText style={styles.readOnlyText}>{ui("This is a read-only channel for official RentalHub updates.")}</AppText>
+              <AppText style={styles.readOnlyText}>{ui("This is a read-only channel for official Amana RentalHub updates.")}</AppText>
             </View>
           )}
         </KeyboardAvoidingView>
@@ -730,8 +730,8 @@ const MessagesScreen = ({ navigation, route }) => {
             </AppText>
             <AppText style={styles.emptyText}>
               {canCompose
-                ? ui('Start a secure internal conversation with an eligible RentalHub user.')
-                : ui('Official RentalHub messages and support updates will appear here.')}
+                ? ui('Start a secure internal conversation with an eligible Amana RentalHub user.')
+                : ui('Official Amana RentalHub messages and support updates will appear here.')}
             </AppText>
             {canCompose && !query ? (
               <TouchableOpacity
@@ -757,7 +757,7 @@ const MessagesScreen = ({ navigation, route }) => {
           <TouchableOpacity
             activeOpacity={0.82}
             accessibilityRole="button"
-            accessibilityLabel={(item.other_user_name || ui('RentalHub user')) + (Number(item.unread_count || 0) > 0 ? '. ' + item.unread_count + ' ' + ui("unread") : '')}
+            accessibilityLabel={(item.other_user_name || ui('Amana RentalHub user')) + (Number(item.unread_count || 0) > 0 ? '. ' + item.unread_count + ' ' + ui("unread") : '')}
             onPress={() => pickConversation(item)}
             style={styles.conversation}>
             <View style={styles.avatar}>
@@ -766,7 +766,7 @@ const MessagesScreen = ({ navigation, route }) => {
             <View style={styles.conversationBody}>
               <View style={styles.conversationHeading}>
                 <AppText style={styles.conversationName} numberOfLines={1}>
-                  {item.other_user_name || ui('RentalHub user')}
+                  {item.other_user_name || ui('Amana RentalHub user')}
                 </AppText>
                 <AppText style={styles.conversationTime}>
                   {item.created_at

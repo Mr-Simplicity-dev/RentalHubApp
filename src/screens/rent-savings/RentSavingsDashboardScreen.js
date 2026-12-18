@@ -66,7 +66,7 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
 
       <StatusCard
         name={ui('RENT SAVINGS')}
-        meta={ui('RentalHub')}
+        meta={ui('Amana RentalHub')}
         leftLabel={ui('Total saved')}
         leftValue={formatCurrency(totalSaved)}
         rightLabel={ui('Active plans')}

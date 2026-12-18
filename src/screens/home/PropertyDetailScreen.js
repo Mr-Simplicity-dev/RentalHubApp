@@ -274,7 +274,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
     const link = `https://rentalhub.com.ng/properties/${propertyId}?share=video`;
     await Share.share({
       message: ui("{value0} on Amana RentalHub NG\n{value1}", {value0: ui("View this verified home"), value1: (link)}),
-      title: ui("RentalHub property"),
+      title: ui("Amana RentalHub property"),
       url: link,
     });
   };
@@ -302,7 +302,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
           receiverId,
           callType: 'virtual_tour',
           propertyId,
-          propertyTitle: property?.title || ui("RentalHub property"),
+          propertyTitle: property?.title || ui("Amana RentalHub property"),
         });
         Toast.show({
           type: 'success',
@@ -646,7 +646,7 @@ const PropertyDetailScreen = ({ route, navigation }) => {
 
           <View style={styles.safetyRow}>
             <Icon name="shield-checkmark-outline" size={18} color={colors.success} />
-            <AppText style={styles.safetyText}>{ui("Never make payments outside RentalHub’s verified payment process.")}</AppText>
+            <AppText style={styles.safetyText}>{ui("Never make payments outside Amana RentalHub’s verified payment process.")}</AppText>
           </View>
         </View>
       </ScrollView>

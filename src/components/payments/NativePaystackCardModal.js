@@ -101,7 +101,7 @@ const NativePaystackCardModal = ({
             <View style={styles.nativeCard}>
               <Icon name="phone-portrait-outline" size={26} color="#0A66C2" />
               <AppText style={styles.nativeTitle}>{ui("Use native Paystack checkout")}</AppText>
-              <AppText style={styles.nativeText}>{ui("Paystack will open a secure in-app payment sheet. RentalHub does not collect or store your card details.")}</AppText>
+              <AppText style={styles.nativeText}>{ui("Paystack will open a secure in-app payment sheet. Amana RentalHub does not collect or store your card details.")}</AppText>
               <TouchableOpacity
                 disabled={launching || fallbackLoading}
                 onPress={handleNativeCheckout}

@@ -52,7 +52,7 @@ const rowsToCsv = (rows, columns) => [
 ].join('\n');
 
 const buildExportName = (label) =>
-  `RentalHub ${label} ${new Date().toISOString().slice(0, 10)}`;
+  `Amana RentalHub ${label} ${new Date().toISOString().slice(0, 10)}`;
 
 const SummaryPill = ({ label, value, tone = 'blue' }) => {  return (<View style={[styles.pill, tone === 'warning' && styles.warningPill]}>
     <AppText style={[styles.pillLabel, tone === 'warning' && styles.warningText]}>{label}</AppText>

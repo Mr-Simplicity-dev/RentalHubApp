@@ -195,7 +195,7 @@ const RecruitmentAdminScreen = ({ navigation }) => {
           style: action === 'reject' ? 'destructive' : 'default',
           onPress: async () => {
             try {
-              const payload = { notes: `Updated from RentalHub mobile recruitment admin` };
+              const payload = { notes: `Updated from Amana RentalHub mobile recruitment admin` };
               if (action === 'approve') await recruitmentService.approveApplicant(applicant.id, payload);
               if (action === 'reject') await recruitmentService.rejectApplicant(applicant.id, { ...payload, reason: 'Rejected from mobile recruitment admin' });
               if (action === 'shortlist') await recruitmentService.shortlistApplicant(applicant.id, payload);

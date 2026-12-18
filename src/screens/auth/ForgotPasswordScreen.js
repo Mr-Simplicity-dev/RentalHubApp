@@ -66,7 +66,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
         variant="account"
         eyebrow={ui("Account recovery")}
         title={ui("Reset your password securely")}
-        subtitle={ui("Enter the email linked to your RentalHub account and we will send you the next step.")}
+        subtitle={ui("Enter the email linked to your Amana RentalHub account and we will send you the next step.")}
         icon="shield-checkmark-outline"
       />
 

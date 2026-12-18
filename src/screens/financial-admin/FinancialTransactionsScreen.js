@@ -62,7 +62,7 @@ const FinancialTransactionsScreen = () => {
         <PremiumHero
           eyebrow={"Financial admin"}
           title={"Transaction ledger"}
-          subtitle={"Search the pulse of RentalHub payments by status with clean native ledger cards."}
+          subtitle={"Search the pulse of Amana RentalHub payments by status with clean native ledger cards."}
           icon="receipt-outline"
         />
       </TourTarget>

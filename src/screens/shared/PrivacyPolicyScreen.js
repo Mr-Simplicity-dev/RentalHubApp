@@ -23,7 +23,7 @@ const PRIVACY_PRINCIPLES = [
   {
     icon: 'options-outline',
     get "title"() { return ui("Purpose limited"); },
-    text: 'We use personal data for RentalHub services, safety, legal compliance and the other purposes described here.',
+    text: 'We use personal data for Amana RentalHub services, safety, legal compliance and the other purposes described here.',
   },
   {
     icon: 'shield-checkmark-outline',
@@ -46,7 +46,7 @@ const DATA_CATEGORIES = [
     purpose:
       'Create and secure your account, authenticate you, personalise your hub, communicate with you, route services and maintain your platform relationships.',
     basis:
-      'Performance of our contract with you; steps you request before entering a contract; legitimate interests in operating and securing RentalHub; and legal obligations where applicable.',
+      'Performance of our contract with you; steps you request before entering a contract; legitimate interests in operating and securing Amana RentalHub; and legal obligations where applicable.',
     retention:
       'For as long as your account is active, then deleted, anonymised or retained only where a transaction, dispute, safety, fraud-prevention, audit or legal obligation requires it.',
   },
@@ -128,7 +128,7 @@ const DATA_CATEGORIES = [
     data:
       'IP address, user agent, device platform, app version, route or screen, session identifier, push token, optional device ID, notification status, analytics events, crash message, stack trace, component stack and fatal-error details.',
     purpose:
-      'Keep sessions secure, send requested notifications, diagnose crashes, monitor reliability, prevent abuse, measure feature use and improve RentalHub.',
+      'Keep sessions secure, send requested notifications, diagnose crashes, monitor reliability, prevent abuse, measure feature use and improve Amana RentalHub.',
     basis:
       'Legitimate interests in security, reliability and product improvement; consent where required for optional analytics or notifications; and legal obligations.',
     retention:
@@ -141,7 +141,7 @@ const PROVIDERS = [
     icon: 'card-outline',
     name: 'Paystack',
     text:
-      'Processes checkout, verifies transactions, resolves bank accounts and supports transfers, payouts and refunds. Card numbers and CVVs are entered into Paystack-controlled payment flows; RentalHub does not store the full card number or CVV. We do retain the transaction records and payout bank details described above.',
+      'Processes checkout, verifies transactions, resolves bank accounts and supports transfers, payouts and refunds. Card numbers and CVVs are entered into Paystack-controlled payment flows; Amana RentalHub does not store the full card number or CVV. We do retain the transaction records and payout bank details described above.',
   },
   {
     icon: 'id-card-outline',
@@ -159,7 +159,7 @@ const PROVIDERS = [
     icon: 'notifications-outline',
     name: 'Expo notification services',
     text:
-      'Processes device push tokens and notification delivery information so RentalHub can send enabled mobile alerts.',
+      'Processes device push tokens and notification delivery information so Amana RentalHub can send enabled mobile alerts.',
   },
   {
     icon: 'mail-outline',
@@ -177,19 +177,19 @@ const PROVIDERS = [
     icon: 'chatbox-ellipses-outline',
     name: 'HubSpot Conversations',
     text:
-      'The RentalHub Home page may load HubSpot live chat, which can process browser, cookie and chat information needed to provide that conversation feature.',
+      'The Amana RentalHub Home page may load HubSpot live chat, which can process browser, cookie and chat information needed to provide that conversation feature.',
   },
   {
     icon: 'sparkles-outline',
     name: 'Anthropic Claude',
     text:
-      'When condition-image analysis is used, RentalHub sends the submitted condition photograph to Anthropic Claude for a non-binding assessment and stores the resulting analysis with the condition workflow.',
+      'When condition-image analysis is used, Amana RentalHub sends the submitted condition photograph to Anthropic Claude for a non-binding assessment and stores the resulting analysis with the condition workflow.',
   },
   {
     icon: 'server-outline',
     name: 'Infrastructure and professional support',
     text:
-      'Authorised hosting, database, security, audit, legal and other professional providers process only the data needed to support RentalHub and are expected to protect it under applicable obligations.',
+      'Authorised hosting, database, security, audit, legal and other professional providers process only the data needed to support Amana RentalHub and are expected to protect it under applicable obligations.',
   },
 ];
 
@@ -210,7 +210,7 @@ const RIGHTS = [
   'Receive portable data in a usable format where the right applies.',
   'Withdraw consent at any time, without affecting processing already lawfully completed.',
   'Ask for human review and contest a significant decision made only by automated processing, where applicable.',
-  'Complain to RentalHub and, if unresolved, to the Nigeria Data Protection Commission.',
+  'Complain to Amana RentalHub and, if unresolved, to the Nigeria Data Protection Commission.',
 ];
 
 const BulletRow = ({ children, icon = 'checkmark-circle' }) => { useInterfaceLanguage(); return (<View style={styles.bulletRow}>
@@ -278,7 +278,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
     <DashboardHero
       eyebrow={ui("PRIVACY & DATA PROTECTION")}
       title={ui("Privacy Policy")}
-      subtitle={ui("A clear account of how RentalHub collects, uses, shares, stores and protects personal data across our website, mobile applications and services.")}
+      subtitle={ui("A clear account of how Amana RentalHub collects, uses, shares, stores and protects personal data across our website, mobile applications and services.")}
       icon="shield-checkmark-outline"
     />
 
@@ -295,7 +295,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardNotice
       title={ui("The short version")}
-      message={ui("RentalHub uses personal data to provide property, payment, communication, verification, support and related services. We share it as described below, including with service providers and people involved in a transaction or case.")}
+      message={ui("Amana RentalHub uses personal data to provide property, payment, communication, verification, support and related services. We share it as described below, including with service providers and people involved in a transaction or case.")}
     />
 
     <DashboardSection
@@ -317,8 +317,8 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardSection title={ui("1. Who controls your data")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("Amana RentalHub NG (\"RentalHub\", \"we\", \"us\" or \"our\"), operating in Nigeria, is responsible for the personal data processed through rentalhub.com.ng, the Mobile Applications and connected RentalHub services, unless a separate notice says otherwise.")}</AppText>
-        <AppText style={styles.paragraph}>{ui("This policy applies to visitors, account holders, tenants, landlords, agents, lawyers, administrators, service providers, candidates and other people who use or interact with RentalHub.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Amana RentalHub NG (\"Amana RentalHub\", \"we\", \"us\" or \"our\"), operating in Nigeria, is responsible for the personal data processed through rentalhub.com.ng, the Mobile Applications and connected Amana RentalHub services, unless a separate notice says otherwise.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("This policy applies to visitors, account holders, tenants, landlords, agents, lawyers, administrators, service providers, candidates and other people who use or interact with Amana RentalHub.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
@@ -328,7 +328,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
     >
       <PolicyCard>
         <BulletRow>{ui("Directly from you when you register, verify, list, apply, book, pay, message, upload, contact support or change settings.")}</BulletRow>
-        <BulletRow>{ui("From other RentalHub users and authorised roles involved in a listing, application, service, dispute, payment or legal workflow.")}</BulletRow>
+        <BulletRow>{ui("From other Amana RentalHub users and authorised roles involved in a listing, application, service, dispute, payment or legal workflow.")}</BulletRow>
         <BulletRow>{ui("Automatically from your browser, device and app use, including security logs, diagnostics, cookies, analytics and notification tokens.")}</BulletRow>
         <BulletRow>{ui("From providers that verify identity, process payments, deliver communications, host media or provide mapping and infrastructure.")}</BulletRow>
       </PolicyCard>
@@ -346,24 +346,24 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
     <DashboardSection title={ui("4. Sensitive data, identity and biometrics")}>
       <PolicyCard>
         <AppText style={styles.paragraph}>{ui("Identity numbers, identity documents, live face images and some health or safety notes require greater care. We process them only for the relevant verification, safety, service, fraud-prevention or legal purpose and restrict access according to role and workflow.")}</AppText>
-        <BulletRow icon="lock-closed">{ui("RentalHub encrypts NIN values and keeps a separate protected hash to detect duplicate use without relying on the readable number.")}</BulletRow>
-        <BulletRow icon="phone-portrait">{ui("Fingerprint or Face ID templates used to unlock a saved mobile session remain under the device operating system's control and are not sent to RentalHub.")}</BulletRow>
-        <BulletRow icon="scan">{ui("Device biometric login is different from identity verification. If you submit an identity photo, RentalHub may store it. Current Prembly checks send NIN, name and date of birth, or passport number, name, nationality and date of birth. If a face/liveness workflow is enabled and shown to you, its collection notice will explain any face image sent to the verification provider.")}</BulletRow>
-        <AppText style={styles.securityCaveat}>{ui("Property-application access: the relevant landlord can review the applicant's name, permitted contact and application details, nationality where relevant, identity-document type and verification status. RentalHub does not include the stored NIN or passport number in the landlord's application response.")}</AppText>
+        <BulletRow icon="lock-closed">{ui("Amana RentalHub encrypts NIN values and keeps a separate protected hash to detect duplicate use without relying on the readable number.")}</BulletRow>
+        <BulletRow icon="phone-portrait">{ui("Fingerprint or Face ID templates used to unlock a saved mobile session remain under the device operating system's control and are not sent to Amana RentalHub.")}</BulletRow>
+        <BulletRow icon="scan">{ui("Device biometric login is different from identity verification. If you submit an identity photo, Amana RentalHub may store it. Current Prembly checks send NIN, name and date of birth, or passport number, name, nationality and date of birth. If a face/liveness workflow is enabled and shown to you, its collection notice will explain any face image sent to the verification provider.")}</BulletRow>
+        <AppText style={styles.securityCaveat}>{ui("Property-application access: the relevant landlord can review the applicant's name, permitted contact and application details, nationality where relevant, identity-document type and verification status. Amana RentalHub does not include the stored NIN or passport number in the landlord's application response.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
     <DashboardSection title={ui("5. Live calls and interview recordings")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("For an audio, video or virtual-tour call, RentalHub processes signalling and call-status information to connect the participants. The live media travels between participants using WebRTC. Connection setup may expose network or address metadata to the configured STUN service, which currently includes Google's public STUN infrastructure.")}</AppText>
-        <AppText style={styles.paragraph}>{ui("A recruitment interview can be recorded as a separate workflow. Where that feature is used, RentalHub stores the submitted recording, its duration and any violation log with the recruitment application. Camera and microphone permissions can be controlled through your device settings, but disabling them prevents the relevant calling or interview feature from working.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("For an audio, video or virtual-tour call, Amana RentalHub processes signalling and call-status information to connect the participants. The live media travels between participants using WebRTC. Connection setup may expose network or address metadata to the configured STUN service, which currently includes Google's public STUN infrastructure.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("A recruitment interview can be recorded as a separate workflow. Where that feature is used, Amana RentalHub stores the submitted recording, its duration and any violation log with the recruitment application. Camera and microphone permissions can be controlled through your device settings, but disabling them prevents the relevant calling or interview feature from working.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
     <DashboardSection title={ui("6. Payments and financial data")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("Checkout is provided through Paystack. Full card numbers and CVVs are entered into Paystack-controlled payment flows and are not stored by RentalHub. We receive and retain transaction references, amounts, status, purpose and timing needed to provide receipts, access and reconciliation.")}</AppText>
-        <AppText style={styles.paragraph}>{ui("Where a refund, withdrawal, settlement or payout is requested, RentalHub collects and stores the bank name, bank code, account number and account name needed to resolve the account and complete the transfer. Financial records may remain after account closure where accounting, fraud, dispute or legal duties require them.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Checkout is provided through Paystack. Full card numbers and CVVs are entered into Paystack-controlled payment flows and are not stored by Amana RentalHub. We receive and retain transaction references, amounts, status, purpose and timing needed to provide receipts, access and reconciliation.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Where a refund, withdrawal, settlement or payout is requested, Amana RentalHub collects and stores the bank name, bank code, account number and account name needed to resolve the account and complete the transfer. Financial records may remain after account closure where accounting, fraud, dispute or legal duties require them.")}</AppText>
         <AppText style={styles.paragraph}>{ui("If you choose bank transfer, a collection account may be opened in your name by our regulated banking partner. For that purpose only, it receives the name and, where the partner bank requires it, the NIN from your verified identity record. It does not hold your wallet balance.")}</AppText>
       </PolicyCard>
     </DashboardSection>
@@ -374,7 +374,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
     >
       <PolicyCard>
         <BulletRow>{ui("Tenants, landlords, agents, lawyers, service providers, candidates and authorised administrators when their role and the relevant workflow require access.")}</BulletRow>
-        <BulletRow>{ui("Payment, verification, media, communications, mapping, hosting, database, analytics, security and professional service providers acting for RentalHub.")}</BulletRow>
+        <BulletRow>{ui("Payment, verification, media, communications, mapping, hosting, database, analytics, security and professional service providers acting for Amana RentalHub.")}</BulletRow>
         <BulletRow>{ui("Regulators, courts, law enforcement or other authorities when disclosure is legally required or necessary to protect rights, safety and platform integrity.")}</BulletRow>
         <BulletRow>{ui("A buyer, investor or successor during a genuine corporate transaction, subject to confidentiality and applicable data-protection safeguards.")}</BulletRow>
       </PolicyCard>
@@ -416,7 +416,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardSection
       title={ui("11. How long we keep data")}
-      subtitle={ui("RentalHub applies purpose-based criteria because one fixed period would not be accurate for every record.")}
+      subtitle={ui("Amana RentalHub applies purpose-based criteria because one fixed period would not be accurate for every record.")}
     >
       <PolicyCard>
         {RETENTION_RULES.map((rule) => (
@@ -435,14 +435,14 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardSection title={ui("13. Automated tools and recommendations")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("RentalHub may use automated tools to assist with identity checks, fraud and risk signals, property or service recommendations, matching, diagnostics and condition analysis. These tools support platform workflows; authorised people may review important outcomes.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Amana RentalHub may use automated tools to assist with identity checks, fraud and risk signals, property or service recommendations, matching, diagnostics and condition analysis. These tools support platform workflows; authorised people may review important outcomes.")}</AppText>
         <AppText style={styles.paragraph}>{ui("Where applicable law gives you the right, you may request human review, express your view and contest a decision that has a legal or similarly significant effect and was based only on automated processing.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
     <DashboardSection title={ui("14. Children's privacy")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("RentalHub is designed for adults who can enter property, payment and service arrangements. The current registration code does not provide a comprehensive age-verification gate. A parent or guardian who believes a child under 18 has provided personal data should contact us so we can investigate and take appropriate action.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Amana RentalHub is designed for adults who can enter property, payment and service arrangements. The current registration code does not provide a comprehensive age-verification gate. A parent or guardian who believes a child under 18 has provided personal data should contact us so we can investigate and take appropriate action.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
@@ -466,7 +466,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardSection title={ui("17. Questions, requests and complaints")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("Contact RentalHub first so we can investigate a privacy question, rights request or complaint. Include enough detail to identify the relevant account or processing activity, but do not send passwords, CVVs or unnecessary identity documents by ordinary email.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("Contact Amana RentalHub first so we can investigate a privacy question, rights request or complaint. Include enough detail to identify the relevant account or processing activity, but do not send passwords, CVVs or unnecessary identity documents by ordinary email.")}</AppText>
         <ContactLink
           icon="mail-outline"
           label={ui("Privacy email")}
@@ -500,7 +500,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
 
     <DashboardSection title={ui("18. Changes to this policy")}>
       <PolicyCard>
-        <AppText style={styles.paragraph}>{ui("We may update this policy when RentalHub features, providers, legal requirements or processing practices change. The effective date at the top identifies the current version. We will provide an appropriate in-app, website, email or other notice when a change is material.")}</AppText>
+        <AppText style={styles.paragraph}>{ui("We may update this policy when Amana RentalHub features, providers, legal requirements or processing practices change. The effective date at the top identifies the current version. We will provide an appropriate in-app, website, email or other notice when a change is material.")}</AppText>
       </PolicyCard>
     </DashboardSection>
 
@@ -509,7 +509,7 @@ const PrivacyPolicyScreen = () => { useInterfaceLanguage(); return (<DashboardSc
         <Icon name="shield-checkmark" size={22} color={colors.gold} />
       </View>
       <AppText style={styles.endTitle}>{ui("Privacy, explained clearly.")}</AppText>
-      <AppText style={styles.endText}>{ui("RentalHub Privacy Policy · Effective ")}{EFFECTIVE_DATE}</AppText>
+      <AppText style={styles.endText}>{ui("Amana RentalHub Privacy Policy · Effective ")}{EFFECTIVE_DATE}</AppText>
     </View>
   </DashboardScreen>); };
 

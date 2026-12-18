@@ -18,7 +18,7 @@ const makePublicFeatures = () => [
   { label: ui("Transportation Booking"), path: '/transportation/book' },
   { label: ui("Fumigation & Cleaning Booking"), path: '/fumigation-cleaning/booking' },
   { label: ui("Fumigation & Cleaning Catalog"), path: '/fumigation-cleaning/catalog' },
-  { label: ui("About RentalHub"), path: '/about' },
+  { label: ui("About Amana RentalHub"), path: '/about' },
   { label: ui("Resolved dispute cases"), path: '/cases' },
   { label: ui("Support Centre"), path: '/support' },
   { label: ui("Verify Email"), path: '/verify-email' },

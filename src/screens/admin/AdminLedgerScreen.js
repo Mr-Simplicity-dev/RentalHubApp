@@ -79,7 +79,7 @@ const AdminLedgerScreen = () => {
       <PremiumHero
         eyebrow={"Security operations"}
         title={"Audit ledger integrity"}
-        subtitle={"Verify that RentalHub's append-only audit records still form an unbroken cryptographic hash chain."}
+        subtitle={"Verify that Amana RentalHub's append-only audit records still form an unbroken cryptographic hash chain."}
         icon="shield-checkmark-outline"
         right={<StatusPill label={status.label} color={status.color} />}
       />

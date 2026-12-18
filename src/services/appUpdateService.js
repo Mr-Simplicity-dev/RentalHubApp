@@ -7,7 +7,7 @@ const { RentalHubUpdate } = NativeModules;
 
 const APK_EXTENSION_PATTERN = /\.apk(?:$|[?#])/i;
 
-// Only install APKs served from RentalHub's own origins. This blocks a
+// Only install APKs served from Amana RentalHub's own origins. This blocks a
 // compromised/tampered version endpoint from pointing the installer at an
 // arbitrary host.
 const isTrustedApkOrigin = (url = '') => {
@@ -105,8 +105,8 @@ export const startAppUpdate = async (versionState = {}) => {
 
     if (!canInstall) {
       Alert.alert(
-        ui("Allow RentalHub updates"),
-        ui("Android needs your permission before RentalHub can install an APK update directly. Turn on “Allow from this source”, then return to RentalHub and tap Update again."),
+        ui("Allow Amana RentalHub updates"),
+        ui("Android needs your permission before Amana RentalHub can install an APK update directly. Turn on “Allow from this source”, then return to Amana RentalHub and tap Update again."),
         [
           { text: ui("Later"), style: 'cancel' },
           {
@@ -154,7 +154,7 @@ export const startAppUpdate = async (versionState = {}) => {
 
   Alert.alert(
     ui("Update link unavailable"),
-    ui("The latest RentalHub app download link has not been configured yet.")
+    ui("The latest Amana RentalHub app download link has not been configured yet.")
   );
   return { started: false, reason: 'missing-update-url' };
 };

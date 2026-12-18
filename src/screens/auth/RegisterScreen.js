@@ -1048,7 +1048,7 @@ const RegisterScreen = ({ navigation, route }) => {
         <AppText accessibilityRole="header" style={[styles.title, currentStep !== 1 && styles.aboutTitle, currentStep === 1 && styles.supportTitle, compact && styles.titleCompact, tiny && styles.titleTiny]}>{steps[currentStep].title}</AppText>
         <AppText style={[styles.subtitle, currentStep !== 1 && styles.aboutSubtitle, compact && styles.subtitleCompact, tiny && styles.subtitleTiny]}>
           {currentStep === 0
-            ? ui("Choose how you'll use RentalHub and tell us how to reach you.")
+            ? ui("Choose how you'll use Amana RentalHub and tell us how to reach you.")
             : currentStep === 1
               ? ui('Choose the legal and agent support that fits your rental journey.')
               : currentStep === 2
@@ -1378,7 +1378,7 @@ Your legal representative's email
               <View style={styles.reviewHeadingCopy}>
                 <AppText style={styles.reviewEyebrow}>{ui("ACCOUNT SUMMARY")}</AppText>
                 <AppText style={styles.reviewTitle}>
-                  {form.full_name || ui('Your RentalHub account')}
+                  {form.full_name || ui('Your Amana RentalHub account')}
                 </AppText>
               </View>
               <TouchableOpacity onPress={() => changeStep(0)} style={styles.editButton}>
@@ -1404,7 +1404,7 @@ Your legal representative's email
             <TouchableOpacity onPress={() => changeStep(1)} style={styles.reviewSupport}>
               <AppText style={styles.reviewSupportText}>
                 {form.use_rentalhub_lawyers
-                  ? ui("RentalHub lawyer support selected: {value0}", {value0: (form.lawyer_email)})
+                  ? ui("Amana RentalHub lawyer support selected: {value0}", {value0: (form.lawyer_email)})
                   : ui("Personal lawyer: {value0}", {value0: (form.lawyer_email || ui("not entered"))})}
               </AppText>
               <Icon name="chevron-forward" size={16} color={colors.blue} />
@@ -1421,7 +1421,7 @@ Your legal representative's email
             <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
               {acceptedTerms ? <Icon name="checkmark" size={15} color={colors.white} /> : null}
             </View>
-            <AppText style={styles.termsText}>{ui("I agree to RentalHub's")}{' '}
+            <AppText style={styles.termsText}>{ui("I agree to Amana RentalHub's")}{' '}
               <AppText
                 onPress={(event) => {
                   event.stopPropagation();

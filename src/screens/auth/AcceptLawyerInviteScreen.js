@@ -113,7 +113,7 @@ const AcceptLawyerInviteScreen = ({ navigation, route }) => {
         variant="account"
         eyebrow={ui("Legal partner")}
         title={ui("Activate lawyer access")}
-        subtitle={ui("Set up your verified legal profile for RentalHub agreements, reviews and dispute support.")}
+        subtitle={ui("Set up your verified legal profile for Amana RentalHub agreements, reviews and dispute support.")}
         icon="shield-outline"
       />
 

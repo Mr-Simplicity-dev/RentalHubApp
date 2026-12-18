@@ -171,7 +171,7 @@ test('locked answer keeps keyguard intact and exposes only the restricted call v
 test('full-screen incoming call shows caller identity while notification preview stays private', () => {
   const native = fs.readFileSync(path.resolve(__dirname, '../android/app/src/main/java/com/rentalhubng/RentalHubIncomingCalls.kt'), 'utf8');
   const screen = native.slice(native.indexOf('class IncomingCallActivity'), native.indexOf('class RentalHubIncomingCallsModule'));
-  assert.match(screen, /text = data\.optString\("callerName", "RentalHub caller"\)/);
+  assert.match(screen, /text = data\.optString\("callerName", "Amana RentalHub caller"\)/);
   assert.match(screen, /val callerDetail = data\.optString\("callerDetail"\)/);
   assert.doesNotMatch(screen, /passport_photo_url|callerEmail|callerPhone/);
   assert.match(native, /setVisibility\(NotificationCompat\.VISIBILITY_PRIVATE\)/);

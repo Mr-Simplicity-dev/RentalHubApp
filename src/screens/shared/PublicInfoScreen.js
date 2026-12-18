@@ -38,7 +38,7 @@ const INFO_PAGES = {
     ],
   },
   how: {
-    get "eyebrow"() { return ui("HOW RENTALHUB WORKS"); },
+    get "eyebrow"() { return ui("HOW AMANA RENTALHUB WORKS"); },
     get "title"() { return ui("From search to move-in"); },
     get "subtitle"() { return ui("A simpler rental journey designed for Nigerian tenants and property owners."); },
     icon: 'map-outline',
@@ -98,7 +98,7 @@ const INFO_PAGES = {
     get "title"() { return ui("Terms summary"); },
     get "subtitle"() { return ui("A readable mobile summary of platform expectations."); },
     icon: 'document-text-outline',
-    notice: 'This is a convenience summary. Official RentalHub terms remain the source of final legal wording.',
+    notice: 'This is a convenience summary. Official Amana RentalHub terms remain the source of final legal wording.',
     sections: [
       {
         get "title"() { return ui("Platform expectations"); },
@@ -112,7 +112,7 @@ const INFO_PAGES = {
   },
   nigeria: {
     get "eyebrow"() { return ui("LOCATIONS"); },
-    get "title"() { return ui("RentalHub across Nigeria"); },
+    get "title"() { return ui("Amana RentalHub across Nigeria"); },
     get "subtitle"() { return ui("Browse homes and services by supported locations."); },
     icon: 'location-outline',
     sections: [
@@ -161,13 +161,13 @@ const PublicInfoScreen = ({ navigation, route }) => {
       <DashboardSection title={ui("Useful shortcut")}>
         <ActionRow
           title={ui("Explore locations")}
-          subtitle={ui("Open native RentalHub location guide.")}
+          subtitle={ui("Open native Amana RentalHub location guide.")}
           icon="location-outline"
           onPress={() => navigation.navigate('LocationInfo')}
         />
         <ActionRow
           title={ui("Lawyers directory")}
-          subtitle={ui("Browse RentalHub platform lawyers.")}
+          subtitle={ui("Browse Amana RentalHub platform lawyers.")}
           icon="scale-outline"
           onPress={() => navigation.navigate('LawyersDirectory')}
         />

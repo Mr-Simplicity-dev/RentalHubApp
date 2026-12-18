@@ -117,8 +117,8 @@ const ensureAndroidCallPermissions = async (callType = 'audio') => {
       {
         title: callType === 'video' ? 'Camera and Microphone Permission' : 'Microphone Permission',
         message: callType === 'video'
-          ? 'RentalHub needs camera and microphone access for this video call.'
-          : 'RentalHub needs microphone access so you can place voice calls.',
+          ? 'Amana RentalHub needs camera and microphone access for this video call.'
+          : 'Amana RentalHub needs microphone access so you can place voice calls.',
         buttonPositive: 'Allow',
         buttonNegative: 'Cancel',
       }

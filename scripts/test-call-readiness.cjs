@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createRequire}=require('node:module'),clientRequire=createRequire(path.resolve(__dirname,'../../client/package.json'));
 const {JSDOM}=clientRequire('jsdom'),dom=new JSDOM('<html><body></body></html>');global.window=dom.window;global.document=dom.window.document;global.IS_REACT_ACT_ENVIRONMENT=true;
 const React=require('react'),{createRoot}=require('react-dom/client');
-const guide='For calls while your phone is locked, allow notifications and background use for RentalHub. Allow Auto-start if your phone has it.';
+const guide='For calls while your phone is locked, allow notifications and background use for Amana RentalHub. Allow Auto-start if your phone has it.';
 const warning='Lock-screen call permission is off. Use the button below to allow it.';
 async function fixture({permission=false,hasNativeProbe=true}={}){
  const state={permission,actions:[],removed:0},host=document.createElement('div'),root=createRoot(host);let resume;

@@ -319,7 +319,7 @@ const ProfileScreen = ({ navigation }) => {
             </View>
           ) : null}
         </View>
-        <AppText style={styles.title}>{user?.full_name || ui('RentalHub member')}</AppText>
+        <AppText style={styles.title}>{user?.full_name || ui('Amana RentalHub member')}</AppText>
         <AppText style={styles.subtitle}>{user?.email || ui('No email available')}</AppText>
         <View style={styles.rolePill}>
           <AppText style={styles.roleText}>

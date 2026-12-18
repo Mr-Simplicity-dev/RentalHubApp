@@ -92,9 +92,12 @@ const WelcomeScreen = ({ navigation }) => {
           <View style={styles.headerRow}>
             <View style={styles.brandRow}>
               <BrandLogoMark size={44} surface="dark" />
-              <AppText style={styles.brandName}>
-                Rental<AppText style={styles.brandHub}>Hub</AppText>
-              </AppText>
+              <View style={styles.brandWordmark}>
+                <AppText style={styles.brandAmana} numberOfLines={1}>Amana</AppText>
+                <AppText style={styles.brandName} numberOfLines={1}>
+                  Rental<AppText style={styles.brandHub}>Hub</AppText>
+                </AppText>
+              </View>
             </View>
             <View style={styles.languageWrap}>
               <LanguageDropdown tone="dark" compact />
@@ -258,8 +261,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brandRow: { alignItems: 'center', flexDirection: 'row', gap: 10, flexShrink: 1 },
-  brandName: { color: colors.white, fontFamily: typography.bold, fontSize: 21, letterSpacing: -0.5, lineHeight: 27 },
-  brandHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 21, letterSpacing: -0.5, lineHeight: 27 },
+  brandWordmark: { flexShrink: 1 },
+  brandAmana: { color: colors.gold, fontFamily: typography.bold, fontSize: 15, letterSpacing: 0.4, lineHeight: 19 },
+  brandName: { color: colors.white, fontFamily: typography.bold, fontSize: 20, letterSpacing: -0.5, lineHeight: 25 },
+  brandHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 20, letterSpacing: -0.5, lineHeight: 25 },
   languageWrap: { width: 158, flexShrink: 0 },
   headerSkyline: {
     alignItems: 'flex-end',

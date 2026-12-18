@@ -20,7 +20,7 @@ export default function GoogleCustomerLogin() {
       const url = new URL(result.url);
       if (url.protocol !== 'rentalhub:' || url.host !== 'google-signin' || url.searchParams.get('request') !== challenge.id || !/^[a-f0-9]{64}$/.test(url.searchParams.get('code') || '')) throw Error('Invalid Google sign-in response.');
       const { data } = await api.post('/auth/google/mobile/exchange', { request_id:challenge.id, verifier:challenge.verifier, code:url.searchParams.get('code') });
-      if (!data.data?.user || !data.data?.token) throw Error('Unable to start your RentalHub session.');
+      if (!data.data?.user || !data.data?.token) throw Error('Unable to start your Amana RentalHub session.');
       await establishSession(data.data);
     } catch (e) { Alert.alert(ui('Google sign-in'),e.response?.data?.message || e.message || ui('Please try again.')); }
     finally { setBusy(false); }

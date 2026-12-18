@@ -480,7 +480,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
       )}
       <Icon name="headset-outline" size={20} color={colors.gold} />
       <View style={styles.headerText}>
-        <AppText style={styles.headerTitle}>{ui("RentalHub Support")}</AppText>
+        <AppText style={styles.headerTitle}>{ui("Amana RentalHub Support")}</AppText>
         <AppText style={styles.headerSubtitle}>{ui("Assistant first. Human support when needed.")}</AppText>
       </View>
     </View>

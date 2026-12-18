@@ -110,7 +110,7 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
               Toast.show({
                 type: 'info',
                 text1: ui("Paystack checkout opened"),
-                text2: ui("Complete payment securely, then return to RentalHub."),
+                text2: ui("Complete payment securely, then return to Amana RentalHub."),
               });
             },
           });

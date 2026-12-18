@@ -7,7 +7,7 @@ import AppText from '../../components/common/AppText';
 const BrandImagePlaceholder = ({
   compact = false,
   style,
-  title = 'RentalHub verified home',
+  title = 'Amana RentalHub verified home',
 }) => (
   <View style={[styles.container, style]}>
     <View style={[styles.orb, styles.orbTop]} />

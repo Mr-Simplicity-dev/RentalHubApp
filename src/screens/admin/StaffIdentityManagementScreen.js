@@ -195,7 +195,7 @@ export default function StaffIdentityManagementScreen({ navigation }) {
     <AppText style={styles.eyebrow}>SUPER ADMIN GOVERNANCE</AppText>
     <AppText accessibilityRole="header" style={styles.title}>Staff Identity Management</AppText>
     <AppText style={styles.copy}>Manage official staff IDs, approved activities and impersonation investigations. This is not personal staff enrolment.</AppText>
-    <AppText style={styles.notice}>A staff ID does not allow payments into a personal account. Use RentalHub’s approved payment channels.</AppText>
+    <AppText style={styles.notice}>A staff ID does not allow payments into a personal account. Use Amana RentalHub’s approved payment channels.</AppText>
     {isImpersonating ? <AppText style={styles.notice}>Return to your own Super Admin account to make changes.</AppText> : null}
     <View style={styles.actions}>{['identities', 'history', 'reports'].map(value => <Button key={value} title={{ identities: 'Staff IDs', history: 'History', reports: 'Reports' }[value]} onPress={() => setTab(value)} disabled={busy} variant={value === tab ? 'primary' : 'outline'} style={styles.actionButton} />)}</View>
     {tab === 'identities' ? <>

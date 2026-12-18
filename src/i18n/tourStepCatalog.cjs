@@ -82,7 +82,7 @@ const TOUR_STEP_COPY = {
     ],
     "lawyer_verification": [
       "Verify case references",
-      "Confirm that a RentalHub case reference is authentic."
+      "Confirm that an Amana RentalHub case reference is authentic."
     ],
     "admin_metrics": [
       "See what needs attention",
@@ -246,11 +246,11 @@ const TOUR_STEP_COPY = {
     ],
     "settings_privacy": [
       "Privacy Policy",
-      "Review how RentalHub collects, uses, and protects your personal information."
+      "Review how Amana RentalHub collects, uses, and protects your personal information."
     ],
     "settings_terms": [
       "Terms of use",
-      "Read the agreement that governs your use of the RentalHub platform."
+      "Read the agreement that governs your use of the Amana RentalHub platform."
     ],
     "settings_replay": [
       "Replay app tour",
@@ -262,7 +262,7 @@ const TOUR_STEP_COPY = {
     ],
     "settings_account": [
       "Account deletion",
-      "Permanently remove your account and all associated data from RentalHub."
+      "Permanently remove your account and all associated data from Amana RentalHub."
     ],
     "tenant_more": [
       "More dashboard tools",
@@ -432,7 +432,7 @@ const TOUR_STEP_COPY = {
     ],
     "lawyer_verification": [
       "Vérifier une référence",
-      "Confirmez l’authenticité d’une référence de dossier RentalHub."
+      "Confirmez l’authenticité d’une référence de dossier Amana RentalHub."
     ],
     "tour_settings": [
       "Personnaliser et relancer les visites",
@@ -464,11 +464,11 @@ const TOUR_STEP_COPY = {
     ],
     "settings_privacy": [
       "Politique de confidentialité",
-      "Consultez comment RentalHub collecte et protège vos données."
+      "Consultez comment Amana RentalHub collecte et protège vos données."
     ],
     "settings_terms": [
       "Conditions d'utilisation",
-      "Lisez l'accord régissant votre utilisation de RentalHub."
+      "Lisez l'accord régissant votre utilisation de Amana RentalHub."
     ],
     "settings_replay": [
       "Rejouer la visite guidée",
@@ -614,7 +614,7 @@ const TOUR_STEP_COPY = {
     ],
     "lawyer_verification": [
       "التحقق من مرجع القضية",
-      "تأكد من صحة مرجع قضية RentalHub."
+      "تأكد من صحة مرجع قضية Amana RentalHub."
     ],
     "tour_settings": [
       "تخصيص الجولات وإعادتها",
@@ -646,11 +646,11 @@ const TOUR_STEP_COPY = {
     ],
     "settings_privacy": [
       "سياسة الخصوصية",
-      "راجع كيفية جمع RentalHub لمعلوماتك الشخصية واستخدامها وحمايتها."
+      "راجع كيفية جمع Amana RentalHub لمعلوماتك الشخصية واستخدامها وحمايتها."
     ],
     "settings_terms": [
       "شروط الاستخدام",
-      "اقرأ الاتفاقية التي تحكم استخدامك لمنصة RentalHub."
+      "اقرأ الاتفاقية التي تحكم استخدامك لمنصة Amana RentalHub."
     ],
     "settings_replay": [
       "إعادة تشغيل الجولة",
@@ -662,7 +662,7 @@ const TOUR_STEP_COPY = {
     ],
     "settings_account": [
       "حذف الحساب",
-      "احذف حسابك وجميع البيانات المرتبطة به من RentalHub بشكل دائم."
+      "احذف حسابك وجميع البيانات المرتبطة به من Amana RentalHub بشكل دائم."
     ],
     "tenant_more": [
       "المزيد من الأدوات",
@@ -796,7 +796,7 @@ const TOUR_STEP_COPY = {
     ],
     "lawyer_verification": [
       "Проверяйте номер дела",
-      "Подтвердите подлинность номера дела RentalHub."
+      "Подтвердите подлинность номера дела Amana RentalHub."
     ],
     "tour_settings": [
       "Настройте и повторите экскурсию",
@@ -828,11 +828,11 @@ const TOUR_STEP_COPY = {
     ],
     "settings_privacy": [
       "Конфиденциальность",
-      "Ознакомьтесь с тем, как RentalHub собирает и защищает ваши данные."
+      "Ознакомьтесь с тем, как Amana RentalHub собирает и защищает ваши данные."
     ],
     "settings_terms": [
       "Условия использования",
-      "Прочтите соглашение, регулирующее использование RentalHub."
+      "Прочтите соглашение, регулирующее использование Amana RentalHub."
     ],
     "settings_replay": [
       "Повторить тур",
@@ -844,7 +844,7 @@ const TOUR_STEP_COPY = {
     ],
     "settings_account": [
       "Удаление аккаунта",
-      "Навсегда удалите аккаунт и все связанные данные из RentalHub."
+      "Навсегда удалите аккаунт и все связанные данные из Amana RentalHub."
     ],
     "tenant_more": [
       "Другие инструменты",
@@ -978,7 +978,7 @@ const TOUR_STEP_COPY = {
     ],
     "lawyer_verification": [
       "验证案件编号",
-      "确认 RentalHub 案件编号真实有效。"
+      "确认 Amana RentalHub 案件编号真实有效。"
     ],
     "tour_settings": [
       "个性化并重播引导",
@@ -1010,11 +1010,11 @@ const TOUR_STEP_COPY = {
     ],
     "settings_privacy": [
       "隐私政策",
-      "查看 RentalHub 如何收集、使用和保护您的个人信息。"
+      "查看 Amana RentalHub 如何收集、使用和保护您的个人信息。"
     ],
     "settings_terms": [
       "使用条款",
-      "阅读管理您使用 RentalHub 平台的协议。"
+      "阅读管理您使用 Amana RentalHub 平台的协议。"
     ],
     "settings_replay": [
       "重播导览",
@@ -1026,7 +1026,7 @@ const TOUR_STEP_COPY = {
     ],
     "settings_account": [
       "删除账户",
-      "从 RentalHub 永久删除您的账户及所有关联数据。"
+      "从 Amana RentalHub 永久删除您的账户及所有关联数据。"
     ],
     "tenant_more": [
       "更多工具",

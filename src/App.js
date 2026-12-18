@@ -134,7 +134,7 @@ export const AppContent = ({ fontsReady = true } = {}) => {
       {lockedCallId ? (
         <View key={lockedCallId} onLayout={() => setLaidOutLockedId(lockedCallId)}
           style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#071a3d', justifyContent: 'center' }}>
-          {!matchingLockedCall && <AppText style={{ color: '#fff', textAlign: 'center' }}>Connecting RentalHub call…</AppText>}
+          {!matchingLockedCall && <AppText style={{ color: '#fff', textAlign: 'center' }}>Connecting Amana RentalHub call…</AppText>}
         </View>
       ) : !ready ? (
         <BrandSplash duration={APP_INTRO_DURATION_MS} fontsReady={fontsReady} showProgressPercent={false} />

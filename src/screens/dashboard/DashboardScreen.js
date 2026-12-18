@@ -677,7 +677,7 @@ const DashboardScreen = ({ navigation }) => {
         openNativeCheckout({
           transaction: response.data,
           title: ui("Fund wallet"),
-          subtitle: ui("Top up your RentalHub wallet securely with your card."),
+          subtitle: ui("Top up your Amana RentalHub wallet securely with your card."),
           amountLabel: ui("₦{value0}", {value0: (Number(amountInput).toLocaleString())}),
           onSuccess: (paymentResponse) =>
             completeWalletFunding(paymentResponse?.reference || reference),
@@ -1074,7 +1074,7 @@ const DashboardScreen = ({ navigation }) => {
       ) : null}
 
       <StatusCard
-        name={String(user?.full_name || 'RentalHub').toUpperCase()}
+        name={String(user?.full_name || 'Amana RentalHub').toUpperCase()}
         meta={isLandlord ? ui('Landlord') : ui('Tenant')}
         leftLabel={ui('Available Balance')}
         leftValue={`₦${Number(walletBalance || 0).toLocaleString()}`}
@@ -1324,7 +1324,7 @@ const DashboardScreen = ({ navigation }) => {
           />
         ) : null}
         <ActionRow
-          title={ui("Rate RentalHub")}
+          title={ui("Rate Amana RentalHub")}
           subtitle={ui("Tell us how the platform is working for you.")}
           icon="star-outline"
           onPress={() => navigation.navigate('PlatformRatings')}
@@ -1337,7 +1337,7 @@ const DashboardScreen = ({ navigation }) => {
         />
         <ActionRow
           title={ui("More app tools")}
-          subtitle={ui("Open role-aware RentalHub tools from one native shortcut list.")}
+          subtitle={ui("Open role-aware Amana RentalHub tools from one native shortcut list.")}
           icon="apps-outline"
           badge="Native"
           onPress={() => navigation.navigate('NativeTools')}

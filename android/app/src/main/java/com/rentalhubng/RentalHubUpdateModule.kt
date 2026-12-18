@@ -92,7 +92,7 @@ class RentalHubUpdateModule(private val reactContext: ReactApplicationContext) :
       ) {
         promise.reject(
           "INSTALL_PERMISSION_REQUIRED",
-          "Allow RentalHub to install app updates from this device first."
+          "Allow Amana RentalHub to install app updates from this device first."
         )
         return
       }
@@ -308,7 +308,7 @@ class RentalHubUpdateModule(private val reactContext: ReactApplicationContext) :
           UPDATE_CHANNEL_ID,
           "App updates",
           NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "RentalHub app update downloads" }
+        ).apply { description = "Amana RentalHub app update downloads" }
       )
     }
   }

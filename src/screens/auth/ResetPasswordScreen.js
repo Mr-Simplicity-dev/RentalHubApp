@@ -75,7 +75,7 @@ const ResetPasswordScreen = ({ navigation, route }) => {
         variant="account"
         eyebrow={ui("Secure access")}
         title={ui("Create a fresh password")}
-        subtitle={ui("Choose a strong password so your RentalHub wallet, bookings and property records stay protected.")}
+        subtitle={ui("Choose a strong password so your Amana RentalHub wallet, bookings and property records stay protected.")}
         icon="key-outline"
       />
 

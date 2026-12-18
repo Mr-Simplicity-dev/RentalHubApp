@@ -129,7 +129,7 @@ const NotificationsScreen = ({ navigation, route }) => {
         Toast.show({
           type: 'error',
           text1: ui("Could not open this update"),
-          text2: ui("Open it from the RentalHub website."),
+          text2: ui("Open it from the Amana RentalHub website."),
         });
       }
     } catch (error) {

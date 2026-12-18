@@ -133,7 +133,7 @@ const SettingsScreen = ({ navigation }) => {
         Toast.show({
           type: 'info',
           text1: ui("Permission needed"),
-          text2: ui("Enable APK installs for RentalHub, then tap update again."),
+          text2: ui("Enable APK installs for Amana RentalHub, then tap update again."),
         });
       }
     } catch (error) {
@@ -274,7 +274,7 @@ const SettingsScreen = ({ navigation }) => {
     <DashboardScreen>
       <DashboardHero
         eyebrow={ui("APP SETTINGS")}
-        title={ui("Control your RentalHub app")}
+        title={ui("Control your Amana RentalHub app")}
         subtitle={ui("Manage notifications, privacy shortcuts, security actions and the mobile tour from one native screen.")}
         icon="settings-outline"
         tourTarget="tour_settings"
@@ -353,7 +353,7 @@ const SettingsScreen = ({ navigation }) => {
         />
         <ActionRow
           title={ui("Privacy Policy")}
-          subtitle={ui("Review how RentalHub handles and protects personal data.")}
+          subtitle={ui("Review how Amana RentalHub handles and protects personal data.")}
           icon="lock-closed-outline"
           onPress={() => navigation.navigate('PublicInfo', { page: 'privacy' })}
           tourTarget="settings_privacy"
@@ -383,7 +383,7 @@ const SettingsScreen = ({ navigation }) => {
         <View style={styles.switchRow}>
           <View style={styles.switchCopy}>
             <AppText style={styles.switchTitle}>{labels.updateAlerts}</AppText>
-            <AppText style={styles.switchSubtitle}>{ui("Show a native banner or dot when a newer RentalHub APK is available.")}</AppText>
+            <AppText style={styles.switchSubtitle}>{ui("Show a native banner or dot when a newer Amana RentalHub APK is available.")}</AppText>
           </View>
           <Switch
             value={settings.updateAlerts}
@@ -438,7 +438,7 @@ const SettingsScreen = ({ navigation }) => {
         <View style={styles.versionCard}>
           <View style={styles.versionTop}>
             <View style={styles.versionCopy}>
-              <AppText style={styles.versionTitle}>{ui("RentalHub app version")}</AppText>
+              <AppText style={styles.versionTitle}>{ui("Amana RentalHub app version")}</AppText>
               <AppText style={styles.versionMeta}>{ui("Installed: ")}{getMobileAppVersion() || ui("Unknown")}</AppText>
               {versionState?.latest_version ? (
                 <AppText style={styles.versionMeta}>{ui("Latest: ")}{versionState.latest_version}</AppText>

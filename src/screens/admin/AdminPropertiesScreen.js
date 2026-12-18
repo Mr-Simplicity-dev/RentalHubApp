@@ -47,7 +47,7 @@ const AdminPropertiesScreen = ({ navigation, route }) => {
       onRefresh={loadProperties}
       keyExtractor={(item) => String(item.id)}
       emptyTitle={"No properties found"}
-      emptyMessage={"Properties submitted to RentalHub will appear here."}
+      emptyMessage={"Properties submitted to Amana RentalHub will appear here."}
       emptyIcon="home-outline"
       header={
         <PremiumHero

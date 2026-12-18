@@ -460,7 +460,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
 
           <View style={styles.safetyCard}>
             <Icon name="shield-checkmark-outline" size={18} color={colors.success} />
-            <AppText style={styles.safetyText}>{ui("Keep rent negotiations and payments inside RentalHub for your protection.")}</AppText>
+            <AppText style={styles.safetyText}>{ui("Keep rent negotiations and payments inside Amana RentalHub for your protection.")}</AppText>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

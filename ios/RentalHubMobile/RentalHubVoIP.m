@@ -73,7 +73,7 @@ RCT_EXPORT_METHOD(getVoIPToken:(RCTPromiseResolveBlock)resolve rejecter:(RCTProm
 - (void)pushRegistry:(PKPushRegistry *)registry didReceiveIncomingPushWithPayload:(PKPushPayload *)payload forType:(PKPushType)type withCompletionHandler:(void (^)(void))completion {
   NSDictionary *data = payload.dictionaryPayload;
   NSString *callId = [NSString stringWithFormat:@"%@", data[@"callId"] ?: @""];
-  NSString *caller = data[@"callerName"] ?: @"RentalHub caller";
+  NSString *caller = data[@"callerName"] ?: @"Amana RentalHub caller";
   BOOL video = [data[@"callType"] isEqualToString:@"video"];
   NSUUID *uuid = [NSUUID UUID];
   self.calls[uuid] = data;

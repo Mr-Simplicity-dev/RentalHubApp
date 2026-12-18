@@ -81,7 +81,7 @@ const LocationInfoScreen = ({ navigation, route }) => {
       <DashboardHero
         eyebrow={ui("LOCATION GUIDE")}
         title={locationTitle}
-        subtitle={ui("Explore RentalHub coverage, property search shortcuts and popular rental areas from the app.")}
+        subtitle={ui("Explore Amana RentalHub coverage, property search shortcuts and popular rental areas from the app.")}
         icon="location-outline"
         onRefresh={loadLocations}
       />
@@ -117,7 +117,7 @@ const LocationInfoScreen = ({ navigation, route }) => {
         {(navigation.getState?.()?.routeNames || []).includes('PropertyAlertRequest') ? (
         <ActionRow
           title={ui("Submit property request")}
-          subtitle={ui("Tell RentalHub what you want in this area.")}
+          subtitle={ui("Tell Amana RentalHub what you want in this area.")}
           icon="megaphone-outline"
           onPress={() => navigation.navigate('PropertyAlertRequest')}
         />

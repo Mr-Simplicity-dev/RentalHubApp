@@ -47,7 +47,7 @@ const AgentDashboardScreen = ({ navigation }) => {
 <PropertyProtectionEntry />
 
       <StatusCard
-        name={String(profile?.full_name || assignment?.landlord_name || 'RentalHub Agent').toUpperCase()}
+        name={String(profile?.full_name || assignment?.landlord_name || 'Amana RentalHub Agent').toUpperCase()}
         meta={ui('Agent')}
         leftLabel={ui('Assignment')}
         leftValue={assignment ? ui('Active') : ui('Pending')}

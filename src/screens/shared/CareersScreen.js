@@ -275,7 +275,7 @@ const CareersScreen = ({ navigation, route }) => {
     <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <PremiumHero
         eyebrow={ui("Careers")}
-        title={ui("Join RentalHub")}
+        title={ui("Join Amana RentalHub")}
         subtitle={copy.portal_intro}
         icon="briefcase-outline"
       />
@@ -339,7 +339,7 @@ const CareersScreen = ({ navigation, route }) => {
         <View style={styles.selectionCard}>
           <AppText style={styles.selectionTitle}>{ui("Selected role")}</AppText>
           <AppText style={styles.selectionText}>{selectedRole.title}</AppText>
-          <AppText style={styles.roleMeta}>{selectedRole.description || ui('A professional role in the RentalHub team.')}</AppText>
+          <AppText style={styles.roleMeta}>{selectedRole.description || ui('A professional role in the Amana RentalHub team.')}</AppText>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Share ${selectedRole.title} on WhatsApp`}

@@ -241,7 +241,7 @@ const LoginScreen = ({ navigation }) => {
           <View style={[styles.header, compact && styles.headerCompact, short && styles.headerShort, keyboardOpen && styles.hidden]}>
             <AppText style={[styles.eyebrow, compact && styles.eyebrowCompact]}>{ui("WELCOME BACK")}</AppText>
             <AppText accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, short && styles.titleShort]}>{ui("Good to see you again.")}</AppText>
-            <AppText style={[styles.subtitle, compact && styles.subtitleCompact]}>{ui("Sign in to continue managing your RentalHub experience.")}</AppText>
+            <AppText style={[styles.subtitle, compact && styles.subtitleCompact]}>{ui("Sign in to continue managing your Amana RentalHub experience.")}</AppText>
           </View>
 
           <View style={[styles.formCard, compact && styles.formCardCompact, short && styles.formCardShort]}>
@@ -309,7 +309,7 @@ const LoginScreen = ({ navigation }) => {
           </View>
 
           <View style={[styles.footer, compact && styles.footerCompact, keyboardOpen && styles.hidden]}>
-            <AppText style={styles.footerText}>{ui("New to RentalHub?")}</AppText>
+            <AppText style={styles.footerText}>{ui("New to Amana RentalHub?")}</AppText>
             <TouchableOpacity onPress={() => navigation.navigate('Register')}>
               <AppText style={styles.signUpText}>{ui(" Create an account")}</AppText>
             </TouchableOpacity>

@@ -271,8 +271,8 @@ const ApplicationsScreen = ({ navigation }) => {
                     </AppText>
                     <AppText style={styles.cardMeta}>
                       {isTenant
-                        ? ui("Landlord: {value0}", {value0: (item.landlord_name || ui("RentalHub landlord"))})
-                        : ui("Applicant: {value0}", {value0: (item.tenant_name || ui("RentalHub tenant"))})}
+                        ? ui("Landlord: {value0}", {value0: (item.landlord_name || ui("Amana RentalHub landlord"))})
+                        : ui("Applicant: {value0}", {value0: (item.tenant_name || ui("Amana RentalHub tenant"))})}
                     </AppText>
                   </View>
                   <View style={[styles.statusPill, { backgroundColor: visual.bg }]}>

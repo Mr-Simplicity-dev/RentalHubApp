@@ -83,7 +83,7 @@ const AdminMonitorScreen = () => {
       <PremiumHero
         eyebrow={"SUPER ADMIN"}
         title={"Admin activity monitor"}
-        subtitle={"Review auditable actions performed by administrative accounts across RentalHub."}
+        subtitle={"Review auditable actions performed by administrative accounts across Amana RentalHub."}
         icon="pulse-outline"
         right={<StatusPill label={`${(pagination.total || 0) ?? "{value0}"} actions`} color={colors.blue} />}
       />

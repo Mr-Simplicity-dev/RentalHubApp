@@ -366,7 +366,7 @@ const WhatsAppBotScreen = ({ navigation, embedded=false, onHumanRequest }) => {
         )}
         <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}>
           {!isUser && (
-            <AppText style={styles.botLabel}>RentalHub{msg.engine==='ai'?ui(' · AI guidance'):msg.engine==="verified"?ui(' · Account record'):''}</AppText>
+            <AppText style={styles.botLabel}>Amana RentalHub{msg.engine==='ai'?ui(' · AI guidance'):msg.engine==="verified"?ui(' · Account record'):''}</AppText>
           )}
           <AppText style={[styles.bubbleText, isUser && styles.bubbleTextUser]}>
             {msg.text}

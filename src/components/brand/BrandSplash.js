@@ -9,7 +9,7 @@ import AppText from '../../components/common/AppText';
 
 // Option B (approved 2026-12-18): deep-navy splash, real blue pin-house logo,
 // Rental(white)Hub(blue) wordmark, gold swoosh, RENT • LIST • CONNECT,
-// blue-green-gold loading track, faint skyline, © RentalHub.
+// blue-green-gold loading track, faint skyline, © Amana RentalHub.
 // Same props/behaviour: duration, showProgressPercent, fontsReady,
 // reduce-motion respected. Shared React Native code: APK + iOS identical.
 const LOADING_TRACK_WIDTH = 250;
@@ -90,8 +90,8 @@ const BrandSplash = ({ duration = DEFAULT_DURATION_MS, showProgressPercent = fal
         <BrandLogoMark size="lg" surface="dark" />
         {fontsReady ? (
           <>
-            <AppText style={styles.wordmark} accessibilityLabel={ui('Amana RentalHub')}>
-              Rental<AppText style={styles.wordmarkHub}>Hub</AppText>
+            <AppText style={styles.wordmark} accessibilityLabel={ui('Amana RentalHub')} numberOfLines={1} adjustsFontSizeToFit>
+              <AppText style={styles.wordmarkAmana}>Amana </AppText>Rental<AppText style={styles.wordmarkHub}>Hub</AppText>
             </AppText>
             <View style={styles.swoosh} />
             <AppText style={styles.tagline}>{ui('RENT • LIST • CONNECT')}</AppText>
@@ -113,7 +113,7 @@ const BrandSplash = ({ duration = DEFAULT_DURATION_MS, showProgressPercent = fal
           </AppText>
         ) : null}
       </Animated.View>
-      {fontsReady ? <AppText style={styles.copyright}>© RentalHub</AppText> : null}
+      {fontsReady ? <AppText style={styles.copyright}>© Amana RentalHub</AppText> : null}
     </View>
   );
 };
@@ -125,8 +125,9 @@ const styles = StyleSheet.create({
   skyline: { alignItems: 'flex-end', bottom: 64, flexDirection: 'row', gap: 6, justifyContent: 'center', left: 0, opacity: 0.5, position: 'absolute', right: 0 },
   skylineBlock: { borderColor: 'rgba(155, 203, 255, 0.35)', borderTopLeftRadius: 3, borderTopRightRadius: 3, borderWidth: 1, width: 26 },
   brand: { alignItems: 'center', marginBottom: 72 },
-  wordmark: { color: colors.white, fontFamily: typography.bold, fontSize: 42, letterSpacing: -1, lineHeight: 50, marginTop: 26 },
-  wordmarkHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 42, letterSpacing: -1, lineHeight: 50 },
+  wordmark: { color: colors.white, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44, marginTop: 26 },
+  wordmarkAmana: { color: colors.gold, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44 },
+  wordmarkHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44 },
   swoosh: { backgroundColor: colors.gold, borderRadius: 2, height: 3, marginTop: 2, transform: [{ rotate: '-2deg' }], width: 150 },
   tagline: { color: 'rgba(255, 255, 255, 0.78)', fontFamily: typography.medium, fontSize: 13, letterSpacing: 3.4, lineHeight: 19, marginTop: 14 },
   loadingPanel: { alignItems: 'center', bottom: 118, position: 'absolute', width: LOADING_TRACK_WIDTH },

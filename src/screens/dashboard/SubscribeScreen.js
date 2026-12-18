@@ -86,7 +86,7 @@ const SubscribeScreen = ({ navigation }) => {
             Toast.show({
               type: 'info',
               text1: ui("Paystack checkout opened"),
-              text2: ui("Complete payment securely, then return to RentalHub."),
+              text2: ui("Complete payment securely, then return to Amana RentalHub."),
             });
           },
         });
@@ -194,7 +194,7 @@ const SubscribeScreen = ({ navigation }) => {
                 {status?.subscription_active
                   ? expiry
                     ? ui("Your access remains active until {value0}.", {value0: (new Date(expiry).toLocaleDateString())})
-                    : ui('Your premium RentalHub access is currently active.')
+                    : ui('Your premium Amana RentalHub access is currently active.')
                   : ui('View full property details, verified contacts and premium tenant tools.')}
               </AppText>
             </View>
@@ -232,7 +232,7 @@ const SubscribeScreen = ({ navigation }) => {
                       <AppText style={styles.recommendedText}>{ui("RECOMMENDED")}</AppText>
                     </View>
                   ) : null}
-                  <AppText style={styles.planName}>{plan.name || ui('RentalHub membership')}</AppText>
+                  <AppText style={styles.planName}>{plan.name || ui('Amana RentalHub membership')}</AppText>
                   <View style={styles.priceRow}>
                     <AppText style={styles.planPrice}>₦{Number(plan.amount || 0).toLocaleString()}</AppText>
                     {plan.duration_days ? (

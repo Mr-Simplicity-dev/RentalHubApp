@@ -741,7 +741,7 @@ const AddPropertyScreen = ({ navigation }) => {
       />
       <View style={styles.reviewNote}>
         <Icon name="shield-checkmark-outline" size={17} color={colors.success} />
-        <AppText style={styles.reviewText}>{ui("RentalHub reviews listings before they become publicly available.")}</AppText>
+        <AppText style={styles.reviewText}>{ui("Amana RentalHub reviews listings before they become publicly available.")}</AppText>
       </View>
     </ScrollView>}
 
