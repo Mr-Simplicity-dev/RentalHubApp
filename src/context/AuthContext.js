@@ -72,6 +72,23 @@ export const AuthProvider = ({ children }) => {
         await authService.hydrateSession(biometricResult.data);
       }
 
+      // Offline-first startup: a cached user with a locally unexpired
+      // access/session token sees their logged-in dashboard immediately
+      // instead of waiting on the splash screen for a network check that
+      // can take the full API timeout with data off. Verification below
+      // still runs in the background: a terminal 401/403 clears the
+      // session, while a network error keeps the cached dashboard and
+      // the AppState/network refresh updates it when data returns.
+      const [cachedUser, hasUsableLocalSession] = await Promise.all([
+        storageService.getUser(),
+        authService.hasLocallyUsableSession(),
+      ]);
+      if (cachedUser && hasUsableLocalSession) {
+        setUser(cachedUser);
+        setIsAuthenticated(true);
+        setLoading(false);
+      }
+
       const isAuth = await authService.isAuthenticated();
       if (!isAuth) {
         await clearLocalSessionRef.current?.();
