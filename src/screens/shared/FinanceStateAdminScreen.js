@@ -19,10 +19,12 @@ import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
-const FinanceStateAdminScreen = () => {
+const FinanceStateAdminScreen = ({ navigation }) => {
+  useAdminNotificationHeader(navigation);
 
   const { user } = useContext(AuthContext);
   const isSuperAdmin = user?.user_type === 'super_admin';
@@ -44,6 +46,7 @@ const FinanceStateAdminScreen = () => {
     commission_rate: '',
   });
   const [busy, setBusy] = useState(false);
+  const [listFilter, setListFilter] = useState('all'); // all | frozen
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -192,19 +195,19 @@ const FinanceStateAdminScreen = () => {
           footer={`Active: ${admins.filter((admin) => admin.is_active).length} · Inactive: ${admins.filter((admin) => !admin.is_active).length}`}
           searchOnPress={load}
         />
-        {/* Admins/Frozen cards only re-ran load (no filter exists), so they are
-            search aliases on Refresh; the list below is the one entrance. */}
         <MainActions actions={[
+          { label: 'Admins', aliases: ['State admins'], icon: 'people-outline', color: colors.blue, selected: listFilter === 'all', badge: admins.length ? String(admins.length) : undefined, onPress: () => setListFilter('all') },
+          { label: 'Frozen', aliases: ['Frozen funds'], icon: 'lock-closed-outline', color: colors.danger, selected: listFilter === 'frozen', badge: admins.filter((admin) => admin.is_funds_frozen).length ? String(admins.filter((admin) => admin.is_funds_frozen).length) : undefined, onPress: () => setListFilter('frozen') },
           ...(isSuperAdmin ? [{ label: 'Create', icon: 'person-add-outline', color: colors.success, onPress: () => { setCreateOpen(true); setError(''); } }] : []),
-          { label: 'Refresh', aliases: ['Admins', 'Frozen', 'State admins', 'Frozen funds'], icon: 'refresh-outline', color: colors.blue, onPress: load },
+          { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: load },
         ]} />
 
-        {admins.length === 0 ? (
+        {(listFilter === 'frozen' ? admins.filter((admin) => admin.is_funds_frozen) : admins).length === 0 ? (
           <PremiumCard>
-            <AppText style={styles.empty}>{"No state admins found."}</AppText>
+            <AppText style={styles.empty}>{listFilter === 'frozen' ? "No state admins with frozen funds." : "No state admins found."}</AppText>
           </PremiumCard>
         ) : (
-          admins.map((admin) => (
+          (listFilter === 'frozen' ? admins.filter((admin) => admin.is_funds_frozen) : admins).map((admin) => (
             <PremiumCard key={admin.id}>
               <View style={styles.cardTop}>
                 <View style={styles.cardCopy}>

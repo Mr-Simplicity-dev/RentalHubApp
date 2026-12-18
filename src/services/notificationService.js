@@ -12,9 +12,9 @@ export const notificationService = {
     return response.data;
   },
 
-  // One number for everything unread (notifications + messages). The server
-  // owns this total so the phone badge, the app logo badge and the web badge
-  // all agree.
+  // Separate unread counts (notifications for the bell, messages for the
+  // envelope). There is no app-icon badge; a combined total must never be
+  // shown on the launcher icon or used for either badge.
   getUnreadActivity: async () => {
     const response = await api.get('/notifications/unread/activity', { suppressRateLimitNotice: true });
     return response.data;

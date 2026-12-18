@@ -71,8 +71,8 @@ export default function SharedScreenViewer({ RTCView, streamURL }) {
       <View style={styles.toolbar}>
         <AppText style={styles.label}>{ui('Shared screen')} · {Math.round(view.zoom * 100)}%</AppText>
         <View style={styles.buttons}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Zoom out')} disabled={view.zoom <= 1} onPress={() => zoomBy(-0.5)} style={styles.button}><Icon name="remove" color="#fff" size={20} /></TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Zoom in')} disabled={view.zoom >= MAX_ZOOM} onPress={() => zoomBy(0.5)} style={styles.button}><Icon name="add" color="#fff" size={20} /></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Zoom out')} accessibilityState={{ disabled: view.zoom <= 1 }} disabled={view.zoom <= 1} onPress={() => zoomBy(-0.5)} style={[styles.button, view.zoom <= 1 && styles.buttonDisabled]}><Icon name="remove" color="#fff" size={20} /></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Zoom in')} accessibilityState={{ disabled: view.zoom >= MAX_ZOOM }} disabled={view.zoom >= MAX_ZOOM} onPress={() => zoomBy(0.5)} style={[styles.button, view.zoom >= MAX_ZOOM && styles.buttonDisabled]}><Icon name="add" color="#fff" size={20} /></TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Fit screen')} onPress={reset} style={styles.button}><Icon name="scan-outline" color="#fff" size={18} /></TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Screen sharing help')} onPress={() => setShowGuide(true)} style={styles.button}><Icon name="help-circle-outline" color="#fff" size={20} /></TouchableOpacity>
         </View>
@@ -108,7 +108,8 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#203653', width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   guide: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, backgroundColor: '#17314c' },
   guideText: { flex: 1, color: '#fff', fontSize: 12, lineHeight: 17 },
-  guideButton: { paddingHorizontal: 10, paddingVertical: 12, backgroundColor: '#075985', borderRadius: 8 },
+  guideButton: { paddingHorizontal: 10, paddingVertical: 12, minHeight: 44, justifyContent: 'center', backgroundColor: '#075985', borderRadius: 8 },
+  buttonDisabled: { opacity: 0.4 },
   viewport: { flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: '#000' },
   frame: { position: 'absolute', overflow: 'hidden' },
 });

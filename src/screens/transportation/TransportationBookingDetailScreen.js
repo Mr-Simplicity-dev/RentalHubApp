@@ -269,6 +269,30 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
           ) : null}
         </View>
       </PremiumScreen>
+      <FinancialReceiptModal
+        visible={showReceipt}
+        onClose={() => setShowReceipt(false)}
+        record={{
+          documentType: ui('Transportation receipt'),
+          subtitle: booking.service_name || ui('Transportation booking'),
+          receiptNumber: booking.payment_reference || booking.reference || `#${bookingId}`,
+          status: booking.payment_status === 'paid' ? ui('completed') : (booking.payment_status || ui('unknown')),
+          date: [booking.booking_date, booking.booking_time].filter(Boolean).join(' ') || undefined,
+          reference: booking.payment_reference || booking.reference || undefined,
+          currency: 'NGN',
+          contextRows: [
+            ...(booking.pickup_address ? [{ label: ui('Pickup'), value: booking.pickup_address }] : []),
+            ...(booking.destination_address ? [{ label: ui('Destination'), value: booking.destination_address }] : []),
+            { label: ui('Booking status'), value: booking.status || ui('pending') },
+          ],
+          items: [
+            ...(booking.base_price != null ? [{ label: ui('Base price'), amount: formatNaira(booking.base_price) }] : []),
+            ...(booking.distance_price != null ? [{ label: ui('Distance charge'), amount: formatNaira(booking.distance_price) }] : []),
+          ],
+          totalLabel: ui('Total'),
+          total: booking.total_price == null ? '—' : formatNaira(booking.total_price),
+        }}
+      />
       {NativePaystackCheckoutModal}
     </>
   );

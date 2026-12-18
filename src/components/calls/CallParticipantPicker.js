@@ -9,6 +9,7 @@ export default function CallParticipantPicker({ callId, searchPeople, addPerson 
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(null);
   const [retry, setRetry] = useState(0);
+  const [inviteError, setInviteError] = useState('');
   useEffect(() => {
     let current = true;
     const timer = setTimeout(async () => {
@@ -28,6 +29,7 @@ export default function CallParticipantPicker({ callId, searchPeople, addPerson 
     <AppTextInput style={styles.input} placeholder={ui('Enter a name')} placeholderTextColor="#94a3b8"
       accessibilityLabel={ui('Search eligible people by name')} autoCorrect={false} maxLength={80}
       value={query} onChangeText={text => { setQuery(text); setResult(null); }} />
+    {!!inviteError && <AppText style={styles.detail} accessibilityRole="alert">{inviteError}</AppText>}
     {!shown ? <AppText style={styles.detail} accessibilityLiveRegion="polite">{ui('Looking for eligible people…')}</AppText>
       : !shown.success ? <>
         <AppText style={styles.detail}>{shown.message || ui('Could not load eligible people.')}</AppText>
@@ -41,7 +43,8 @@ export default function CallParticipantPicker({ callId, searchPeople, addPerson 
         {shown.people.map(person => <TouchableOpacity accessibilityRole="button" disabled={pending !== null}
         key={person.id} style={styles.row} onPress={async () => {
           setPending(person.id);
-          try { await addPerson(person.id); } finally { setPending(null); }
+          setInviteError('');
+          try { await addPerson(person.id); } catch { setInviteError(ui('Could not invite this person. Please try again.')); } finally { setPending(null); }
         }}>
         <View style={styles.person}>
           <AppText style={styles.name}>{person.name}</AppText>

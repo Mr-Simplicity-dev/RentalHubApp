@@ -96,6 +96,9 @@ const pickAssignment = (response) => response?.data?.assignment || response?.ass
 const ServiceBookingsScreen = ({ navigation, route }) => {
   const interfaceLanguage = 'en';
   const type = route?.params?.type || 'transportation';
+  const statusFilter = ['pending', 'completed'].includes(route?.params?.statusFilter)
+    ? route.params.statusFilter
+    : null;
   const config = TYPE_CONFIG[type] || TYPE_CONFIG.transportation;
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -143,7 +146,11 @@ const ServiceBookingsScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     loadBookings();
-  }, [type]);
+  }, [type, statusFilter]);
+
+  const visibleBookings = statusFilter
+    ? bookings.filter((booking) => String(booking.booking_status || booking.status || 'pending').toLowerCase() === statusFilter)
+    : bookings;
 
   const mergeBooking = (bookingId, response) => {
     const updatedBooking = getUpdatedBooking(response);
@@ -528,12 +535,12 @@ const ServiceBookingsScreen = ({ navigation, route }) => {
         message={"Core booking, payment, provider/dispatch lifecycle, compliance and recent operation timelines now run inside the app."}
       />
 
-      <DashboardSection title={"Recent bookings"}>
+      <DashboardSection title={statusFilter ? (statusFilter === 'pending' ? "Pending bookings" : "Completed bookings") : "Recent bookings"}>
         {loading && !bookings.length ? <ActivityIndicator color={colors.blue} /> : null}
-        {!loading && !bookings.length ? (
-          <AppText style={styles.empty}>{"No bookings found for this workspace."}</AppText>
+        {!loading && !visibleBookings.length ? (
+          <AppText style={styles.empty}>{statusFilter ? `No ${statusFilter} bookings found for this workspace.` : "No bookings found for this workspace."}</AppText>
         ) : null}
-        {bookings.map((booking) => {
+        {visibleBookings.map((booking) => {
           const bookingId = booking.id || booking.booking_id;
           const status = booking.booking_status || booking.status || 'pending';
           const paymentStatus = booking.payment_status;

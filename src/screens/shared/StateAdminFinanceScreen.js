@@ -19,6 +19,7 @@ import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 import { MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 const formatDate = (value) => {
@@ -49,7 +50,8 @@ const STATUS_COLORS = {
   completed: colors.success,
 };
 
-const StateAdminFinanceScreen = () => {
+const StateAdminFinanceScreen = ({ navigation }) => {
+  useAdminNotificationHeader(navigation);
 
   const [tab, setTab] = useState('summary');
   const [commissions, setCommissions] = useState([]);

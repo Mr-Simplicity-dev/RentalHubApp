@@ -64,9 +64,11 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
         footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
         searchOnPress={() => navigation.navigate('ServiceBookings', { type: 'transportation' })}
       />
-      {/* One entrance to ServiceBookings: the old Pending/Completed/etc. cards all opened this same unfiltered list (ServiceBookings only reads `type`), so their labels are search aliases here and their counts stay in the hero above. */}
+      {/* Bookings = all; Pending/Completed open the same list filtered by status. */}
       <MainActions actions={[
-        { label: 'Bookings', aliases: ['Active Trips', 'Pending', 'Revenue'], icon: 'calendar-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Bookings', aliases: ['Active Trips', 'Revenue'], icon: 'calendar-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation' }) },
+        { label: 'Pending', icon: 'time-outline', color: '#A66B00', onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation', statusFilter: 'pending' }) },
+        { label: 'Completed', icon: 'checkmark-circle-outline', color: colors.success, onPress: () => navigation.navigate('ServiceBookings', { type: 'transportation', statusFilter: 'completed' }) },
       ]} />
 
       <TransportShortcuts navigation={navigation} />

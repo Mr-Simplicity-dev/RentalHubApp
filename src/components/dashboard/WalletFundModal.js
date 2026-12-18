@@ -58,9 +58,7 @@ const WalletFundModal = ({
             <View style={styles.balanceCard}>
               <AppText style={styles.balanceLabel}>{ui("Current Balance")}</AppText>
               <AppText style={styles.balanceValue}>
-                {selectedBalance !== null && selectedBalance !== undefined && Number.isFinite(Number(selectedBalance))
-                  ? `₦${Number(selectedBalance).toLocaleString()}`
-                  : '—'}
+                {`₦${Number.isFinite(Number(selectedBalance)) ? Number(selectedBalance).toLocaleString() : '0'}`}
               </AppText>
               {selectedBalance === null || selectedBalance === undefined ? (
                 <AppText style={styles.balanceNote}>

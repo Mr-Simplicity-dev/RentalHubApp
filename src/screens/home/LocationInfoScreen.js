@@ -136,13 +136,30 @@ const LocationInfoScreen = ({ navigation, route }) => {
             `Location ${index + 1}`;
           const count = item.property_count || item.count || item.total_properties;
 
-          return (
-            <View key={`${label}-${index}`} style={styles.locationCard}>
+          const canBrowse = (navigation.getState?.()?.routeNames || []).includes('PropertyList');
+          const openFiltered = () => navigation.navigate('PropertyList', selectedState
+            ? { state: stateName, lga_name: label, city: label }
+            : {
+                state: item.state_name || item.state || undefined,
+                city: item.city || undefined,
+                lga_name: item.lga_name || undefined,
+                search: item.state_name || item.city || item.lga_name ? undefined : label,
+              });
+          const card = (
+            <>
               <AppText style={styles.locationName}>{label}</AppText>
               <AppText style={styles.locationMeta}>
-                {count ? ui("{value0} listed properties", {value0: (count)}) : ui('Tap property search to browse availability')}
+                {count ? ui("{value0} listed properties", {value0: (count)}) : ui('Tap to browse properties here')}
               </AppText>
-            </View>
+            </>
+          );
+          return canBrowse ? (
+            <TouchableOpacity key={`${label}-${index}`} style={styles.locationCard} accessibilityRole="button"
+              accessibilityLabel={ui('Browse properties in {value0}', { value0: label })} onPress={openFiltered}>
+              {card}
+            </TouchableOpacity>
+          ) : (
+            <View key={`${label}-${index}`} style={styles.locationCard}>{card}</View>
           );
         })}
         {visibleAreas < (selectedState ? lgas : popular).length ? (

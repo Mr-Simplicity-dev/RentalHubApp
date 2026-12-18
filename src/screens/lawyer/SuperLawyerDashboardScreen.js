@@ -72,7 +72,9 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
         searchOnPress={() => navigation.navigate('LawyerDashboard')}
       />
       <MainActions actions={[
-        { label: ui('Properties'), aliases: [ui('Clients'), ui('Locations'), ui('States')], icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard') },
+        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'properties' }) },
+        { label: ui('Clients'), icon: 'people-outline', color: '#A66B00', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'clients' }) },
+        { label: ui('Locations'), aliases: [ui('States')], icon: 'location-outline', color: colors.success, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'locations' }) },
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
       ]} />
 <PropertyProtectionEntry />

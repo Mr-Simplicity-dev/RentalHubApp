@@ -43,4 +43,16 @@ for (const rel of screens) {
 const fw = fs.readFileSync(path.join(root, 'src/screens/financial-admin/FinancialWithdrawalsScreen.js'), 'utf8');
 assert.ok(fw.includes('maskAccount(item.account_number)'), 'FinancialWithdrawalsScreen must mask bank account numbers');
 
-console.log('Mobile financial receipt checks passed (10/10 assertions)');
+// 4. Fumigation/transportation detail screens must actually render the
+// receipt modal (not just import it) with the loaded booking as record.
+for (const rel of [
+  'src/screens/transportation/TransportationBookingDetailScreen.js',
+  'src/screens/fumigation/FumigationCleaningBookingDetailScreen.js',
+]) {
+  const content = fs.readFileSync(path.join(root, rel), 'utf8');
+  assert.ok(content.includes('<FinancialReceiptModal'), `${rel} must render FinancialReceiptModal`);
+  assert.ok(content.includes('visible={showReceipt}'), `${rel} receipt modal must be controlled by showReceipt`);
+  assert.ok(content.includes('record={{'), `${rel} receipt modal must receive the booking record`);
+}
+
+console.log('Mobile financial receipt checks passed');

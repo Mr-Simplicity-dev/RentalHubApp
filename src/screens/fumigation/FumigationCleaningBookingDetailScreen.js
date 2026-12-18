@@ -233,6 +233,25 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
           ) : null}
         </View>
       </PremiumScreen>
+      <FinancialReceiptModal
+        visible={showReceipt}
+        onClose={() => setShowReceipt(false)}
+        record={{
+          documentType: ui('Fumigation & cleaning receipt'),
+          subtitle: booking.service_name || ui('Service booking'),
+          receiptNumber: booking.payment_reference || booking.reference || `#${bookingId}`,
+          status: booking.payment_status === 'paid' ? ui('completed') : (booking.payment_status || ui('unknown')),
+          date: [booking.booking_date, booking.booking_time].filter(Boolean).join(' ') || undefined,
+          reference: booking.payment_reference || booking.reference || undefined,
+          currency: 'NGN',
+          contextRows: [
+            { label: ui('Service'), value: booking.service_name || ui('Service') },
+            { label: ui('Booking status'), value: booking.status || ui('pending') },
+          ],
+          totalLabel: ui('Total'),
+          total: booking.total_price == null ? '—' : formatNaira(booking.total_price),
+        }}
+      />
       {NativePaystackCheckoutModal}
     </>
   );

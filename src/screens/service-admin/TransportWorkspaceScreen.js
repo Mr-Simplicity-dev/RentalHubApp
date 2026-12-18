@@ -10,6 +10,7 @@ import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
 import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
 const workspaceTitle = service => service === 'fumigation' ? 'Fumigation & cleaning' : 'Transport';
@@ -162,7 +163,8 @@ function Conversation({ ticket, canEscalate, refresh, service }) {
   );
 }
 
-export default function TransportWorkspaceScreen({ route }) {
+export default function TransportWorkspaceScreen({ navigation, route }) {
+  useAdminNotificationHeader(navigation);
   const service = route?.params?.service === 'fumigation' ? 'fumigation' : 'transport';
   const endpoint = workspaceEndpoint(service);
   const alerts = useTransportAlerts(service);

@@ -20,7 +20,8 @@ export const configureNotificationPresentation = () => {
       const nativeCall = (isIncomingCall && Platform.OS === 'android' && NativeModules.RentalHubIncomingCalls) || isCancelledCall;
       return {
         shouldPlaySound: !isIncomingCall && !isCancelledCall && !isLiveMessage && !isBadgeSummary,
-        shouldSetBadge: !isIncomingCall && !isCancelledCall,
+        // No app-icon badge ever (bell = notifications, envelope = messages).
+        shouldSetBadge: false,
         shouldShowBanner: !nativeCall && !isLiveMessage && !isBadgeSummary,
         shouldShowList: !nativeCall,
       };
@@ -47,7 +48,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
     }
     await Notifications.setNotificationChannelAsync('messages', {
       name: 'Messages',
-      showBadge: true,
+      showBadge: false,
       importance: Notifications.AndroidImportance.HIGH,
       sound: 'default',
       vibrationPattern: [0, 250, 180, 250],
@@ -55,14 +56,14 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
     });
     await Notifications.setNotificationChannelAsync('general', {
       name: 'Updates',
-      showBadge: true,
+      showBadge: false,
       importance: Notifications.AndroidImportance.DEFAULT,
       sound: 'default',
     });
     const previous = await Notifications.getNotificationChannelAsync?.('general');
     await Notifications.setNotificationChannelAsync('activity-v2', {
       name: 'RentalHub updates',
-      showBadge: true,
+      showBadge: false,
       importance: previous && previous.importance < Notifications.AndroidImportance.DEFAULT
         ? previous.importance : Notifications.AndroidImportance.HIGH,
       sound: previous?.sound === null ? null : 'default',
@@ -74,7 +75,7 @@ export const registerForPushNotifications = async ({ requestPermission = true } 
     await Notifications.setNotificationChannelAsync('unread-activity', {
       name: 'Unread activity',
       importance: Notifications.AndroidImportance.LOW,
-      showBadge: true,
+      showBadge: false,
       sound: null,
       enableVibrate: false,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility?.PRIVATE ?? 0,

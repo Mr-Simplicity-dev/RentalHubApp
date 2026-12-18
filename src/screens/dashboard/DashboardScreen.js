@@ -1077,7 +1077,7 @@ const DashboardScreen = ({ navigation }) => {
         name={String(user?.full_name || 'RentalHub').toUpperCase()}
         meta={isLandlord ? ui('Landlord') : ui('Tenant')}
         leftLabel={ui('Available Balance')}
-        leftValue={walletBalance == null ? '—' : `₦${Number(walletBalance).toLocaleString()}`}
+        leftValue={`₦${Number(walletBalance || 0).toLocaleString()}`}
         rightLabel={isLandlord ? ui('Available to Withdraw') : ui('Rent Savings')}
         rightValue={isLandlord ? (landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}` : '—') : getRentSavingsValue()}
         footer={isLandlord ? `${ui('Properties')}: ${stats?.total_properties ?? '—'} · ${ui('Pending Applications')}: ${stats?.pending_applications ?? '—'}` : `${ui('Saved')}: ${stats?.saved_properties_count ?? '—'} · ${ui('Unlocked')}: ${stats?.unlocked_properties_count ?? '—'}`}
@@ -1367,7 +1367,7 @@ const DashboardScreen = ({ navigation }) => {
         <View style={{flex:1,justifyContent:'center',backgroundColor:'rgba(15,23,42,0.55)',padding:20}}>
           <View style={{backgroundColor:colors.white,borderRadius:radius.lg,padding:20,gap:16}}>
             <AppText accessibilityRole="header" style={{fontFamily:typography.bold,fontSize:typeScale.xl,color:colors.ink}}>{ui("Wallet")}</AppText>
-            <AppText style={{color:colors.text}}>{ui("Available balance: ")}{walletBalance == null ? '—' : '₦'+Number(walletBalance).toLocaleString()}</AppText>
+            <AppText style={{color:colors.text}}>{ui("Available balance: ")}{'₦'+Number(walletBalance || 0).toLocaleString()}</AppText>
             <ActionRow title={ui("Fund Wallet")} subtitle={ui("Add money securely to your wallet.")} icon="add-circle-outline" onPress={() => {setShowWallet(false);openFundModal();}} />
             <ActionRow title={ui("Withdraw Funds")} subtitle={ui("Transfer your available balance.")} icon="wallet-outline" onPress={() => {setShowWallet(false);openWithdrawModal();}} />
             <ActionRow title={ui("Close")} icon="close-outline" onPress={() => setShowWallet(false)} />

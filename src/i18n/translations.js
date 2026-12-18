@@ -23,6 +23,9 @@ export const normalizeLanguage = (value) => {
 
 export const translations = {
   en: {
+    agent_dashboard: {
+      no_assignment_title: 'No assignment yet',
+    },
     language: {
       title: 'Language',
       description: 'Choose the language used by the guided tour and mobile interface.',

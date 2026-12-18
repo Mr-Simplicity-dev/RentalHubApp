@@ -19,7 +19,7 @@ import { getErrorMessage } from '../../utils/http';
 import AppText from '../common/AppText';
 import BrandMark from '../brand/BrandMark';
 
-const FinancialReceiptModal = ({ visible, kind, recordId, onClose }) => {
+const FinancialReceiptModal = ({ visible, kind, recordId, record, onClose }) => {
   useInterfaceLanguage();
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,17 @@ const FinancialReceiptModal = ({ visible, kind, recordId, onClose }) => {
   const [receipt, setReceipt] = useState(null);
 
   useEffect(() => {
-    if (!visible || !kind || !recordId) return undefined;
+    if (!visible) return undefined;
+    // Local record (e.g. a paid service booking already loaded on screen):
+    // render the receipt from that real data. PDF share/download stay
+    // server-document only and are hidden without kind/recordId.
+    if (record && !(kind && recordId)) {
+      setLoading(false);
+      setError('');
+      setReceipt(record);
+      return undefined;
+    }
+    if (!kind || !recordId) return undefined;
     let active = true;
     setLoading(true);
     setError('');
@@ -54,7 +64,7 @@ const FinancialReceiptModal = ({ visible, kind, recordId, onClose }) => {
     return () => {
       active = false;
     };
-  }, [visible, kind, recordId]);
+  }, [visible, kind, recordId, record]);
 
   const savePdfToCache = async () => {
     const buffer = await paymentService.downloadDocumentPdf(kind, recordId);
@@ -239,7 +249,7 @@ const FinancialReceiptModal = ({ visible, kind, recordId, onClose }) => {
             ) : null}
           </ScrollView>
 
-          {!loading && !error && receipt ? (
+          {!loading && !error && receipt && kind && recordId ? (
             <View style={styles.footerActions}>
               <TouchableOpacity
                 style={[styles.btnOutline, busy && styles.btnDisabled]}

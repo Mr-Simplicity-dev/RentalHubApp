@@ -12,6 +12,7 @@ import { colors, radius, shadows, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const RentSavingsDashboardScreen = ({ navigation }) => {
@@ -20,9 +21,9 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: navigation.canGoBack() });
-  }, [navigation, interfaceLanguage]);
+  // Bell (notifications only) + real avatar -> Profile; Profile and
+  // Notifications routes exist in the tenant stack.
+  useAdminNotificationHeader(navigation);
 
   const loadDashboard = useCallback(async () => {
     try {

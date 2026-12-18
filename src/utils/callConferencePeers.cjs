@@ -101,7 +101,7 @@ function conferencePeerIds(state, userId) {
   const id = Number(userId);
   const ids = Array.isArray(state?.ready) ? state.ready.map(Number) : [];
   if (!ids.includes(id)) return [];
-  const original = state.originalIds.map(Number);
+  const original = (Array.isArray(state?.originalIds) ? state.originalIds : []).map(Number);
   return ids.filter(other => other !== id && !(original.includes(id) && original.includes(other)));
 }
 

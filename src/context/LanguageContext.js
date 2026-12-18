@@ -95,7 +95,11 @@ export const LanguageProvider = ({ children, fallback = null }) => {
   const t = useCallback((key, variables) => {
     const localized = UI_COPY[language]?.[key];
     const fallback = UI_COPY[DEFAULT_LANGUAGE]?.[key];
-    return interpolate(localized ?? fallback ?? key, variables);
+    if (localized ?? fallback) return interpolate(localized ?? fallback, variables);
+    // Never show a raw key (e.g. agent_dashboard.no_assignment_title):
+    // humanise the last segment until proper copy is added.
+    const humanised = String(key || '').split('.').pop().replace(/_/g, ' ').trim();
+    return interpolate(humanised ? humanised.charAt(0).toUpperCase() + humanised.slice(1) : '', variables);
   }, [language]);
 
   const value = useMemo(() => ({

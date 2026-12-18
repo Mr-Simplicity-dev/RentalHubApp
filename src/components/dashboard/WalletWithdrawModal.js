@@ -214,9 +214,7 @@ const WalletWithdrawModal = ({
               <View style={styles.balanceCard}>
                 <AppText style={styles.balanceLabel}>{ui("Available Wallet Balance")}</AppText>
                 <AppText style={styles.balanceValue}>
-                  {walletBalance !== null && walletBalance !== undefined
-                    ? ui("₦{value0}", {value0: (Number(walletBalance).toLocaleString())})
-                    : '—'}
+                  {ui("₦{value0}", {value0: (Number(walletBalance || 0).toLocaleString())})}
                 </AppText>
               </View>
             ) : landlordWallet ? (
@@ -224,20 +222,20 @@ const WalletWithdrawModal = ({
                 <View style={[styles.balanceCard, styles.balanceCardGreen]}>
                   <AppText style={styles.balanceLabel}>{ui("Available to Withdraw")}</AppText>
                   <AppText style={styles.balanceValue}>
-                    {landlordWallet.available_to_withdraw == null ? '—' : `₦${Number(landlordWallet.available_to_withdraw).toLocaleString()}`}
+                    {`₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}`}
                   </AppText>
                 </View>
                 <View style={[styles.balanceCard, styles.balanceCardAmber]}>
                   <AppText style={styles.balanceLabel}>{ui("Pending (14-day hold)")}</AppText>
                   <AppText style={styles.balanceValue}>
-                    {landlordWallet.pending_balance == null ? '—' : `₦${Number(landlordWallet.pending_balance).toLocaleString()}`}
+                    {`₦${Number(landlordWallet.pending_balance || 0).toLocaleString()}`}
                   </AppText>
                 </View>
               </View>
             ) : (
               <View style={styles.balanceCard}>
                 <AppText style={styles.balanceLabel}>{ui("Available to Withdraw")}</AppText>
-                <AppText style={styles.balanceValue}>—</AppText>
+                <AppText style={styles.balanceValue}>₦0</AppText>
                 <AppText style={styles.balanceNote}>
                   {ui('Balance unavailable right now. Reconnect to refresh it.')}
                 </AppText>

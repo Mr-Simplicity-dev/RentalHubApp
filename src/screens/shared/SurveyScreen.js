@@ -13,6 +13,7 @@ import {
   StatusPill,
 } from '../../components/common/PremiumLayout';
 import { surveyService } from '../../services/surveyService';
+import { surveyAnswersDraft } from '../../services/surveyDraftStorage';
 import { getErrorMessage } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
@@ -37,16 +38,24 @@ const SurveyScreen = ({ navigation, route }) => {
   const saveQueueRef = useRef(Promise.resolve());
   const submittingRef = useRef(false);
   const saveAnswers = (id, snapshot) => {
-    const next = saveQueueRef.current.catch(() => {}).then(() => surveyService.save({ response_id: id, answers: snapshot, consent_flags: {} }));
+    const next = saveQueueRef.current.catch(() => {}).then(async () => {
+      const result = await surveyService.save({ response_id: id, answers: snapshot, consent_flags: {} });
+      // Server has these answers now; the on-device offline draft is only
+      // cleared when it holds nothing newer than this snapshot.
+      if (latestSaveRef.current.id === id && latestSaveRef.current.answers === snapshot) {
+        dirtyRef.current = false;
+        void surveyAnswersDraft.clear(id);
+      }
+      return result;
+    });
     saveQueueRef.current = next;
     return next;
   };
 
   const current = queue[index] || null;
-  const progressPct = queue.length > 1 ? Math.round(((index + 1) / queue.length) * 100) : 100;
-
   const answerValue = current ? answers[current.key] : undefined;
   const answered = Array.isArray(answerValue) ? answerValue.length >= (current?.minPicks || 1) : answerValue !== undefined && answerValue !== null && String(answerValue).trim() !== '';
+  const progressPct = queue.length ? Math.round(((index + (answered ? 1 : 0)) / queue.length) * 100) : 0;
 
   const currentOptionList = useMemo(() => {
     if (!current) return [];
@@ -62,6 +71,9 @@ const SurveyScreen = ({ navigation, route }) => {
   useEffect(() => () => {
     clearTimeout(saveTimerRef.current);
     if (dirtyRef.current && latestSaveRef.current.id) {
+      // Keep the answers on-device first: if this flush fails offline they
+      // are restored on the next open instead of being lost.
+      void surveyAnswersDraft.save(latestSaveRef.current.id, latestSaveRef.current.answers);
       void saveAnswers(latestSaveRef.current.id, latestSaveRef.current.answers).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,6 +83,7 @@ const SurveyScreen = ({ navigation, route }) => {
     if (!responseId || Object.keys(answers).length === 0) return;
     latestSaveRef.current = { id: responseId, answers };
     if (!dirtyRef.current) return; // freshly loaded snapshot: nothing to save
+    void surveyAnswersDraft.save(responseId, answers);
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveAnswers(responseId, answers)
@@ -100,7 +113,11 @@ const SurveyScreen = ({ navigation, route }) => {
       if (!response || !response.id) {
         throw new Error('Could not start the survey');
       }
-      const savedAnswers = response.answers || {};
+      const serverAnswers = response.answers || {};
+      // Restore answers saved on this device while offline; they are newer
+      // than the server copy and are re-saved below.
+      const localDraft = await surveyAnswersDraft.get(response.id);
+      const savedAnswers = localDraft ? { ...serverAnswers, ...localDraft } : serverAnswers;
       setResponseId(response.id);
       setAnswers(savedAnswers);
       startTimeRef.current = Date.now();
@@ -143,6 +160,11 @@ const SurveyScreen = ({ navigation, route }) => {
       setQueue(remaining);
       setIndex(0);
       setPhase('question');
+      if (localDraft && Object.keys(localDraft).length) {
+        dirtyRef.current = true;
+        latestSaveRef.current = { id: response.id, answers: savedAnswers };
+        void saveAnswers(response.id, savedAnswers).catch(() => {});
+      }
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Could not load the survey.'));
       setPhase('error');
@@ -216,7 +238,7 @@ const SurveyScreen = ({ navigation, route }) => {
     setBusy(true);
     try {
       await persist();
-      if (status?.chunk?.gate && !screenedOut) { navigation.goBack(); return; }
+      if (status?.chunk?.gate && !screenedOut) { void surveyAnswersDraft.clear(responseId); navigation.goBack(); return; }
       if (status && !status.part_a_done) {
         // completing the part A gate
         const completeRes = await surveyService.completePartA(responseId);
@@ -261,6 +283,7 @@ const SurveyScreen = ({ navigation, route }) => {
       clearTimeout(saveTimerRef.current);
       await saveAnswers(rid, savedAnswers);
       await surveyService.complete(rid, elapsedSeconds());
+      void surveyAnswersDraft.clear(rid);
       setPhase('finished');
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Could not save the survey. Your answers are still on this screen. Please retry.'));
@@ -336,7 +359,7 @@ const SurveyScreen = ({ navigation, route }) => {
         eyebrow={ui("Market research")}
         title={status?.part_a_done ? ui("Continue survey") : ui("Survey")}
         subtitle={ui("Your answers help Amana RentalHub NG improve how renters and landlords are served.")}
-        icon="chatbubbles-outline"
+        icon="clipboard-outline"
       />
 
       <View style={styles.progressRow}>

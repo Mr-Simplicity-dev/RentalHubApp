@@ -15,6 +15,11 @@ const getInterfaceTranslationEntry = text => {
 };
 const translateUi = (text, variables = {}) => {
   if (typeof text !== 'string') return text;
+  // Never render a raw translation key (e.g. agent_dashboard.no_assignment_title).
+  if (/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(text.trim()) && text.includes('_') && !getInterfaceTranslationEntry(text)) {
+    const humanised = text.trim().split('.').pop().replace(/_/g, ' ');
+    return humanised.charAt(0).toUpperCase() + humanised.slice(1);
+  }
   text=protectionAliases[normalize(text)]||text;
   const entry = getInterfaceTranslationEntry(text);
   const translated = language === 'en' || !entry?.[language] ? text : (text.match(/^\s*/)[0] + entry[language].trim() + text.match(/\s*$/)[0]);

@@ -20,12 +20,14 @@ import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPrefere
 import AppText from '../../components/common/AppText';
 import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
-const LawyerDashboardScreen = ({ navigation }) => {
+const LawyerDashboardScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [properties, setProperties] = useState([]);
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const view = ['clients', 'locations'].includes(route?.params?.view) ? route.params.view : 'properties';
+  const [groupFilter, setGroupFilter] = useState(null);
   const { reduceMotion } = useAccessibilityPreferences();
   const tourScroll = useTourScrollController({ animated: !reduceMotion });
   const evidenceTargetProps = useTourTarget('lawyer_evidence', {
@@ -86,6 +88,22 @@ const LawyerDashboardScreen = ({ navigation }) => {
     loadProperties();
   }, []);
 
+  useEffect(() => { setGroupFilter(null); }, [view]);
+
+  const clientKey = (property) => property.client_email || property.client_name || '';
+  const locationKey = (property) => [property.city, property.state_name || property.state].filter(Boolean).join(', ');
+  const groups = view === 'properties' ? [] : [...properties.reduce((map, property) => {
+    const key = view === 'clients' ? clientKey(property) : locationKey(property);
+    if (!key) return map;
+    const group = map.get(key) || { key, label: view === 'clients' ? (property.client_name || key) : key, detail: view === 'clients' ? (property.client_email || '') : '', count: 0 };
+    group.count += 1;
+    map.set(key, group);
+    return map;
+  }, new Map()).values()];
+  const visibleProperties = groupFilter
+    ? properties.filter((property) => (view === 'clients' ? clientKey(property) : locationKey(property)) === groupFilter)
+    : properties;
+
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
     <DashboardSearchProvider>
@@ -119,15 +137,32 @@ const LawyerDashboardScreen = ({ navigation }) => {
 
       <TourTarget id="lawyer_cases" label={ui("Authorised cases")} padding={8} radius={radius.md}>
         <View>
-          <AppText style={styles.sectionTitle}>{ui("Authorised properties")}</AppText>
+          <AppText style={styles.sectionTitle}>{view === 'clients' && !groupFilter ? ui('Clients') : view === 'locations' && !groupFilter ? ui('Locations') : ui("Authorised properties")}</AppText>
         </View>
       </TourTarget>
 
       {loading ? (
         <AppText style={styles.empty}>{ui("Loading...")}</AppText>
+      ) : view !== 'properties' && !groupFilter ? (
+        groups.length ? groups.map((group) => (
+          <TouchableOpacity key={group.key} style={styles.card} accessibilityRole="button"
+            accessibilityLabel={`${group.label}, ${group.count} ${ui('properties')}`}
+            onPress={() => setGroupFilter(group.key)}>
+            <AppText style={styles.cardTitle}>{group.label}</AppText>
+            {group.detail ? <AppText style={styles.cardMeta}>{group.detail}</AppText> : null}
+            <AppText style={styles.cardMeta}>{group.count} {ui('authorised properties')}</AppText>
+            <View style={styles.cardArrow}><Icon name="chevron-forward" size={18} color={colors.blue} /></View>
+          </TouchableOpacity>
+        )) : <AppText style={styles.empty}>{view === 'clients' ? ui('No clients yet.') : ui('No locations yet.')}</AppText>
       ) : (
+        <>
+        {groupFilter ? (
+          <TouchableOpacity accessibilityRole="button" onPress={() => setGroupFilter(null)} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <AppText style={styles.linkText}>{view === 'clients' ? ui('Show all clients') : ui('Show all locations')}</AppText>
+          </TouchableOpacity>
+        ) : null}
         <FlatList
-          data={properties}
+          data={visibleProperties}
           scrollEnabled={false}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item, index }) => {
@@ -169,6 +204,7 @@ const LawyerDashboardScreen = ({ navigation }) => {
             </TourTarget>
           )}
         />
+        </>
       )}
 
       {selectedProperty ? (

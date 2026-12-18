@@ -62,9 +62,11 @@ const AdminFumigationStateDashboardScreen = ({ navigation }) => {
         footer={cards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
         searchOnPress={() => navigation.navigate('ServiceBookings', { type: 'fumigation' })}
       />
-      {/* One entrance to ServiceBookings: the old Pending/Completed/etc. cards all opened this same unfiltered list (ServiceBookings only reads `type`), so their labels are search aliases here and their counts stay in the hero above. */}
+      {/* Bookings = all; Pending/Completed open the same list filtered by status. */}
       <MainActions actions={[
-        { label: 'Bookings', aliases: ['Completed', 'Compliance', 'Total Bookings'], icon: 'calendar-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Bookings', aliases: ['Compliance', 'Total Bookings'], icon: 'calendar-outline', color: colors.blue, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation' }) },
+        { label: 'Pending', icon: 'time-outline', color: '#A66B00', onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation', statusFilter: 'pending' }) },
+        { label: 'Completed', icon: 'checkmark-circle-outline', color: colors.success, onPress: () => navigation.navigate('ServiceBookings', { type: 'fumigation', statusFilter: 'completed' }) },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadStats },
       ]} />
 
