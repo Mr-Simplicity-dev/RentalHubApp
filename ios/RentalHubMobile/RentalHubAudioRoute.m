@@ -19,6 +19,7 @@
 @property(nonatomic, copy) NSString *guardedCamera;
 @property(nonatomic, copy) NSString *guardedScreen;
 @property(nonatomic, assign) BOOL callActive;
+@property(nonatomic, assign) BOOL videoScreenAwake;
 - (void)updateProximity;
 - (void)protectMedia:(NSString *)state;
 @end
@@ -104,9 +105,12 @@ RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
   // iOS equivalent of Android proximity screen-off: blank at the ear only
   // for earpiece audio calls; never on speaker/Bluetooth/video.
   BOOL earpiece = [[self routeState][@"route"] isEqualToString:@"earpiece"];
-  BOOL video = self.guardedCamera.length > 0;
+  // Video on screen (JS-decided) or a live camera/screen track: never
+  // blank at the ear. Audio-only keeps earpiece proximity blanking.
+  BOOL video = self.videoScreenAwake || self.guardedCamera.length > 0 || self.guardedScreen.length > 0;
   [UIDevice currentDevice].proximityMonitoringEnabled = self.callActive && earpiece && !video;
-  [UIApplication sharedApplication].idleTimerDisabled = self.callActive;
+  // Keep awake for video only; audio may dim/off while the mic continues.
+  [UIApplication sharedApplication].idleTimerDisabled = self.callActive && self.videoScreenAwake;
 }
 - (void)protectMedia:(NSString *)state
 {
@@ -124,6 +128,14 @@ RCT_EXPORT_METHOD(setSharedScreenOrientation:(BOOL)enabled
       if (audio.length) [(NSObject *)rtc mediaStreamTrackSetEnabled:@(-1) :audio :NO];
       if (camera.length) [(NSObject *)rtc mediaStreamTrackSetEnabled:@(-1) :camera :NO];
     }
+  });
+}
+
+RCT_EXPORT_METHOD(setVideoScreenAwake:(BOOL)enabled)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    self.videoScreenAwake = enabled;
+    [self updateProximity];
   });
 }
 
@@ -302,7 +314,7 @@ RCT_EXPORT_METHOD(prepareVoiceAudio:(RCTPromiseResolveBlock)resolve rejecter:(RC
 RCT_EXPORT_METHOD(restore:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{
-    self.callActive = NO; [UIDevice currentDevice].proximityMonitoringEnabled = NO; [UIApplication sharedApplication].idleTimerDisabled = NO;
+    self.callActive = NO; self.videoScreenAwake = NO; [UIDevice currentDevice].proximityMonitoringEnabled = NO; [UIApplication sharedApplication].idleTimerDisabled = NO;
     if (![[self interruptionState] isEqualToString:@"idle"]) { resolve([self routeState]); return; }
     AVAudioSession *session = AVAudioSession.sharedInstance;
     NSError *error = nil;

@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.NativeModule
@@ -33,6 +34,25 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   private var guardedAudio = ""
   private var guardedCamera = ""
   private var guardedScreen = ""
+  // True only while video is on screen (JS decides: local/remote/group
+  // video or screen share, foreground, connected). Audio never sets it,
+  // so earpiece/loudspeaker audio can still dim/off with the mic running.
+  @Volatile private var videoScreenAwake = false
+  @Volatile private var callActive = false
+  private fun applyVideoScreenAwake() {
+    val activity = MainActivity.currentInstance() ?: return
+    activity.runOnUiThread {
+      try {
+        if (videoScreenAwake) activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      } catch (_: Exception) {}
+    }
+  }
+  // Proximity blanks at the ear for audio only; video must never blank.
+  private fun applyProximity(route: String) {
+    val earpiece = route == "earpiece"
+    RentalHubCallService.setProximity(reactApplicationContext, earpiece && !videoScreenAwake)
+  }
   private fun protectMedia(state: String) {
     if (state == "idle") return
     try {
@@ -119,6 +139,17 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   @ReactMethod
+  fun setVideoScreenAwake(enabled: Boolean) {
+    videoScreenAwake = enabled
+    applyVideoScreenAwake()
+    // Upgrade to video releases proximity blanking; downgrade to audio
+    // on the earpiece restores it. Route itself is untouched. Only while
+    // a call is active, so releasing after the call cannot restart the
+    // foreground service.
+    if (callActive) applyProximity(routeState().getString("route") ?: "earpiece")
+  }
+
+  @ReactMethod
   fun setSharedScreenOrientation(enabled: Boolean, promise: Promise) {
     val activity = MainActivity.currentInstance()
     if (activity == null) { promise.resolve(false); return }
@@ -196,7 +227,8 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
       // Use Android's communication audio path, which supports voice echo/noise
       // processing, rather than the normal media playback path.
       audio.mode = AudioManager.MODE_IN_COMMUNICATION
-      RentalHubCallService.start(reactApplicationContext, routeState().getString("route") == "earpiece")
+      callActive = true
+      RentalHubCallService.start(reactApplicationContext, routeState().getString("route") == "earpiece" && !videoScreenAwake)
       promise.resolve(true)
     } catch (_: Exception) { promise.resolve(false) }
   }
@@ -239,7 +271,7 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
         }
       }
       emitState()
-      RentalHubCallService.setProximity(reactApplicationContext, route == "earpiece")
+      applyProximity(route)
       promise.resolve(routeState())
     } catch (error: Exception) {
       promise.reject("AUDIO_ROUTE_FAILED", error.message)
@@ -249,6 +281,9 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   @ReactMethod
   fun restore(promise: Promise) {
     try {
+      videoScreenAwake = false
+      callActive = false
+      applyVideoScreenAwake()
       RentalHubCallService.stop(reactApplicationContext)
       if (interruptionState() != "idle") { promise.resolve(routeState()); return }
       audio.isSpeakerphoneOn = false
@@ -265,6 +300,9 @@ class RentalHubAudioRouteModule(context: ReactApplicationContext) : ReactContext
   }
 
   override fun onCatalystInstanceDestroy() {
+    videoScreenAwake = false
+    callActive = false
+    applyVideoScreenAwake()
     RentalHubCallService.stop(reactApplicationContext)
     watchingCalls = false
     interruptionHandler.removeCallbacks(interruptionPoll)

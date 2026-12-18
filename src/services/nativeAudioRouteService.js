@@ -60,6 +60,12 @@ export const setAudioRoute = async (route) => {
   };
 };
 
+// Video-only screen keep-awake. Audio calls must never hold this: the
+// screen may dim/off on earpiece or loudspeaker while the mic continues.
+export const setVideoScreenAwake = (enabled) => {
+  try { Native?.setVideoScreenAwake?.(Boolean(enabled)); } catch (_error) {}
+};
+
 export const restoreAudioRoute = async () => {
   if (!Native?.restore) return;
   try { await Native.restore(); } catch (_error) {}
@@ -72,5 +78,6 @@ export default {
   restoreAudioRoute,
   prepareVoiceAudio,
   setAudioRoute,
+  setVideoScreenAwake,
   subscribeAudioRouteChanges,
 };

@@ -2,6 +2,7 @@ import CallParticipantPicker from './CallParticipantPicker';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Modal,
   NativeModules,
   PanResponder,
@@ -32,7 +33,8 @@ import {
   isConnectedCallStatus,
   isPassiveCall,
 } from '../../utils/callDeviceOwnership.cjs';
-import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges, watchCallInterruptions } from '../../services/nativeAudioRouteService';
+import { AUDIO_ROUTE_EVENT, setVideoScreenAwake, subscribeAudioRouteChanges, watchCallInterruptions } from '../../services/nativeAudioRouteService';
+import { clampPipPosition, gridColumns, groupTiles, isTapGesture, shouldKeepScreenAwake, snapPipPosition } from '../../utils/callVideoLayout.cjs';
 import { useRealtime } from '../../context/RealtimeContext';
 import { AuthContext } from '../../context/AuthContext';
 import { voiceMonitorService } from '../../services/voiceMonitorService';
@@ -180,6 +182,10 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const rejectCallRef = useRef(rejectCall);
   rejectCallRef.current = rejectCall;
   const swipeDeclinedCallRef = useRef(null);
+  const pipDragRef = useRef({ startX: 0, startY: 0, startedAt: 0 });
+  const pipBoundsRef = useRef(null);
+  const pipPositionRef = useRef({ x: 0, y: 0 });
+  const pipResponderRef = useRef(null);
   const incomingSwipeResponderRef = useRef(null);
   if (!incomingSwipeResponderRef.current) {
     incomingSwipeResponderRef.current = PanResponder.create({
@@ -240,6 +246,18 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const [showAudioRoutes, setShowAudioRoutes] = useState(false);
   const [participantUserId, setParticipantUserId] = useState('');
   const [showParticipantPicker, setShowParticipantPicker] = useState(false);
+  // 1-to-1 video: tap the picture-in-picture to swap it with the main
+  // view; drag it and it snaps to the nearest corner. Group video: tap a
+  // tile to pin it large, tap again to return to the grid.
+  const [videoSwapped, setVideoSwapped] = useState(false);
+  const [pinnedParticipantId, setPinnedParticipantId] = useState(null);
+  const [pipPosition, setPipPosition] = useState(null);
+  const [appForeground, setAppForeground] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => setAppForeground(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+  useEffect(() => { setVideoSwapped(false); setPinnedParticipantId(null); setPipPosition(null); }, [activeCall?.callId]);
   useEffect(() => { setShowParticipantPicker(false); setParticipantUserId(''); }, [activeCall?.callId]);
   const [recentRoomHistory, setRecentRoomHistory] = useState([]);
   const [elapsed, setElapsed] = useState(0);
@@ -434,6 +452,30 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     Toast.show({ type: 'info', text1: ui('Screen sharing stopped for privacy'), text2: ui('Start sharing again when you are ready.') });
   }, [mediaState.screenShareInterrupted]);
 
+  // Keep the screen awake for VIDEO only (local, remote, group, or screen
+  // share/viewing) while connected and in the foreground. Audio calls
+  // never hold it, so earpiece/loudspeaker audio can dim/off while the
+  // mic and call continue. Upgrade enables, downgrade/end/background/
+  // minimise/hold releases.
+  const remoteVideoOnScreen = !mediaState.onHold && remoteMediaMode !== 'off'
+    && Boolean(mediaState.remoteStream?.getVideoTracks?.().some((track) => track.readyState !== 'ended'));
+  const groupVideoOnScreen = conferenceStreams.some(({ stream }) => stream?.getVideoTracks?.().some(
+    (track) => track.readyState !== 'ended' && track.enabled !== false,
+  ));
+  const keepScreenAwake = shouldKeepScreenAwake({
+    connected: callConnected,
+    foreground: appForeground,
+    minimized: minimized || lockedOnly,
+    onHold: mediaState.onHold,
+    localVideoEnabled: mediaState.videoEnabled,
+    remoteVideo: remoteVideoOnScreen,
+    groupVideo: groupVideoOnScreen,
+    screenSharing: mediaState.screenSharing,
+    viewingSharedScreen,
+  });
+  useEffect(() => { setVideoScreenAwake(keepScreenAwake); }, [keepScreenAwake]);
+  useEffect(() => () => setVideoScreenAwake(false), []);
+
   if (!activeCall) return null;
 
   const isIncoming = activeCall.direction === 'incoming' && activeCall.status === 'ringing';
@@ -458,6 +500,78 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     (track) => track.readyState !== 'ended',
   ));
   const participantColors = ['#3B82F6', colors.navySoft, '#1D4ED8', '#10B981', '#F59E0B', '#EF4444'];
+  // Group video tiles: everyone in the room (cap 5), local included,
+  // audio-only people as avatar tiles. Conference streams supply the
+  // guest video; the original pair keeps its primary connection.
+  const conferenceStreamMap = {};
+  for (const { id, stream } of conferenceStreams) conferenceStreamMap[id] = stream;
+  const groupPeople = [...displayParticipants];
+  for (const { id } of conferenceStreams) {
+    if (!groupPeople.some((person) => Number(person.id) === Number(id))) {
+      groupPeople.push({ id, name: ui('Participant') });
+    }
+  }
+  const tiles = groupTiles({
+    people: groupPeople,
+    streams: conferenceStreamMap,
+    localId: user?.id,
+    localStream: mediaState.localVideoStream,
+    localVideoEnabled: mediaState.videoEnabled,
+  });
+  const isGroupCall = tiles.length > 2;
+  const pinnedTile = tiles.find((tile) => tile.id === pinnedParticipantId) || null;
+  // A pinned person who leaves simply stops matching a tile, so the
+  // grid returns on its own; no cleanup effect needed.
+  // Draggable PiP (1-to-1): free drag clamped to the stage, snap to the
+  // nearest corner on release, short tap swaps main/PiP.
+  const pipWidth = compact ? 84 : 112;
+  const pipHeight = compact ? 112 : 150;
+  const pipBounds = {
+    pipWidth, pipHeight, stageWidth: width, stageHeight: height,
+    margin: 12, topInset: 84, bottomInset: 150,
+  };
+  const pipDefaultPosition = { x: width - pipWidth - 18, y: compact ? 96 : 108 };
+  const pipCurrentPosition = pipPosition
+    ? clampPipPosition({ ...pipPosition, ...pipBounds })
+    : pipDefaultPosition;
+  pipBoundsRef.current = pipBounds;
+  pipPositionRef.current = pipCurrentPosition;
+  if (!pipResponderRef.current) {
+    pipResponderRef.current = PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        pipDragRef.current = {
+          startX: pipPositionRef.current.x,
+          startY: pipPositionRef.current.y,
+          startedAt: Date.now(),
+        };
+      },
+      onPanResponderMove: (_event, gesture) => {
+        setPipPosition(clampPipPosition({
+          x: pipDragRef.current.startX + gesture.dx,
+          y: pipDragRef.current.startY + gesture.dy,
+          ...pipBoundsRef.current,
+        }));
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        if (isTapGesture({ dx: gesture.dx, dy: gesture.dy, durationMs: Date.now() - pipDragRef.current.startedAt })) {
+          setVideoSwapped((value) => !value);
+          return;
+        }
+        setPipPosition(snapPipPosition({
+          x: pipDragRef.current.startX + gesture.dx,
+          y: pipDragRef.current.startY + gesture.dy,
+        }, pipBoundsRef.current));
+      },
+      onPanResponderTerminate: (_event, gesture) => {
+        setPipPosition(snapPipPosition({
+          x: pipDragRef.current.startX + gesture.dx,
+          y: pipDragRef.current.startY + gesture.dy,
+        }, pipBoundsRef.current));
+      },
+    });
+  }
   const participantSummary = displayParticipants.length > 1
     ? ui('{value0}-way support room', { value0: displayParticipants.length })
     : callTitle(activeCall);
@@ -762,7 +876,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const FooterContainer = sharedLandscape ? ScrollView : View;
   const renderCallFooter = () => (
       <FooterContainer style={[styles.liveFooter, viewingSharedScreen && styles.sharedFooter, sharedLandscape && styles.sharedLandscapeFooter]}>
-        {conferenceStreams.length > 0 && <ScrollView horizontal style={{ maxHeight: 94 }}>
+        {viewingSharedScreen && conferenceStreams.length > 0 && <ScrollView horizontal style={{ maxHeight: 94 }}>
           {conferenceStreams.map(({ id, stream }) => (
             <View key={id} style={{ width: 124, marginRight: 8 }}>
               {RTCView && stream.getVideoTracks().length > 0 && <RTCView streamURL={stream.toURL()} objectFit="contain" style={{ height: 68, width: '100%' }} />}
@@ -833,10 +947,73 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       </FooterContainer>
   );
 
+  const renderGroupTile = (tile, tileStyle) => {
+    const tileUrl = tile.hasVideo ? getStreamUrl(tile.stream) : null;
+    const isPinned = pinnedTile?.id === tile.id;
+    return (
+      <TouchableOpacity
+        key={tile.id}
+        accessibilityRole="button"
+        accessibilityLabel={isPinned ? ui('Unpin {value0}', { value0: tile.name }) : ui('Pin {value0}', { value0: tile.name })}
+        accessibilityState={{ selected: isPinned }}
+        onPress={() => setPinnedParticipantId(isPinned ? null : tile.id)}
+        style={[styles.groupTile, tileStyle]}
+      >
+        {tileUrl && RTCView ? (
+          <RTCView mirror={tile.isLocal} objectFit="cover" streamURL={tileUrl} style={styles.groupTileVideo} />
+        ) : (
+          <View style={styles.groupTilePlaceholder}>
+            <View style={[styles.groupTileAvatar, { backgroundColor: participantColors[tile.id % participantColors.length] }]}>
+              <AppText style={styles.groupTileAvatarText}>{getParticipantInitials(tile)}</AppText>
+            </View>
+          </View>
+        )}
+        <AppText style={styles.groupTileLabel} numberOfLines={1}>
+          {tile.isLocal ? ui('You') : tile.name}
+        </AppText>
+        {isPinned ? (
+          <View style={styles.groupTilePin}><Icon name="pin" size={14} color={colors.white} /></View>
+        ) : null}
+      </TouchableOpacity>
+    );
+  };
+
+  const renderGroupGrid = () => {
+    if (pinnedTile) {
+      const others = tiles.filter((tile) => tile.id !== pinnedTile.id);
+      return (
+        <View style={styles.groupGrid}>
+          {renderGroupTile(pinnedTile, styles.groupTilePinned)}
+          <View style={styles.groupTileRow}>
+            {others.map((tile) => renderGroupTile(tile, styles.groupTileSmall))}
+          </View>
+        </View>
+      );
+    }
+    const columns = gridColumns(tiles.length);
+    const rows = Math.ceil(tiles.length / columns);
+    const tileStyle = {
+      width: columns === 1 ? '100%' : '48.5%',
+      height: rows <= 1 ? '100%' : rows === 2 ? '49%' : '32.5%',
+    };
+    return (
+      <View style={[styles.groupGrid, styles.groupGridWrap]}>
+        {tiles.map((tile) => renderGroupTile(tile, tileStyle))}
+      </View>
+    );
+  };
+
   const renderLiveCall = () => (
     <>
       {!viewingSharedScreen && <View style={styles.videoStage}>
-        {hasRemoteVideo ? (
+        {isGroupCall ? (
+          <>
+            {renderGroupGrid()}
+            {renderConnectedCounter(styles.connectedCounterVideo)}
+          </>
+        ) : videoSwapped && localUrl && mediaState.videoEnabled ? (
+          <RTCView mirror objectFit="cover" streamURL={localUrl} style={styles.remoteVideo} />
+        ) : !videoSwapped && hasRemoteVideo ? (
           <RTCView mirror={false} objectFit={remoteMediaMode === 'camera' ? 'cover' : 'contain'} streamURL={remoteUrl} style={styles.remoteVideo} />
         ) : (
           <View style={styles.remotePlaceholder}>
@@ -861,13 +1038,39 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             </View> : null}
           </View>
         )}
-        {localUrl && mediaState.videoEnabled ? (
-          <View style={[styles.localPreview, compact && styles.localPreviewCompact]}>
-            <RTCView mirror objectFit="cover" streamURL={localUrl} style={styles.localVideo} />
-            <AppText style={styles.localLabel}>{ui('You')}</AppText>
+        {!isGroupCall && ((localUrl && mediaState.videoEnabled) || hasRemoteVideo) ? (
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={ui('Swap video')}
+            onAccessibilityTap={() => setVideoSwapped((value) => !value)}
+            {...pipResponderRef.current.panHandlers}
+            style={[styles.localPreview, {
+              width: pipWidth, height: pipHeight,
+              left: pipCurrentPosition.x, top: pipCurrentPosition.y,
+              right: undefined,
+            }]}
+          >
+            {videoSwapped ? (
+              hasRemoteVideo ? (
+                <RTCView mirror={false} objectFit="cover" streamURL={remoteUrl} style={styles.localVideo} pointerEvents="none" />
+              ) : (
+                <View style={[styles.groupTilePlaceholder, { pointerEvents: 'none' }]}>
+                  {otherPartyAvatar(activeCall, 44, 'dark')}
+                </View>
+              )
+            ) : localUrl && mediaState.videoEnabled ? (
+              <RTCView mirror objectFit="cover" streamURL={localUrl} style={styles.localVideo} pointerEvents="none" />
+            ) : (
+              <View style={[styles.groupTilePlaceholder, { pointerEvents: 'none' }]}>
+                <AppText style={styles.localLabel}>{ui('Camera off')}</AppText>
+              </View>
+            )}
+            <AppText style={styles.localLabel}>{videoSwapped ? otherPartyName(activeCall) : ui('You')}</AppText>
           </View>
         ) : null}
-        {hasRemoteVideo ? renderConnectedCounter(styles.connectedCounterVideo) : null}
+        {!isGroupCall && (hasRemoteVideo || (videoSwapped && localUrl && mediaState.videoEnabled))
+          ? renderConnectedCounter(styles.connectedCounterVideo) : null}
       </View>}
 
       <View style={[styles.liveTopBar, viewingSharedScreen && styles.sharedTopBar]}>
@@ -1197,6 +1400,67 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     position: 'absolute',
+  },
+  groupGrid: {
+    flex: 1,
+    paddingTop: 104,
+    paddingBottom: 164,
+    paddingHorizontal: 10,
+    gap: 8,
+  },
+  groupGridWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignContent: 'space-between',
+  },
+  groupTile: {
+    backgroundColor: '#111827',
+    borderRadius: 16,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  groupTilePinned: { flex: 3 },
+  groupTileRow: { flex: 2, flexDirection: 'row', gap: 8 },
+  groupTileSmall: { flex: 1 },
+  groupTileVideo: { ...StyleSheet.absoluteFillObject },
+  groupTilePlaceholder: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  groupTileAvatar: {
+    alignItems: 'center',
+    borderRadius: 32,
+    height: 64,
+    justifyContent: 'center',
+    width: 64,
+  },
+  groupTileAvatarText: {
+    color: colors.white,
+    fontFamily: typography.bold,
+    fontSize: 22,
+  },
+  groupTileLabel: {
+    backgroundColor: 'rgba(2, 8, 23, 0.7)',
+    borderRadius: 8,
+    bottom: 6,
+    color: colors.white,
+    fontFamily: typography.semibold,
+    fontSize: 11,
+    left: 6,
+    maxWidth: '85%',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    position: 'absolute',
+  },
+  groupTilePin: {
+    backgroundColor: 'rgba(2, 8, 23, 0.7)',
+    borderRadius: 12,
+    padding: 5,
+    position: 'absolute',
+    right: 6,
+    top: 6,
   },
   liveTopBar: {
     flexDirection: 'row',
