@@ -99,7 +99,7 @@ async function languageDropdown(){
  assert.deepEqual(changes,['ar']);
 }
 (async()=>{
- const loadingBrand=React.createElement('BrandSplash');const pendingLanguage=providerHarness({fallback:loadingBrand});assert.equal(pendingLanguage.render().type,'BrandSplash');await flush();assert.equal(pendingLanguage.render().props.children.props.children.props.value,'preserved');
+ const pendingLanguage=providerHarness({});const pendingTree=pendingLanguage.render();assert.equal(pendingTree.props.value.ready,false);assert.equal(pendingTree.props.children.props.children.props.value,'preserved');await flush();assert.equal(pendingLanguage.render().props.value.ready,true);assert.equal(pendingLanguage.render().props.children.props.children.props.value,'preserved');
  await languageDropdown();
  for(const nativeRTL of [false,true]){
   const harness=providerHarness({nativeRTL});harness.render();await flush();let tree=harness.render();

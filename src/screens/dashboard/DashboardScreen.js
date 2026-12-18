@@ -39,6 +39,8 @@ import { referralService } from '../../services/referralService';
 import { rentSavingsService } from '../../services/rentSavingsService';
 import { transportationService } from '../../services/transportationService';
 import { surveyService } from '../../services/surveyService';
+import { gateStateService } from '../../services/gateStateService';
+import { surveyGateRequired, surveyGateSignature } from '../../services/gateState.cjs';
 import { useFocusEffect } from '@react-navigation/native';
 import { recoverPayment, savePendingPayment } from '../../services/paymentRecoveryService';
 import useNativePaystackCheckout from '../../hooks/useNativePaystackCheckout';
@@ -305,36 +307,42 @@ const DashboardScreen = ({ navigation }) => {
   const isLandlord = user?.user_type === 'landlord';
 
   const [surveyStatus, setSurveyStatus] = useState(null);
-  const surveyAutoOpenedRef = useRef('');
   const loadSurveyStatus = useCallback(() => {
     if (!isTenant && !isLandlord) return;
     surveyService
       .myStatus()
-      .then((res) => {
+      .then(async (res) => {
         const status = res?.data || null;
         setSurveyStatus(status);
-        const gateSignature = status
-          ? `${status.part_a_done ? 'chunk' : 'part-a'}:${(status.chunk?.next_keys || []).join(',')}`
-          : '';
-        if (
-          status &&
-          status.required &&
-          !status.exempt &&
-          (status.chunk?.gate || !status.part_a_done) &&
-          !status.completed &&
-          // Auto-open once per gate. Returning from an unfinished or failed
-          // survey must not immediately re-trap the user in it on focus;
-          // the banner below remains, and a new chunk auto-opens again.
-          surveyAutoOpenedRef.current !== gateSignature
-        ) {
-          surveyAutoOpenedRef.current = gateSignature;
-          navigation.navigate('Survey', {
+        if (surveyGateRequired(status)) {
+          // Compulsory gate: persist it and re-open on EVERY dashboard
+          // focus until the server confirms completion. The old
+          // once-per-gate ref let backgrounding/backing out drop the
+          // user on a fully usable dashboard with only a banner.
+          await gateStateService.set(user?.id, 'survey', {
+            signature: surveyGateSignature(status),
             surveyType: status.survey_type || (isLandlord ? 'landlord' : 'tenant'),
           });
+          navigation.navigate('Survey', {
+            surveyType: status.survey_type || (isLandlord ? 'landlord' : 'tenant'),
+            gate: true,
+          });
+        } else if (status) {
+          await gateStateService.clear(user?.id, 'survey');
         }
       })
-      .catch(() => {});
-  }, [isTenant, isLandlord, navigation]);
+      .catch(async () => {
+        // Status check failed (offline/background return): a persisted
+        // gate still resumes instead of disappearing.
+        const pending = await gateStateService.get(user?.id);
+        if (pending.survey) {
+          navigation.navigate('Survey', {
+            surveyType: pending.survey.surveyType || (isLandlord ? 'landlord' : 'tenant'),
+            gate: true,
+          });
+        }
+      });
+  }, [isTenant, isLandlord, navigation, user?.id]);
 
   const loadDashboardRef = useRef(null);
   useFocusEffect(
@@ -523,17 +531,17 @@ const DashboardScreen = ({ navigation }) => {
           Toast.show({
             type: 'error',
             text1: ui("Failed"),
-            text2: getErrorMessage(statsError, 'Could not load dashboard'),
+            text2: getErrorMessage(statsError, 'Could not load My Hub'),
           });
         }
       } else {
-        setLoadError(getErrorMessage(statsError, 'Could not load dashboard'));
+        setLoadError(getErrorMessage(statsError, 'Could not load My Hub'));
       }
     } catch (error) {
       if (hasDashboardDataRef.current) {
         setShowingStaleData(true);
       } else {
-        setLoadError(getErrorMessage(error, 'Could not load dashboard'));
+        setLoadError(getErrorMessage(error, 'Could not load My Hub'));
       }
     } finally {
       loadInFlightRef.current = false;
@@ -1009,7 +1017,7 @@ const DashboardScreen = ({ navigation }) => {
     return (
       <View style={[styles.center, { padding: 24 }]}>
         <AppText accessibilityRole="header" style={{ fontFamily: typography.bold, fontSize: typeScale.lg, color: colors.ink, textAlign: 'center', marginBottom: 8 }}>
-          {ui('Could not load your dashboard')}
+          {ui('Could not load My Hub')}
         </AppText>
         <AppText style={{ color: colors.muted, textAlign: 'center', marginBottom: 20 }}>
           {loadError}
@@ -1067,7 +1075,7 @@ const DashboardScreen = ({ navigation }) => {
 
       {showingStaleData && snapshotSavedAt ? (
         <AppText style={{ color: colors.muted, fontSize: typeScale.xs, marginBottom: 12 }}>
-          {ui('Showing your last updated dashboard from {value0}. It will refresh when you are back online.', {
+          {ui('Showing your last updated My Hub from {value0}. It will refresh when you are back online.', {
             value0: new Date(snapshotSavedAt).toLocaleString(),
           })}
         </AppText>
@@ -1454,6 +1462,7 @@ const styles = StyleSheet.create({
     fontSize: typeScale.xs,
     lineHeight: 18,
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   topTitle: {
     color: colors.white,

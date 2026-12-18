@@ -226,7 +226,7 @@ const TOUR_STEP_COPY = {
     ],
     "tab_dashboard": [
       "My Hub",
-      "Your personal dashboard with stats, quick actions, wallet, and activity all in one place."
+      "My Hub: your stats, quick actions, wallet, and activity all in one place."
     ],
     "tab_applications": [
       "Applications",

@@ -1,7 +1,8 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import TextInput from './AppTextInput';
 import {
@@ -18,6 +19,7 @@ import Button from '../../components/common/Button';
 // fresh 6-digit TOTP code before they will hand over data.
 const MfaCodeModal = () => {
   useInterfaceLanguage();
+  const { logout } = useContext(AuthContext);
   const [challenge, setChallenge] = useState(getMfaState());
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +43,7 @@ const MfaCodeModal = () => {
   if (!challenge.visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={cancelMfaChallenge}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => {}} >
       <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <SafeAreaView style={styles.viewport}>
           <ScrollView style={styles.viewport} contentContainerStyle={styles.dialogContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
@@ -78,7 +80,10 @@ const MfaCodeModal = () => {
             disabled={code.trim().length !== 6}
             style={styles.submitButton}
           />
-          <Button title={ui("Not now")} variant="outline" onPress={cancelMfaChallenge} style={styles.cancelButton} />
+          {/* No "Not now": cancelling dropped the gate and left the
+              protected dashboard usable. Sign-out is the only exit
+              besides entering the code. */}
+          <Button title={ui("Sign out")} variant="outline" onPress={() => { cancelMfaChallenge(); logout(); }} style={styles.cancelButton} />
         </View>
           </ScrollView>
         </SafeAreaView>

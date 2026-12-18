@@ -48,7 +48,7 @@ const makeProtectedFeatures = (
     { label: ui("Messages"), path: '/messages' },
     { label: ui("Subscribe"), path: '/subscribe' },
     { label: ui("Settings"), path: '/settings' },
-    { label: ui("Dashboard"), path: '/dashboard' },
+    { label: userType === 'tenant' || userType === 'landlord' ? ui("My Hub") : ui("Dashboard"), path: '/dashboard' },
     { label: ui("Support Centre"), path: '/support' },
     { label: ui("Service tracking"), path: "/service-tracking" },
     { label: ui("Transport Bookings"), path: '/transportation/bookings' },
@@ -279,7 +279,6 @@ const makeProtectedFeatures = (
   if (userType === 'landlord') {
     return [
       ...base,
-      { label: ui("Landlord Dashboard"), path: '/dashboard' },
       { label: ui("My Properties"), path: '/my-properties' },
       { label: ui("Add Property"), path: '/add-property' },
     ];

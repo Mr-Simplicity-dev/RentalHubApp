@@ -41,7 +41,7 @@ const interpolate = (value, variables = {}) => String(value).replace(
 
 export const LanguageContext = createContext(null);
 
-export const LanguageProvider = ({ children, fallback = null }) => {
+export const LanguageProvider = ({ children }) => {
   const { user } = useContext(AuthContext) || {};
   const isAdmin = /(^|_)admin($|_)/.test(String(user?.user_type || '')) || user?.is_recruitment_admin === true;
   const [preferredLanguage, setLanguageState] = useState(detectDeviceLanguage);
@@ -57,7 +57,12 @@ export const LanguageProvider = ({ children, fallback = null }) => {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
+    // Time-boxed: a stalled storage read must not hold the splash fallback
+    // (and every touch) forever; the device language is already applied.
+    Promise.race([
+      AsyncStorage.getItem(LANGUAGE_STORAGE_KEY),
+      new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+    ])
       .then((storedLanguage) => {
         if (active && storedLanguage) {
           setLanguageState(normalizeLanguage(storedLanguage));
@@ -123,8 +128,9 @@ export const LanguageProvider = ({ children, fallback = null }) => {
     t,
   ]);
 
-  if (!ready) return fallback;
-
+  // Children mount once and stay mounted while the stored language is
+  // read; AppContent's single BrandSplash gates on `ready` from this
+  // context, so startup never shows a second splash for language loading.
   return (
     <LanguageContext.Provider value={value}>
       <View style={{ flex: 1, direction: 'ltr' }}>{children}</View>

@@ -167,7 +167,7 @@ const AppUpdateIndicator = ({ variant = 'floating' }) => {
   }
 
   return (
-    <View style={[styles.banner, isOverlay ? styles.bannerOverlay : isInline ? styles.bannerInline : { top: Math.max(insets.top + 12, 18) }]}>
+    <View pointerEvents="box-none" style={[styles.banner, isOverlay ? styles.bannerOverlay : isInline ? styles.bannerInline : { top: Math.max(insets.top + 12, 18) }]}>
       <View style={[styles.bannerIcon, isInline ? styles.bannerIconInline : null]}>
         <Icon name="cloud-download-outline" size={21} color={colors.navy} />
       </View>

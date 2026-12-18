@@ -1,13 +1,16 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import TextInput from '../common/AppTextInput';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
 import { userService } from '../../services/userService';
 import { getErrorMessage } from '../../utils/http';
+import { gateStateService } from '../../services/gateStateService';
+import { userNeedsNin } from '../../services/gateState.cjs';
 import { colors, radius, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
@@ -17,16 +20,38 @@ import AppText from '../../components/common/AppText';
 // before they can continue using the app.
 const NinCaptureModal = () => {
   useInterfaceLanguage();
-  const { user, updateUser } = useContext(AuthContext);
+  const { user, updateUser, logout } = useContext(AuthContext);
+  const [persistedGate, setPersistedGate] = useState(false);
+  // Re-read the persisted gate on mount and on every foreground return:
+  // the modal must resume even if a partial profile refresh momentarily
+  // lacks the identity flags, until the server confirms the NIN.
+  useEffect(() => {
+    let cancelled = false;
+    const readGate = async () => {
+      const pending = await gateStateService.has(user?.id, 'nin');
+      if (!cancelled) setPersistedGate(pending);
+    };
+    readGate();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') readGate();
+    });
+    return () => { cancelled = true; subscription.remove(); };
+  }, [user?.id]);
   const [nin, setNin] = useState('');
   const [dob, setDob] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const needsNIN =
-    user?.identity_document_type === 'nin' &&
-    !user?.nin &&
-    !user?.nin_verified;
+    userNeedsNin(user) || (persistedGate && !user?.nin_verified && !user?.nin);
+  useEffect(() => {
+    if (!user?.id) return;
+    if (userNeedsNin(user)) {
+      gateStateService.set(user.id, 'nin').catch(() => {});
+    } else if (user?.nin_verified || user?.nin) {
+      gateStateService.clear(user.id, 'nin').catch(() => {});
+    }
+  }, [user?.id, user?.identity_document_type, user?.nin, user?.nin_verified]);
 
   if (!needsNIN) return null;
 
@@ -47,6 +72,8 @@ const NinCaptureModal = () => {
         date_of_birth: dob.trim(),
       });
       if (response?.success) {
+        await gateStateService.clear(user?.id, 'nin');
+        setPersistedGate(false);
         await updateUser({
           ...user,
           nin_verified: true,
@@ -106,6 +133,9 @@ const NinCaptureModal = () => {
             ) : (
               <AppText style={styles.submitText}>{ui("Verify NIN")}</AppText>
             )}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.signOutButton} onPress={() => logout()} accessibilityRole="button" accessibilityLabel={ui("Sign out")}>
+            <AppText style={styles.signOutText}>{ui("Sign out")}</AppText>
           </TouchableOpacity>
         </View>
           </ScrollView>
@@ -195,6 +225,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
     minHeight: 52,
   },
+  signOutButton: { alignItems: 'center', paddingVertical: 12, marginTop: 6 },
+  signOutText: { color: colors.muted, fontFamily: typography.medium, fontSize: typeScale.base },
   submitText: {
     color: colors.white,
     fontFamily: typography.semibold,

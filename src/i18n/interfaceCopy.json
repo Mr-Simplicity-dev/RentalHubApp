@@ -30454,6 +30454,16 @@
     "yo": "Padà Sí Àtòjọ Ìṣàkóso",
     "ig": "Laghachi na Ogwe Njikwa"
   },
+  "back to my hub": {
+    "en": "Back to My Hub",
+    "fr": "Retour à Mon Hub",
+    "ar": "العودة إلى محوري",
+    "ru": "Вернуться в Мой хаб",
+    "zh": "返回我的中心",
+    "ha": "Koma Tambayoyi na",
+    "yo": "Padà sí Ibudo Mi",
+    "ig": "Laghachi na Ebe m"
+  },
   "an error occurred": {
     "en": "An error occurred",
     "fr": "Une erreur est survenue",
@@ -38216,9 +38226,9 @@
     "ha": "Loda hoton fasfo ɗin ku kai tsaye don buɗe cikakken aikin dandamali."
   },
   "my hub": {
-    "en": "MY HUB",
+    "en": "My Hub",
     "ar": "محوري",
-    "fr": "MON HUB",
+    "fr": "Mon Hub",
     "ru": "МОЙ ХАБ",
     "zh": "我的中心",
     "yo": "Ibudo Mi",

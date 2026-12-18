@@ -31,7 +31,7 @@ const INFO_PAGES = {
       {
         get "title"() { return ui("Payments and bookings"); },
         items: [
-          'Subscription, transportation, fumigation and rent-savings payments are tracked in your dashboard.',
+          'Subscription, transportation, fumigation and rent-savings payments are tracked in My Hub.',
           'Receipts and history are available from Payment History after successful verification.',
         ],
       },

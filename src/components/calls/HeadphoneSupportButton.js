@@ -380,7 +380,7 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
       Toast.show({
         type: 'info',
         text1: ui('Support chat unavailable'),
-        text2: ui('Please try again from your dashboard.'),
+        text2: ['tenant', 'landlord'].includes(user?.user_type) ? ui('Please try again from My Hub.') : ui('Please try again from your dashboard.'),
       });
     }
   };

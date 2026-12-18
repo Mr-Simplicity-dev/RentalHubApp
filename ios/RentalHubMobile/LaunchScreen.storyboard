@@ -14,34 +14,10 @@
                     <view key="view" contentMode="scaleToFill" id="launch-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LaunchLogo" translatesAutoresizingMaskIntoConstraints="NO" id="launch-logo">
-                                <rect key="frame" x="111.5" y="263" width="170" height="170"/>
-                                <constraints>
-                                    <constraint firstAttribute="width" constant="170" id="logo-width"/>
-                                    <constraint firstAttribute="height" constant="170" id="logo-height"/>
-                                </constraints>
-                            </imageView>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="RentalHub" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="launch-name">
-                                <rect key="frame" x="96.5" y="453" width="200" height="41"/>
-                                <fontDescription key="fontDescription" type="boldSystem" pointSize="34"/>
-                                <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                            </label>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Trusted homes. Confident living." textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="launch-tagline">
-                                <rect key="frame" x="71.5" y="506" width="250" height="20"/>
-                                <fontDescription key="fontDescription" type="system" weight="medium" pointSize="14"/>
-                                <color key="textColor" red="0.7215686275" green="0.7843137255" blue="0.8901960784" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                            </label>
-                        </subviews>
+                        <!-- Plain Amana RentalHub navy continuity only: the single
+                             branded splash is the JS BrandSplash, so the native
+                             launch screen must not show a duplicate logo/name. -->
                         <color key="backgroundColor" red="0.02745098039" green="0.1019607843" blue="0.2392156863" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                        <constraints>
-                            <constraint firstItem="launch-logo" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" id="logo-center-x"/>
-                            <constraint firstItem="launch-logo" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" constant="-78" id="logo-center-y"/>
-                            <constraint firstItem="launch-name" firstAttribute="top" secondItem="launch-logo" secondAttribute="bottom" constant="20" id="name-top"/>
-                            <constraint firstItem="launch-name" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" id="name-center-x"/>
-                            <constraint firstItem="launch-tagline" firstAttribute="top" secondItem="launch-name" secondAttribute="bottom" constant="8" id="tagline-top"/>
-                            <constraint firstItem="launch-tagline" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" id="tagline-center-x"/>
-                        </constraints>
                         <viewLayoutGuide key="safeArea" id="launch-safe-area"/>
                     </view>
                 </viewController>
@@ -49,7 +25,4 @@
             </objects>
         </scene>
     </scenes>
-    <resources>
-        <image name="LaunchLogo" width="1024" height="1024"/>
-    </resources>
 </document>

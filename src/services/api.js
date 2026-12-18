@@ -12,6 +12,7 @@ import {
   rememberDashboardResponse,
 } from './dashboardSnapshotService';
 import { requestMfaCode, resetMfaAttempts } from './mfaPromptService';
+import { gateStateService } from './gateStateService';
 import { navigationRef } from '../navigation/navigationRef';
 import Toast from 'react-native-toast-message';
 
@@ -190,6 +191,27 @@ const mfaVerification = createMfaVerification({
   verify: code => api.post('/auth/2fa/verify', { code }),
 });
 
+// Persist the MFA gate before prompting and clear it only after the
+// server accepts a code, so backgrounding/process death mid-challenge
+// re-prompts on return (GateGuard) instead of dropping the gate.
+const persistMfaGate = async (type) => {
+  try {
+    const currentUser = await storageService.getUser();
+    if (currentUser?.id) await gateStateService.set(currentUser.id, type);
+  } catch {}
+};
+const clearMfaGate = async (type) => {
+  try {
+    const currentUser = await storageService.getUser();
+    if (currentUser?.id) await gateStateService.clear(currentUser.id, type);
+  } catch {}
+};
+export const ensureMfaVerified = async () => {
+  await persistMfaGate('mfa');
+  await mfaVerification.ensure(mfaVerification.generation(), '');
+  await clearMfaGate('mfa');
+};
+
 api.interceptors.request.use(
   async (config) => {
     config.mfaGeneration = mfaVerification.generation();
@@ -260,6 +282,7 @@ api.interceptors.response.use(
         error.response?.data?.code
       )
     ) {
+      await persistMfaGate('mfa_enrollment');
       Toast.show({
         type: 'info',
         text1: ui("Two-factor authentication required"),
@@ -289,7 +312,9 @@ api.interceptors.response.use(
       }
 
       try {
+        await persistMfaGate('mfa');
         await mfaVerification.ensure(originalRequest.mfaGeneration || 0, error.response?.data?.message || '');
+        await clearMfaGate('mfa');
         originalRequest.mfaAttempts = attempts;
         return api(originalRequest);
       } catch (promptError) {

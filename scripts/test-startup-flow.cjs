@@ -5,13 +5,13 @@ const {transformSync}=require('@babel/core');
 const React=require('react');
 const compile=file=>transformSync(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{configFile:false,babelrc:false,plugins:['@babel/plugin-transform-modules-commonjs','@babel/plugin-transform-react-jsx']}).code;
 function startup(loading){
- let fontsReady=true; let auth={loading,isAuthenticated:false,user:null},cursor=0,now=0,seq=0;const slots=[],effects=[],timers=new Map(),events=[];
+ let fontsReady=true; let auth={loading,isAuthenticated:false,user:null,ready:true},cursor=0,now=0,seq=0;const slots=[],effects=[],timers=new Map(),events=[];
  const slot=initial=>{const i=cursor++;return slots[i]||(slots[i]={value:typeof initial==='function'?initial():initial});};
  const react={...React,useContext:()=>auth,useState:initial=>{const s=slot(initial);return[s.value,v=>{s.value=typeof v==='function'?v(s.value):v;}];},useEffect:(fn,deps)=>{const s=slot(()=>({}));if(!s.value.deps||deps.some((v,i)=>v!==s.value.deps[i])){effects.push(()=>{s.value.cleanup?.();s.value.cleanup=fn();});s.value.deps=deps;}}};
  const module={exports:{}};
  vm.runInNewContext(compile('src/App.js'),{module,exports:module.exports,setTimeout:(fn,ms)=>{timers.set(++seq,{fn,at:now+ms});return seq;},clearTimeout:id=>timers.delete(id),require:name=>{
   if(name==='react')return react;
-  if(name==='react-native')return{StatusBar:'StatusBar'};
+  if(name==='react-native')return{StatusBar:'StatusBar',View:'View'};
   if(name==='expo-font')return{useFonts:()=>[fontsReady,null]};
   if(name.includes('AuthContext'))return{AuthContext:{},AuthProvider:'AuthProvider'};
   if(name.includes('mobileDiagnosticsService'))return{trackMobileEvent:name=>events.push(name)};
@@ -41,22 +41,27 @@ test('font loading shows the brand immediately and preserves its full reading ti
  f.advance(3199);assert.ok(f.contains(f.render(),'BrandSplash'));
  f.advance(1);assert.ok(f.contains(f.render(),'AppNavigator'));f.unmount();
 });
-test('Android 12 inherits the branded window background during React startup',()=>{
+test('Android window background is plain navy continuity, not a duplicate branded splash',()=>{
  const base=fs.readFileSync(path.join(__dirname,'../android/app/src/main/res/values/styles.xml'),'utf8');
  const android12=fs.readFileSync(path.join(__dirname,'../android/app/src/main/res/values-v31/styles.xml'),'utf8');
- assert.match(base, /android:windowBackground">@drawable\/launch_screen/);
+ assert.match(base, /android:windowBackground">@color\/rentalhub_navy/); assert.ok(!base.includes('@drawable/launch_screen'));
  assert.ok(!android12.includes('name="AppTheme"'));
  assert.match(android12, /parent="LaunchThemeBase"/);
  assert.match(android12, /android:windowSplashScreenBrandingImage/);
  const splash=fs.readFileSync(path.join(__dirname,'../src/components/brand/BrandSplash.js'),'utf8');
  assert.ok(!splash.includes('copyOpacity'));
 });
-test('native restoration runs before React; link loading uses branding without a second timed intro',()=>{
+test('native restoration runs before React; exactly one JS splash, no navigator/language duplicate',()=>{
  const activity=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/com/rentalhubng/MainActivity.kt'),'utf8');
  assert.ok(activity.indexOf('supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()')<activity.indexOf('super.onCreate(savedInstanceState)'));
  assert.ok(!activity.includes('setKeepOnScreenCondition'));
  const navigation=fs.readFileSync(path.join(__dirname,'../src/navigation/AppNavigator.js'),'utf8');
- assert.match(navigation,/fallback=\{<BrandSplash showProgressPercent=\{false\} \/>\}/);
+ assert.ok(!navigation.includes('BrandSplash'));
+ const app=fs.readFileSync(path.join(__dirname,'../src/App.js'),'utf8');
+ assert.equal((app.match(/<BrandSplash/g)||[]).length,1);
+ assert.ok(!app.includes('fallback={<BrandSplash'));
+ const language=fs.readFileSync(path.join(__dirname,'../src/context/LanguageContext.js'),'utf8');
+ assert.ok(!language.includes('return fallback'));
  assert.ok(!navigation.includes('flashHeld'));
  assert.ok(!navigation.includes('2600'));
 });

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { colors, radius, typography } from '../../theme';
 import AppText from '../common/AppText';
+import { AuthContext } from '../../context/AuthContext';
 
 // Dashboard search, scoped to the CURRENT dashboard screen only (audit item 7).
 //
@@ -106,6 +107,9 @@ const INITIAL_RESULTS = 8;
 
 export const DashboardSearchBar = ({ items: itemsProp, inset = false, safeTop = false }) => {
   useInterfaceLanguage();
+  const { user } = useContext(AuthContext) || {};
+  // Tenant/landlord hub is named My Hub; staff dashboards keep their name.
+  const isMyHub = user?.user_type === 'tenant' || user?.user_type === 'landlord';
   const insets = useSafeAreaInsets();
   const context = useContext(DashboardSearchContext);
   const [query, setQuery] = useState('');
@@ -161,11 +165,11 @@ export const DashboardSearchBar = ({ items: itemsProp, inset = false, safeTop = 
       <View style={styles.inputRow}>
         <Icon name="search-outline" size={19} color={colors.muted} />
         <TextInput
-          accessibilityLabel={ui('Search this dashboard…')}
+          accessibilityLabel={isMyHub ? ui('Search My Hub…') : ui('Search this dashboard…')}
           autoCapitalize="none"
           autoCorrect={false}
           onChangeText={(value) => { setQuery(value); setVisibleResults(INITIAL_RESULTS); }}
-          placeholder={ui('Search this dashboard…')}
+          placeholder={isMyHub ? ui('Search My Hub…') : ui('Search this dashboard…')}
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           style={styles.input}
@@ -215,7 +219,7 @@ export const DashboardSearchBar = ({ items: itemsProp, inset = false, safeTop = 
             ))
           ) : (
             <AppText style={styles.noResults}>
-              {ui('No matches on this dashboard')}
+              {isMyHub ? ui('No matches in My Hub') : ui('No matches on this dashboard')}
             </AppText>
           )}
           {hiddenCount > 0 ? (

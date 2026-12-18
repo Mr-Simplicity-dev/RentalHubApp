@@ -1,12 +1,13 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { StatusBar, NativeModules, View } from 'react-native';
+import { AppState, StatusBar, NativeModules, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './context/AuthContext';
 import { RealtimeProvider, RealtimeContext } from './context/RealtimeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { TourProvider } from './context/TourContext';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageContext, LanguageProvider } from './context/LanguageContext';
 import { TypographyProvider } from './context/TypographyContext';
 import AppNavigator from './navigation/AppNavigator';
 import Toast from 'react-native-toast-message';
@@ -18,6 +19,7 @@ import NativeCallOverlay from './components/calls/NativeCallOverlay';
 import AppUpdateIndicator from './components/common/AppUpdateIndicator';
 import NinCaptureModal from './components/identity/NinCaptureModal';
 import MfaCodeModal from './components/common/MfaCodeModal';
+import GateGuard from './components/common/GateGuard';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
 import AppText from './components/common/AppText';
 import { subscribeNetworkStatus } from './services/networkStatusService';
@@ -35,6 +37,7 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     loading: authLoading,
     user,
   } = useContext(AuthContext);
+  const { ready: languageReady } = useContext(LanguageContext) || {};
   const [showSplash, setShowSplash] = useState(true);
   const nativeCalls = NativeModules?.RentalHubIncomingCalls;
   const { activeCall } = useContext(RealtimeContext || AuthContext) || {};
@@ -42,28 +45,60 @@ export const AppContent = ({ fontsReady = true } = {}) => {
   const [laidOutLockedId, setLaidOutLockedId] = useState(null);
   const [answeredLockedId, setAnsweredLockedId] = useState(null);
   const [lockModeReady, setLockModeReady] = useState(!nativeCalls?.getLockedAnswer);
+  // Hang guard: a native bridge call that never settles must not hold the
+  // whole app on the splash forever. Each check is time-boxed, checks never
+  // overlap (the old 350ms interval piled up runOnUiThread work when the
+  // native side was slow), and if the guard has not answered within 6s the
+  // app opens anyway — polling continues, so a late locked-call answer
+  // still replaces the dashboard with the call-only view below.
   useEffect(() => {
     if (!nativeCalls?.getLockedAnswer) return undefined;
     let mounted = true;
+    let inFlight = false;
     const check = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const id = await nativeCalls.getLockedAnswer();
-        if (mounted) { setLockedCallId(id || null); setLockModeReady(true); }
-      } catch { /* Keep the dashboard hidden until the native guard responds. */ }
+        const id = await Promise.race([
+          nativeCalls.getLockedAnswer(),
+          new Promise((resolve) => setTimeout(() => resolve(undefined), 1500)),
+        ]);
+        if (mounted && id !== undefined) {
+          setLockedCallId((current) => (current === (id || null) ? current : id || null));
+          setLockModeReady(true);
+        }
+      } catch { /* Keep polling; the fail-open timer below bounds the wait. */ }
+      finally { inFlight = false; }
     };
     void check();
     const timer = setInterval(check, 350);
-    return () => { mounted = false; clearInterval(timer); };
+    const failOpen = setTimeout(() => { if (mounted) setLockModeReady(true); }, 6000);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void check();
+    });
+    return () => { mounted = false; clearInterval(timer); clearTimeout(failOpen); appState.remove(); };
   }, [nativeCalls]);
 
   useEffect(() => {
     if (!lockedCallId || laidOutLockedId !== lockedCallId || !nativeCalls?.showLockedCall) return undefined;
     // The call-only tree has committed before allowing the Activity above keyguard.
     let cancelled = false;
-    const show = () => { if (!cancelled) void nativeCalls.showLockedCall(lockedCallId).catch(() => {}); };
-    show();
-    const timer = setInterval(show, 1000);
-    return () => { cancelled = true; clearInterval(timer); };
+    let inFlight = false;
+    let timer = null;
+    const show = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const shown = await nativeCalls.showLockedCall(lockedCallId);
+        // Stop once the native side confirms: the old code re-issued this
+        // bridge call every second for the whole locked call.
+        if (shown && timer) { clearInterval(timer); timer = null; }
+      } catch { /* Retry on the next tick. */ }
+      finally { inFlight = false; }
+    };
+    void show();
+    timer = setInterval(show, 1000);
+    return () => { cancelled = true; if (timer) clearInterval(timer); };
   }, [lockedCallId, laidOutLockedId, nativeCalls]);
 
   useEffect(() => {
@@ -78,19 +113,23 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     return () => clearTimeout(timer);
   }, [lockedCallId, answeredLockedId, activeCall?.callId, activeCall?.status, authLoading, isAuthenticated, nativeCalls]);
 
-  // Audit item 2: a cached authenticated start must not sit through the
-  // 3.2s brand intro — AuthContext restores the session immediately, so
-  // drop the splash as soon as that restore lands. The timed intro remains
-  // only for signed-out starts.
+  // Exactly one JS splash: this BrandSplash mount covers font, language
+  // and auth restoration (see `ready` below); no provider or navigator
+  // fallback may mount a second one. Audit item 2: a cached authenticated
+  // start must not sit through the 3.2s brand intro — AuthContext restores
+  // the session immediately, so drop the splash as soon as that restore
+  // lands. The timed intro remains only for signed-out starts, and its
+  // timer is keyed to fontsReady alone so an auth-state change landing
+  // mid-intro cannot restart/extend the same splash.
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      setShowSplash(false);
-      return undefined;
-    }
-    if (!fontsReady) return undefined;
+    if (!authLoading && isAuthenticated) setShowSplash(false);
+  }, [authLoading, isAuthenticated]);
+
+  useEffect(() => {
+    // Never gate splash timer on fonts/auth: stall would strand touches.
     const timer = setTimeout(() => setShowSplash(false), APP_INTRO_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [fontsReady, authLoading, isAuthenticated]);
+  }, []);
 
   useEffect(() => {
     trackMobileEvent('app_opened', { source: 'native_app_root' });
@@ -127,7 +166,12 @@ export const AppContent = ({ fontsReady = true } = {}) => {
     user?.user_type,
   ]);
 
-  const ready = lockModeReady && !showSplash && !authLoading && fontsReady;
+  const [bootTimedOut, setBootTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setBootTimedOut(true), 10000);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = bootTimedOut || (lockModeReady && !showSplash && !authLoading && fontsReady && Boolean(languageReady));
   const matchingLockedCall = Boolean(lockedCallId && activeCall?.callId === lockedCallId && isAuthenticated);
   return (
     <>
@@ -145,12 +189,17 @@ export const AppContent = ({ fontsReady = true } = {}) => {
       <AppNavigator />
       {isAuthenticated ? <AppUpdateIndicator /> : null}
       {isAuthenticated ? <NinCaptureModal /> : null}
-      {isAuthenticated ? <MfaCodeModal /> : null}
+      {isAuthenticated ? <GateGuard /> : null}
       <TourNavigationBridge />
       <NativeTourManager />
-      <Toast />
         </>
       )}
+      {/* MFA prompt and Toast live outside the ready branch: an MFA
+          challenge raised while the splash/locked view was up previously
+          had no modal mounted, so its promise (and the request awaiting
+          it) hung with no way to answer. */}
+      {isAuthenticated && !lockedCallId ? <MfaCodeModal /> : null}
+      {!lockedCallId ? <Toast /> : null}
       {isAuthenticated && (lockedCallId ? matchingLockedCall : lockModeReady && (ready || activeCall?.status === 'accepted')) ? <NativeCallOverlay key="active-call-overlay" lockedOnly={Boolean(lockedCallId)} /> : null}
     </>
   );
@@ -166,10 +215,11 @@ const App = () => {
 
   return (
     <AppErrorBoundary>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <TypographyProvider>
           <AuthProvider>
-            <LanguageProvider fallback={<BrandSplash fontsReady={false} />}>
+            <LanguageProvider>
               <RealtimeProvider>
                 <NotificationProvider>
                   <TourProvider>
@@ -181,6 +231,7 @@ const App = () => {
           </AuthProvider>
         </TypographyProvider>
       </SafeAreaProvider>
+      </GestureHandlerRootView>
     </AppErrorBoundary>
   );
 };

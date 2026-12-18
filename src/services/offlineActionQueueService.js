@@ -163,8 +163,14 @@ export const requestWithOfflineQueue = async ({ method, path, data, params, labe
   }
 };
 
-export const flushOfflineQueue = async () =>
-  runQueueMutation(async () => {
+// Single-flight: flush is triggered from several places (auth change,
+// network regain, banner subscribe). Without this guard every call queued
+// another full pass on the serial mutation chain — each pass can await
+// 30s-timeout requests — blocking enqueue/hydrate behind it for minutes.
+let flushInFlight = null;
+export const flushOfflineQueue = () => {
+  if (flushInFlight) return flushInFlight;
+  flushInFlight = runQueueMutation(async () => {
     if (queueSnapshot.flushing) {
       return { attempted: 0, completed: 0 };
     }
@@ -253,4 +259,6 @@ export const flushOfflineQueue = async () =>
     }
 
     return { attempted: ownedRows.length, completed };
-  });
+  }).finally(() => { flushInFlight = null; });
+  return flushInFlight;
+};

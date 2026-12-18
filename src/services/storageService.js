@@ -328,6 +328,11 @@ export const storageService = {
             'user_type', 'passport_photo_url', 'passport_photo', 'live_photo_url',
             'profile_photo_url', 'profile_photo', 'avatar_url', 'avatar',
             'photo_url', 'photo', 'picture_url', 'image_url',
+            // Gate fields: explicit nulls in a partial payload must not
+            // wipe the flags keeping NIN/payment/2FA gates on screen.
+            'identity_document_type', 'identity_verified', 'nin',
+            'nin_verified', 'registration_payment_required',
+            'totp_enabled', 'two_factor_enabled',
           ].forEach((field) => {
             if ((nextUser[field] == null || nextUser[field] === '') && current[field]) {
               nextUser[field] = current[field];
@@ -389,6 +394,7 @@ export const storageService = {
       const stale = keys.filter(
         (key) =>
           key.startsWith('rentalhub.dashboardSnapshot.') ||
+          key.startsWith('rentalhub.pendingGate.') ||
           key.startsWith('rentalhub.navState.')
       );
       if (stale.length) await AsyncStorage.multiRemove(stale);

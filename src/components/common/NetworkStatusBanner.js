@@ -37,6 +37,7 @@ const NetworkStatusBanner = () => {
   return (
     <View
       accessibilityRole="alert"
+      pointerEvents="none"
       style={styles.banner}
     >
       <Icon

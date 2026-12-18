@@ -2,13 +2,14 @@ import {AppState} from 'react-native';
 import {announceRegistrationEmail} from '../utils/registrationEmailNotice';
 import { translateUi as ui } from '../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../i18n/useInterfaceLanguage';
-import React, { createContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useState, useEffect, useMemo, useRef } from 'react';
 import { authService } from '../services/authService';
 import { biometricService } from '../services/biometricService';
 import { storageService } from '../services/storageService';
 import { unregisterPushDevice } from '../services/pushNotificationService';
 import { setOnUnauthorized } from '../services/api';
 import { subscribeNetworkStatus } from '../services/networkStatusService';
+import { gateStateService } from '../services/gateStateService';
 
 export const AuthContext = createContext();
 
@@ -28,6 +29,15 @@ const PROTECTED_USER_FIELDS = [
   'photo',
   'picture_url',
   'image_url',
+  // Gate fields: a partial /auth/me payload must never wipe the flags
+  // that keep the NIN / registration-payment / 2FA gates on screen.
+  'identity_document_type',
+  'identity_verified',
+  'nin',
+  'nin_verified',
+  'registration_payment_required',
+  'totp_enabled',
+  'two_factor_enabled',
 ];
 export const mergeUserPreservingIdentity = (current, next) => {
   if (!next || typeof next !== 'object') return current;
@@ -60,10 +70,29 @@ export const AuthProvider = ({ children }) => {
         const latest = await authService.getCurrentUser();
         if (active && latest?.success && latest.data) {
           const merged = mergeUserPreservingIdentity(userRef.current, latest.data);
-          setUser(merged);
-          await storageService.saveUser(merged);
+          // Skip no-change refreshes: this runs on every foregrounding, and
+          // a fresh user object each time re-rendered the whole tree and
+          // re-fired user-dependent dashboard effects.
+          const current = userRef.current;
+          const unchanged = current
+            && Object.keys(merged).length === Object.keys(current).length
+            && Object.keys(merged).every((key) => merged[key] === current[key]);
+          if (!unchanged) {
+            setUser(merged);
+            await storageService.saveUser(merged);
+          }
         }
       } catch (error) {
+        // An MFA 403 on foreground refresh means the gate is still owed:
+        // persist it so GateGuard re-prompts instead of the refresh
+        // silently swallowing the challenge.
+        if (/MFA|TOTP/i.test(String(error?.response?.data?.code || ''))) {
+          const code = String(error.response.data.code);
+          gateStateService.set(
+            userRef.current?.id,
+            /ENROLLMENT|NOT_ENABLED|NOT_SETUP/.test(code) ? 'mfa_enrollment' : 'mfa'
+          ).catch(() => {});
+        }
         // Audit item 5: only a terminal 401 ends the session here (api.js
         // has already invalidated it in that case). A 403 — MFA required /
         // enrolment included — and any network error keep the cached user
@@ -162,9 +191,18 @@ export const AuthProvider = ({ children }) => {
           setUser(mergeUserPreservingIdentity(cached, response.data));
           setIsAuthenticated(true);
         } else if (/MFA|TOTP/i.test(String(response?.code || ''))) {
-          // MFA gate answered without an HTTP error: keep the session and
-          // let the cached user continue; Profile completes verification.
+          // MFA gate answered without an HTTP error: keep the session,
+          // persist the gate, and let GateGuard resume verification
+          // instead of the cached dashboard quietly bypassing it.
           const userData = await storageService.getUser();
+          if (userData?.id) {
+            gateStateService.set(
+              userData.id,
+              /ENROLLMENT|NOT_ENABLED|NOT_SETUP/i.test(String(response.code))
+                ? 'mfa_enrollment'
+                : 'mfa'
+            ).catch(() => {});
+          }
           if (userData) setUser(userData);
           setIsAuthenticated(true);
         } else {
@@ -428,23 +466,29 @@ export const AuthProvider = ({ children }) => {
 
   const hasRole = (...roles) => roles.includes(user?.user_type);
 
+  // Memoised so provider re-renders do not cascade to every consumer.
+  // (The action functions close over current state/refs; they are recreated
+  // each render, so they are intentionally not memo dependencies — the
+  // value identity only needs to change when the session state does.)
+  const value = useMemo(() => ({
+    user,
+    isAuthenticated,
+    loading,
+    login,
+    register,
+    logout,
+    establishSession,
+    beginImpersonation,
+    exitImpersonation,
+    isImpersonating,
+    loginWithBiometrics,
+    updateUser,
+    hasRole,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [user, isAuthenticated, loading, isImpersonating]);
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated,
-        loading,
-        login,
-        register,
-        logout,
-        establishSession,
-        beginImpersonation,
-        exitImpersonation,
-        isImpersonating,
-        loginWithBiometrics,
-        updateUser,
-        hasRole,
-      }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

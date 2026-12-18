@@ -163,10 +163,16 @@ export const RealtimeProvider = ({ children }) => {
       } catch { /* Keep a recovered call available for the normal Answer button if connection failed. */ }
       finally { answering = false; }
     };
+    // Backup poll only: AppState 'active' and socket 'connect' already call
+    // answerFromNotification immediately when a locked answer brings the app
+    // forward. The old unconditional 1s poll hit the native bridge every
+    // second for the entire signed-in session.
+    let answerPolls = 0;
     const retryAnswer = () => {
       if (disposed) return;
-      void answerFromNotification();
-      answerTimer = setTimeout(retryAnswer, 1000);
+      if (AppState.currentState === 'active') void answerFromNotification();
+      answerPolls += 1;
+      answerTimer = setTimeout(retryAnswer, answerPolls < 30 ? 1000 : 15000);
     };
     if (nativeCalls?.getLockedAnswer && isAuthenticated) retryAnswer();
     const recoverCall = async (callId) => {
@@ -286,7 +292,10 @@ export const RealtimeProvider = ({ children }) => {
       });
       socket.on('presence:online', ({ user: onlineUser } = {}) => {
         if (!onlineUser?.id || disposed) return;
+        // No-op guard: a fresh Set on every event re-rendered every
+        // realtime consumer even when presence did not change.
         setOnlineUserIds((current) => {
+          if (current.has(String(onlineUser.id))) return current;
           const next = new Set(current);
           next.add(String(onlineUser.id));
           return next;
@@ -295,6 +304,7 @@ export const RealtimeProvider = ({ children }) => {
       socket.on('presence:offline', ({ userId } = {}) => {
         if (!userId || disposed) return;
         setOnlineUserIds((current) => {
+          if (!current.has(String(userId))) return current;
           const next = new Set(current);
           next.delete(String(userId));
           return next;

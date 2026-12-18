@@ -42,6 +42,13 @@ export const requestMfaCode = () => {
   });
 
   pending = { promise, resolve: resolveCode, reject: rejectCode, attempt };
+  // Bound the wait: if the prompt is never answered (app backgrounded,
+  // modal unmounted), the awaiting request must fail instead of hanging
+  // forever and looking like a frozen screen.
+  const timer = setTimeout(() => {
+    if (pending?.promise === promise) cancelMfaChallenge();
+  }, 10 * 60 * 1000);
+  promise.then(() => clearTimeout(timer), () => clearTimeout(timer));
   emit();
   return promise;
 };

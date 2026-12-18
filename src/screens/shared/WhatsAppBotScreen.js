@@ -31,7 +31,7 @@ const whatsappFaqData = [
   {
     id: 'list-property',
     keywords: ['list', 'listing', 'landlord', 'post', 'advertise', 'add property', 'rent out', 'lease'],
-    answer: 'To list your property, create an account and select "List a Property" from your dashboard. All listings go through a quick verification process to ensure quality and trust. Once verified, your property will be visible to thousands of potential tenants.',
+    answer: 'To list your property, create an account and select "List a Property" from My Hub. All listings go through a quick verification process to ensure quality and trust. Once verified, your property will be visible to thousands of potential tenants.',
   },
   {
     id: 'payment',
@@ -41,17 +41,17 @@ const whatsappFaqData = [
   {
     id: 'legal',
     keywords: ['legal', 'lawyer', 'attorney', 'protection', 'coverage', 'law', 'document', 'agreement', 'dispute', 'nba', 'access fee', '2000'],
-    answer: 'Paid coverage is required for private assistance requests. Check your coverage status from your dashboard; registration shows any applicable coverage fee before payment.',
+    answer: 'Paid coverage is required for private assistance requests. Check your coverage status from My Hub; registration shows any applicable coverage fee before payment.',
   },
   {
     id: 'fumigation',
     keywords: ['fumigation', 'fumigate', 'pest', 'spray', 'insect', 'treatment', 'booking', 'clean'],
-    answer: 'You can book fumigation services directly from your dashboard. Select "Book Fumigation", pick your preferred date and time, and a verified service provider will be dispatched to your property.',
+    answer: 'You can book fumigation services directly from My Hub. Select "Book Fumigation", pick your preferred date and time, and a verified service provider will be dispatched to your property.',
   },
   {
     id: 'transport',
     keywords: ['transport', 'moving', 'move', 'truck', 'delivery', 'logistics', 'shipping', 'van', 'haul'],
-    answer: 'Need to move items? You can book transport services through your dashboard. Select "Book Transport" to arrange moving for your belongings to or from your property at competitive rates.',
+    answer: 'Need to move items? You can book transport services through My Hub. Select "Book Transport" to arrange moving for your belongings to or from your property at competitive rates.',
   },
   {
     id: 'account',
@@ -338,7 +338,7 @@ const WhatsAppBotScreen = ({ navigation, embedded=false, onHumanRequest }) => {
       const match = /\b(error|failed|cannot|can.t|not work|not working|problem|issue|charged|stuck|502)\b/i.test(msg)?null:findBestMatch(msg);
       if (match) {
         botReplyWithTyping(() => {
-          const reply=isAuthenticated && ['registration','list-property'].includes(match.id)?{answer:'You are already signed in. Manage your account and available actions from your dashboard.',link:'/dashboard',linkText:'Open my dashboard'}:{...match,...({ 'find-property':{link:'/properties',linkText:'Search properties'},'registration':{link:'/register',linkText:'Create an account'},'list-property':{link:'/register',linkText:'Create an account'},'support':{link:'/support',linkText:'Open support'} }[match.id] || {})};
+          const reply=isAuthenticated && ['registration','list-property'].includes(match.id)?{answer:'You are already signed in. Manage your account and available actions from My Hub.',link:'/dashboard',linkText:'Open My Hub'}:{...match,...({ 'find-property':{link:'/properties',linkText:'Search properties'},'registration':{link:'/register',linkText:'Create an account'},'list-property':{link:'/register',linkText:'Create an account'},'support':{link:'/support',linkText:'Open support'} }[match.id] || {})};
           addBotMessage(reply.answer, reply);
           askAnythingElse();
         });

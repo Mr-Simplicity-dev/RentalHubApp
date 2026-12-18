@@ -422,7 +422,10 @@ const WelcomeModal = ({
       toValue: 1,
       useNativeDriver: true,
     });
-    animation.start();
+    // If the entrance is interrupted (app backgrounded mid-animation), the
+    // backdrop opacity could stay near 0 while this Modal keeps swallowing
+    // every touch invisibly. Always settle fully visible.
+    animation.start(() => entrance.setValue(1));
     return () => animation.stop();
   }, [entrance, reduceMotion, resumeAvailable, resumeStep, stepCount, t, visible]);
 
@@ -832,7 +835,7 @@ const CoachMarkOverlay = ({
       toValue: 1,
       useNativeDriver: true,
     });
-    animation.start();
+    animation.start(() => cardEntrance.setValue(1));
 
     return () => {
       clearTimeout(timeout);

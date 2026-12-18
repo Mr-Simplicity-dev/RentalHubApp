@@ -10,7 +10,6 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, Platform, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppText from '../components/common/AppText';
-import BrandSplash from '../components/brand/BrandSplash';
 import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -604,7 +603,7 @@ const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useU
     })}
   >
     <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: ui("Explore") }} />
-    <Tab.Screen name="DashboardTab" component={DashboardTabScreen} options={{ title: ui("My Hub") }} />
+    <Tab.Screen name="DashboardTab" component={DashboardTabScreen} options={{ title: ui("My Hub"), tabBarLabel: ui("My Hub"), tabBarAccessibilityLabel: ui("My Hub") }} />
     <Tab.Screen name="Applications" component={ApplicationsScreen} options={{ title: ui("Applications") }} />
     <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages"), tabBarBadge: unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : undefined, tabBarAccessibilityLabel: unreadMessages > 0 ? `${ui("Messages")}, ${unreadMessages}` : ui("Messages") }} />
     <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: ui("Profile"), tabBarAccessibilityLabel: ui("Profile") }} />
@@ -1231,7 +1230,11 @@ const RoleRouter = ({ userType }) => {
 const KNOWN_ROUTE_NAMES = new Set(
   'AboutUs AcceptAgentInvite AcceptLawyerInvite ActivityFeed AddProperty AdminAccounts AdminAgentAssignments AdminAppeals AdminApplicationDetail AdminApplications AdminCompliance AdminConduct AdminDashboard AdminEvidenceVerifications AdminFumigationDashboard AdminFumigationStateDashboard AdminInspections AdminLawyerInvites AdminLedger AdminMonitor AdminPool AdminProperties AdminPropertyDetail AdminPropertyRequests AdminSupportDashboard AdminTransportationDashboard AdminTransportationStateDashboard AdminUserDetail AdminUsers AdminVerifications AgentCommissionAdmin AgentDashboard AgentEarnings AgentWithdrawals AllActivity AppealCreate ApplicationDetail Applications AreaInfo Assistance AssistedRegistration Careers Cases ContactWidget ContentModeration CourtBundle DashboardTab DevicesAndSessions DiasporaDesk DisputeDetails EmailTemplateEditor Faq FinanceStateAdmins FinancialAdminDashboard FinancialCommissions FinancialControls FinancialRevenueReport FinancialTransactions FinancialWithdrawals ForgotPassword FumigationCleaningBooking FumigationCleaningBookingDetail FumigationCleaningBookings FumigationCleaningCatalog FumigationCleaningPayment FumigationCompliance FumigationLiveTracking Home HomeTab HowItWorks InternalLawyerDirectory Interview LandlordGuide LawyerDashboard LawyersDirectory LegalSupport LgaFinancialAdminDashboard LocationInfo LocationInfoLga Login MainTabs MarketingAgentDashboard MarketingBuilder MarketingOps Messages ModerationHub MyAppeals MyDamageReports MyDisputes MyProperties MyStaffIdentity NativeTools NigeriaPage Notifications PayRentOnBehalf PaymentHistory PlatformRatings Pricing Privacy PrivacyData Profile ProfileTab PropertyAlertRequest PropertyDetail PropertyList PropertyProtection PublicInfo PublicSurvey RecruitmentAdmin RecruitmentApplication RefundRequest RefundRequests Register RegistrationPayment RentCalculator RentCalculatorFeesAdmin RentSavingsAdmin RentSavingsDashboard RentSavingsSetupFees RequestRentHelp ResetPassword SavedProperties SavingsGoalCreate SavingsGoalDetail SavingsGoalList SecurityDevices SeoTools ServiceBookings ServiceOperationsDashboard ServiceTrackingCentre Settings StaffIdentityManagement StateAdminDashboard StateAdminFinance StateAdminMigrations StateLawyerDashboard StateMigration Subscribe SubscribedProperties SuperAdminDashboard SuperAdminFumigationDashboard SuperAdminSeo SuperAdminSeoNested SuperAdminSupportGovernance SuperAdminTransportationDashboard SuperFinancialAdminDashboard SuperLawyerDashboard Support SupportLanguage SupportTicketDetail SupportTickets Survey SurveyAnalytics TenancyAgreementDetail TenancyAgreements Terms TourAnalytics TransportWorkspace TransportationBooking TransportationBookingDetail TransportationBookings TransportationLiveTracking TransportationPayment UnknownRole VerificationStatus VerifyCase VerifyCaseAlias VerifyEmail VerifyEmailAuthToken VerifyEmailToken VerifyPhone VerifyStaff VerifyStaffDetail VoiceMonitor Welcome WhatsAppBot WhatsAppSupport WhatsappMarketing ZonalDashboard ZonalFinancialAdminDashboard ZonalLawyerDashboard ZonalList'.split(' ')
 );
-const RISKY_RESTORED_TOP = /(Detail|Payment|Token|Survey|Checkout|Verify)/;
+// The compulsory Survey screen reloads its state from the server (plus
+// the on-device answers draft), so a restored Survey top safely resumes
+// the gate where the user stopped; popping it to the dashboard was a
+// gate bypass after process death. PublicSurvey still pops.
+const RISKY_RESTORED_TOP = /(Detail|Payment|Token|Checkout|Verify)/;
 const sanitizeRestoredNavState = (state) => {
   if (!state || !Array.isArray(state.routes) || !state.routes.length) return undefined;
   const routes = [];
@@ -1255,7 +1258,11 @@ const sanitizeRestoredNavState = (state) => {
     }
     routes.push(nextRoute);
   }
-  while (routes.length > 1 && RISKY_RESTORED_TOP.test(routes[routes.length - 1].name)) {
+  while (
+    routes.length > 1 &&
+    (RISKY_RESTORED_TOP.test(routes[routes.length - 1].name) ||
+      routes[routes.length - 1].name === 'PublicSurvey')
+  ) {
     routes.pop();
   }
   const index = Math.min(
@@ -1297,9 +1304,14 @@ const AppNavigator = () => {
     (async () => {
       try {
         // A deep/payment-return link must win over a restored stack.
-        const [raw, initialUrl] = await Promise.all([
-          AsyncStorage.getItem(persistNavState),
-          Linking.getInitialURL().catch(() => null),
+        // Time-boxed: navStateReady holds a full-screen splash, so a
+        // stalled storage/link read must not hang the app on it.
+        const [raw, initialUrl] = await Promise.race([
+          Promise.all([
+            AsyncStorage.getItem(persistNavState),
+            Linking.getInitialURL().catch(() => null),
+          ]),
+          new Promise((resolve) => setTimeout(() => resolve([null, null]), 3000)),
         ]);
         if (!cancelled && raw && !initialUrl) {
           const parsed = JSON.parse(raw);
@@ -1408,7 +1420,9 @@ const AppNavigator = () => {
   }, []);
 
   if (!navStateReady) {
-    return <BrandSplash showProgressPercent={false} />;
+    // Plain navy continuity only: AppContent already showed the one
+    // splash, so nav-state restoration must not mount a second one.
+    return <View style={{ flex: 1, backgroundColor: colors.navy }} />;
   }
 
   return (
@@ -1421,7 +1435,7 @@ const AppNavigator = () => {
       linking={linkingConfig}
       initialState={initialNavState}
       onStateChange={handleNavStateChange}
-      fallback={<BrandSplash showProgressPercent={false} />}>
+      fallback={<View style={{ flex: 1, backgroundColor: colors.navy }} />}>
       {isAuthenticated ? user?.registration_payment_required ? <Stack.Navigator screenOptions={{headerShown:false}}><Stack.Screen name="RegistrationPayment" component={RegistrationPaymentScreen}/></Stack.Navigator> : <RoleRouter userType={user?.user_type} /> : <GuestStack />}
     </NavigationContainer>
   );

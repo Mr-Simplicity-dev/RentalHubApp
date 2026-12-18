@@ -14,6 +14,7 @@ import {
 } from '../../components/common/PremiumLayout';
 import { surveyService } from '../../services/surveyService';
 import { surveyAnswersDraft } from '../../services/surveyDraftStorage';
+import { surveyGateRequired } from '../../services/gateState.cjs';
 import { getErrorMessage } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
@@ -37,6 +38,34 @@ const SurveyScreen = ({ navigation, route }) => {
   const latestSaveRef = useRef({ id: null, answers: null });
   const saveQueueRef = useRef(Promise.resolve());
   const submittingRef = useRef(false);
+  // Compulsory-gate lock: while the server still requires this gate the
+  // screen cannot be left (header back, Android back, swipe, or a
+  // background/restart restore landing here). allowLeaveRef is set only
+  // after the server confirms the gate step is complete.
+  const allowLeaveRef = useRef(false);
+  const gateActiveRef = useRef(Boolean(route?.params?.gate));
+  useEffect(() => {
+    if (status) {
+      gateActiveRef.current = surveyGateRequired(status);
+      // Voluntary continuation (Part A done, no chunk gate) keeps its
+      // back button; only the compulsory gate locks the screen.
+      navigation.setOptions({
+        headerBackVisible: !gateActiveRef.current,
+        gestureEnabled: !gateActiveRef.current,
+      });
+    }
+  }, [status, navigation]);
+  useEffect(() => {
+    if (gateActiveRef.current) {
+      navigation.setOptions({ headerBackVisible: false, gestureEnabled: false });
+    }
+    const unsubscribe = navigation.addListener('beforeRemove', (event) => {
+      if (gateActiveRef.current && !allowLeaveRef.current) {
+        event.preventDefault();
+      }
+    });
+    return unsubscribe;
+  }, [navigation]);
   const saveAnswers = (id, snapshot) => {
     const next = saveQueueRef.current.catch(() => {}).then(async () => {
       const result = await surveyService.save({ response_id: id, answers: snapshot, consent_flags: {} });
@@ -101,6 +130,7 @@ const SurveyScreen = ({ navigation, route }) => {
       const st = statusRes?.data || {};
       setStatus(st);
       if (st.completed || st.exempt) {
+        allowLeaveRef.current = true;
         setPhase('info');
         return;
       }
@@ -144,12 +174,16 @@ const SurveyScreen = ({ navigation, route }) => {
       }
 
       if (stage === 'gate' && partADone) {
+        allowLeaveRef.current = true;
         setPhase('info');
         return;
       }
 
       if (remaining.length === 0) {
         if (!partADone) {
+          // No gate questions remain to answer; leaving is allowed and
+          // the dashboard/GateGuard re-checks the server status.
+          allowLeaveRef.current = true;
           setPhase('info');
         } else {
           finishSurvey(response.id, savedAnswers);
@@ -238,7 +272,7 @@ const SurveyScreen = ({ navigation, route }) => {
     setBusy(true);
     try {
       await persist();
-      if (status?.chunk?.gate && !screenedOut) { void surveyAnswersDraft.clear(responseId); navigation.goBack(); return; }
+      if (status?.chunk?.gate && !screenedOut) { void surveyAnswersDraft.clear(responseId); allowLeaveRef.current = true; navigation.goBack(); return; }
       if (status && !status.part_a_done) {
         // completing the part A gate
         const completeRes = await surveyService.completePartA(responseId);
@@ -247,9 +281,11 @@ const SurveyScreen = ({ navigation, route }) => {
           await surveyService.complete(responseId, elapsedSeconds());
         }
         setStatus((prev) => ({ ...prev, part_a_done: true }));
+        allowLeaveRef.current = true;
         setPhase(screenedOut?'finished':'partADone');
       } else {
         await surveyService.complete(responseId, elapsedSeconds());
+        allowLeaveRef.current = true;
         setPhase('finished');
       }
     } catch (err) {
@@ -284,6 +320,7 @@ const SurveyScreen = ({ navigation, route }) => {
       await saveAnswers(rid, savedAnswers);
       await surveyService.complete(rid, elapsedSeconds());
       void surveyAnswersDraft.clear(rid);
+      allowLeaveRef.current = true;
       setPhase('finished');
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Could not save the survey. Your answers are still on this screen. Please retry.'));
@@ -319,7 +356,7 @@ const SurveyScreen = ({ navigation, route }) => {
               ? ui('Your account is not required to complete the survey.')
               : ui('There is no active survey for you right now.')
         }
-        actionLabel={ui("Back to dashboard")}
+        actionLabel={ui("Back to My Hub")}
         onAction={() => navigation.goBack()}
       />
     );
@@ -333,9 +370,9 @@ const SurveyScreen = ({ navigation, route }) => {
         message={
           screenedOut
             ? 'Based on your answers, you do not need to continue the survey. Thank you!'
-            : 'Thanks! You can continue the rest of the survey now or later from your dashboard.'
+            : 'Thanks! You can continue the rest of the survey now or later from My Hub.'
         }
-        actionLabel={screenedOut ? ui("Back to dashboard") : ui("Continue survey")}
+        actionLabel={screenedOut ? ui("Back to My Hub") : ui("Continue survey")}
         onAction={() => (screenedOut ? navigation.goBack() : continueToFull())}
       />
     );
@@ -347,7 +384,7 @@ const SurveyScreen = ({ navigation, route }) => {
         icon="ribbon-outline"
         title={ui("Survey completed")}
         message={ui("Thank you for your time — your responses have been saved.")}
-        actionLabel={ui("Back to dashboard")}
+        actionLabel={ui("Back to My Hub")}
         onAction={() => navigation.goBack()}
       />
     );
