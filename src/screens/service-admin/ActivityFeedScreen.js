@@ -1,7 +1,7 @@
 
 
-import React, { useCallback, useLayoutEffect, useState } from 'react';
-import {FlatList, StyleSheet, TouchableOpacity, View} from 'react-native';
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import {FlatList, StyleSheet, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import { supportService } from '../../services/supportService';
 import { colors, spacing, typography, typeScale } from '../../theme';
@@ -14,6 +14,7 @@ const ActivityFeedScreen = ({ navigation, route }) => {
   const allMode = route?.params?.all === true;
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: navigation.canGoBack() });
@@ -24,15 +25,21 @@ const ActivityFeedScreen = ({ navigation, route }) => {
     try {
       const fn = allMode ? supportService.getAllActivity : supportService.getActivity;
       const res = await fn();
-      if (res.success) setLogs(res.data || []);
+      if (res.success) { setLogs(res.data || []); setLoadError(false); }
+      else setLoadError(true);
     } catch (err) {
+      setLoadError(true);
       Toast.show({ type: 'error', text1: "Failed", text2: getErrorMessage(err) });
     } finally {
       setLoading(false);
     }
   }, [allMode]);
 
-  useState(() => { load(); });
+  useEffect(() => {
+    load();
+    const unsubscribe = navigation.addListener('focus', load);
+    return unsubscribe;
+  }, [load, navigation]);
 
   const formatDate = (d) => {
     if (!d) return '';
@@ -64,14 +71,13 @@ const ActivityFeedScreen = ({ navigation, route }) => {
   return (
     <View style={styles.container}>
       <AppText style={styles.title}>{allMode ? "All Activity" : "Activity Feed"}</AppText>
-      <TouchableOpacity onPress={load} style={styles.refresh}><AppText>{"Refresh"}</AppText></TouchableOpacity>
       <FlatList
         data={logs}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item, index) => String(item.id ?? index)}
         renderItem={renderItem}
         refreshing={loading}
         onRefresh={load}
-        ListEmptyComponent={<AppText style={styles.empty}>{"No activity logs found"}</AppText>}
+        ListEmptyComponent={<AppText style={styles.empty}>{loading ? "Loading activity…" : loadError ? "Could not load activity. Reconnect and pull to refresh." : "No activity logs found"}</AppText>}
       />
     </View>
   );

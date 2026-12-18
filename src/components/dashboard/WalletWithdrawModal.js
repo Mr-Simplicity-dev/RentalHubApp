@@ -52,6 +52,7 @@ const WalletWithdrawModal = ({
   const [consentChecked, setConsentChecked] = useState(false);
   const [showBankPicker, setShowBankPicker] = useState(false);
   const [bankSuggestions, setBankSuggestions] = useState([]);
+  const [visibleHistory, setVisibleHistory] = useState(5);
 
   useEffect(() => {
     if (!visible) return;
@@ -223,18 +224,24 @@ const WalletWithdrawModal = ({
                 <View style={[styles.balanceCard, styles.balanceCardGreen]}>
                   <AppText style={styles.balanceLabel}>{ui("Available to Withdraw")}</AppText>
                   <AppText style={styles.balanceValue}>
-                    ₦{Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}
+                    {landlordWallet.available_to_withdraw == null ? '—' : `₦${Number(landlordWallet.available_to_withdraw).toLocaleString()}`}
                   </AppText>
                 </View>
                 <View style={[styles.balanceCard, styles.balanceCardAmber]}>
                   <AppText style={styles.balanceLabel}>{ui("Pending (14-day hold)")}</AppText>
                   <AppText style={styles.balanceValue}>
-                    ₦{Number(landlordWallet.pending_balance || 0).toLocaleString()}
+                    {landlordWallet.pending_balance == null ? '—' : `₦${Number(landlordWallet.pending_balance).toLocaleString()}`}
                   </AppText>
                 </View>
               </View>
             ) : (
-              <ActivityIndicator color="#0284c7" />
+              <View style={styles.balanceCard}>
+                <AppText style={styles.balanceLabel}>{ui("Available to Withdraw")}</AppText>
+                <AppText style={styles.balanceValue}>—</AppText>
+                <AppText style={styles.balanceNote}>
+                  {ui('Balance unavailable right now. Reconnect to refresh it.')}
+                </AppText>
+              </View>
             )}
 
             {propertyFeeReserve?.reserve_required &&
@@ -296,6 +303,11 @@ const WalletWithdrawModal = ({
                     <Icon name="chevron-forward" size={18} color="#0284c7" />
                   </TouchableOpacity>
                 ))}
+                {visibleHistory < withdrawHistory.length ? (
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleHistory((count) => count + 8)} style={styles.moreButton}>
+                    <AppText style={styles.switchText}>{ui('More')}</AppText>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             ) : null}
 
@@ -338,17 +350,19 @@ const WalletWithdrawModal = ({
               }
             />
 
-            <TouchableOpacity style={styles.switchLink} onPress={onSwitchToFund}>
-              <AppText style={styles.switchText}>{ui("Need to fund wallet first? Open Fund Wallet")}</AppText>
-            </TouchableOpacity>
+            {onSwitchToFund ? (
+              <TouchableOpacity style={styles.switchLink} onPress={onSwitchToFund}>
+                <AppText style={styles.switchText}>{ui("Need to fund wallet first? Open Fund Wallet")}</AppText>
+              </TouchableOpacity>
+            ) : null}
 
             {withdrawHistory.length > 0 ? (
               <View style={styles.historySection}>
                 <AppText style={styles.historyTitle}>{ui("Recent Withdrawals")}</AppText>
-                {withdrawHistory.slice(0, 5).map((item) => (
+                {withdrawHistory.slice(0, visibleHistory).map((item) => (
                   <View key={String(item.id)} style={styles.historyItem}>
                     <AppText style={styles.historyAmount}>
-                      ₦{Number(item.amount || 0).toLocaleString()}
+                      {item.amount == null ? '—' : `₦${Number(item.amount).toLocaleString()}`}
                     </AppText>
                     <AppText style={styles.historyMeta}>
                       {item.status || ui("pending")} · {item.bank_name || ui("Bank")}
@@ -415,6 +429,8 @@ const styles = StyleSheet.create({
   landlordGrid: { flexDirection: 'row', gap: 10 },
   balanceLabel: { fontFamily: typography.semibold, color: '#475569', fontSize: typeScale.xs, lineHeight: 18 },
   balanceValue: { fontFamily: typography.bold, color: colors.ink, fontSize: typeScale.lg, lineHeight: 28, marginTop: 4 },
+  balanceNote: { color: '#475569', fontSize: typeScale.xs, lineHeight: 18, marginTop: 4 },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   warningCard: {
     flexDirection: 'row',
     gap: 8,

@@ -12,10 +12,11 @@ import { paymentService } from '../../services/paymentService';
 import { getErrorMessage, pickList } from '../../utils/http';
 
 import AppText from '../../components/common/AppText';
-const TenancyGracePanel = ({ userType = 'tenant' }) => {
+const TenancyGracePanel = ({ userType }) => {
   useInterfaceLanguage();
-  const isTenant = userType === 'tenant';
-  const isLandlord = userType === 'landlord';
+  const normalizedUserType = String(userType || '').trim().toLowerCase();
+  const isTenant = normalizedUserType === 'tenant' || normalizedUserType === 'user';
+  const isLandlord = normalizedUserType === 'landlord';
 
   const [loading, setLoading] = useState(false);
   const [eligiblePayments, setEligiblePayments] = useState([]);
@@ -36,6 +37,9 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
   });
   const [rejectNote, setRejectNote] = useState('');
   const [activeRequestId, setActiveRequestId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [visibleMyRequests, setVisibleMyRequests] = useState(8);
+  const [visibleLandlordRequests, setVisibleLandlordRequests] = useState(8);
 
   const loadTenantData = async () => {
     try {
@@ -46,7 +50,9 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
       ]);
       setEligiblePayments(pickList(eligibleRes, ['data']) || []);
       setMyRequests(pickList(historyRes, ['data']) || []);
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: ui("Grace period"),
@@ -62,7 +68,9 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
       setLoading(true);
       const response = await paymentService.getLandlordGraceRequests(landlordFilter);
       setLandlordRequests(pickList(response, ['data']) || []);
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: ui("Grace requests"),
@@ -170,6 +178,11 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
   return (
     <View style={styles.wrap}>
       <AppText style={styles.heading}>{ui("Tenancy Grace Period")}</AppText>
+      {loadError ? (
+        <AppText style={styles.loadError}>
+          {ui('Could not load grace information. Showing what is already here; reconnect and refresh.')}
+        </AppText>
+      ) : null}
 
       {isTenant ? (
         <>
@@ -213,12 +226,17 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
           {myRequests.length > 0 ? (
             <>
               <AppText style={styles.sectionTitle}>{ui("Your requests")}</AppText>
-              {myRequests.map((item) => (
+              {myRequests.slice(0, visibleMyRequests).map((item) => (
                 <View key={item.id} style={styles.card}>
                   <AppText style={styles.cardTitle}>{item.property_title || ui("Property")}</AppText>
                   <AppText style={styles.meta}>{ui("Status: ")}{item.status}</AppText>
                 </View>
               ))}
+              {visibleMyRequests < myRequests.length ? (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleMyRequests((count) => count + 8)} style={styles.moreButton}>
+                  <AppText style={styles.link}>{ui('More')}</AppText>
+                </TouchableOpacity>
+              ) : null}
             </>
           ) : null}
 
@@ -257,7 +275,7 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
             ))}
           </View>
           <Button title={ui("Refresh")} onPress={loadLandlordData} loading={loading} />
-          {landlordRequests.map((item) => (
+          {landlordRequests.slice(0, visibleLandlordRequests).map((item) => (
             <View key={item.id} style={styles.card}>
               <AppText style={styles.cardTitle}>
                 {item.tenant_name || ui("Tenant")} · {item.property_title || ui("Property")}
@@ -298,24 +316,29 @@ const TenancyGracePanel = ({ userType = 'tenant' }) => {
                     onChangeText={setRejectNote}
                   />
                   <View style={styles.row}>
-                    <TouchableOpacity onPress={() => respondLandlord(item.id, 'approve')}>
+                    <TouchableOpacity style={styles.actionButton} accessibilityRole="button" accessibilityLabel={ui('Approve')} onPress={() => respondLandlord(item.id, 'approve')}>
                       <AppText style={styles.link}>{ui("Approve")}</AppText>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => respondLandlord(item.id, 'reject')}>
+                    <TouchableOpacity style={styles.actionButton} accessibilityRole="button" accessibilityLabel={ui('Reject')} onPress={() => respondLandlord(item.id, 'reject')}>
                       <AppText style={styles.danger}>{ui("Reject")}</AppText>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => setActiveRequestId(null)}>
+                    <TouchableOpacity style={styles.actionButton} accessibilityRole="button" accessibilityLabel={ui('Cancel')} onPress={() => setActiveRequestId(null)}>
                       <AppText style={styles.meta}>{ui("Cancel")}</AppText>
                     </TouchableOpacity>
                   </View>
                 </>
               ) : (
-                <TouchableOpacity onPress={() => setActiveRequestId(item.id)}>
+                <TouchableOpacity style={styles.actionButton} accessibilityRole="button" accessibilityLabel={ui('Review')} onPress={() => setActiveRequestId(item.id)}>
                   <AppText style={styles.link}>{ui("Review")}</AppText>
                 </TouchableOpacity>
               )}
             </View>
           ))}
+          {visibleLandlordRequests < landlordRequests.length ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleLandlordRequests((count) => count + 8)} style={styles.moreButton}>
+              <AppText style={styles.link}>{ui('More')}</AppText>
+            </TouchableOpacity>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -363,7 +386,10 @@ const styles = StyleSheet.create({
   chipText: { fontSize: typeScale.xs, lineHeight: 18, color: '#334155' },
   chipTextActive: { color: '#fff' },
   row: { flexDirection: 'row', gap: 12, marginTop: 8, flexWrap: 'wrap' },
+  actionButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
   link: { color: '#2563eb', fontWeight: '600' },
+  loadError: { color: '#b45309', fontSize: typeScale.xs, lineHeight: 18, marginTop: 6 },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   danger: { color: '#dc2626', fontWeight: '600' },
 });
 

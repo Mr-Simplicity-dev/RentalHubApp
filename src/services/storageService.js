@@ -312,9 +312,33 @@ export const storageService = {
   },
 
   saveUser: async (user) => {
-    if (user) {
-      await serialize(() => saveSecureValue(SECURE_RECORDS.user, JSON.stringify(user)));
-    }
+    if (!user) return;
+    await serialize(async () => {
+      // Same-account partial saves must not wipe role/avatar fields.
+      let nextUser = user;
+      try {
+        const serialized = await readSecureValue(
+          SECURE_RECORDS.user,
+          (value) => Boolean(parseStoredObject(value))
+        );
+        const current = parseStoredObject(serialized);
+        if (current && (user.id == null || String(user.id) === String(current.id))) {
+          nextUser = { ...current, ...user };
+          [
+            'user_type', 'passport_photo_url', 'passport_photo', 'live_photo_url',
+            'profile_photo_url', 'profile_photo', 'avatar_url', 'avatar',
+            'photo_url', 'photo', 'picture_url', 'image_url',
+          ].forEach((field) => {
+            if ((nextUser[field] == null || nextUser[field] === '') && current[field]) {
+              nextUser[field] = current[field];
+            }
+          });
+        }
+      } catch {
+        nextUser = user;
+      }
+      await saveSecureValue(SECURE_RECORDS.user, JSON.stringify(nextUser));
+    });
   },
 
   getUser: () => serialize(async () => {
@@ -358,6 +382,19 @@ export const storageService = {
   clearAll: () => serialize(async () => {
     await Promise.allSettled(Object.values(SECURE_RECORDS).map(clearSecureRecord));
     await storageService.clearCsrfToken();
+    // Cached dashboards and restored navigation belong to the signed-out
+    // account; they must not remain on a shared device for the next login.
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const stale = keys.filter(
+        (key) =>
+          key.startsWith('rentalhub.dashboardSnapshot.') ||
+          key.startsWith('rentalhub.navState.')
+      );
+      if (stale.length) await AsyncStorage.multiRemove(stale);
+    } catch {
+      // Best-effort cleanup only.
+    }
     legacyUserMigrationComplete = false;
   }),
 

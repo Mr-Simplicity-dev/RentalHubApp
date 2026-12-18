@@ -2,10 +2,6 @@ import { NativeModules, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { messageService } from './messageService';
 import { notificationService } from './notificationService';
-import {
-  getAppSettings,
-  subscribeAppSettings,
-} from './appSettingsService';
 import { trackMobileEvent } from './mobileDiagnosticsService';
 
 // Badge semantics (audit 2026-12-18, items 14-16):
@@ -145,7 +141,6 @@ export const clearAppIconBadge = () => clearAppIconBadgeInternal();
 export const syncAppIconBadge = async (reason = 'manual') => {
   const version = sessionVersion;
   const refresh = ++refreshVersion;
-  const settings = await getAppSettings();
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
   const counts = await fetchUnreadActivityCount();
   if (version !== sessionVersion || refresh !== refreshVersion) return { stale: true };
@@ -163,14 +158,9 @@ export const syncAppIconBadge = async (reason = 'manual') => {
       unread_notifications: counts.unreadNotifications,
     });
   }
-  return settings.notificationBadges === false ? { ...counts, disabled: true } : counts;
+  return counts;
 };
 
-export const subscribeBadgeSettings = () =>
-  subscribeAppSettings((settings) => {
-    if (settings.notificationBadges === false) {
-      clearAppIconBadge().catch(() => {});
-    } else {
-      syncAppIconBadge('settings_enabled').catch(() => {});
-    }
-  });
+// The app-icon badge toggle is gone (there is no app-icon badge to toggle).
+// Kept as a no-op export for existing callers; returns an unsubscribe.
+export const subscribeBadgeSettings = () => () => {};

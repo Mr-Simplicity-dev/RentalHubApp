@@ -38,6 +38,8 @@ const WorkspaceCard = ({ item, groupTitle }) => {
     aliases: item.aliases,
     icon: item.icon,
     onPress: item.onPress,
+    id: item.id ?? item.tourTarget,
+    destination: item.destination ?? item.id ?? item.tourTarget,
   });
   const Container = item.onPress ? TouchableOpacity : View;
 
@@ -66,7 +68,7 @@ const WorkspaceCard = ({ item, groupTitle }) => {
 // A board with only a handful of cards is never collapsed.
 const WorkspaceBoard = ({
   groups = [],
-  collapsible = false,
+  collapsible = true,
   // Kept for caller compatibility; the sequence count below supersedes the
   // old whole-groups reveal.
   visibleGroups = 1,
@@ -111,7 +113,8 @@ const WorkspaceBoard = ({
       {!hasSearchProvider ? (
         <DashboardSearch
           items={flatItems.map((item, index) => ({
-            id: stableKey(item, 'workspace', index),
+            id: item.id ?? item.tourTarget ?? stableKey(item, 'workspace', index),
+            destination: item.destination ?? item.id ?? item.tourTarget,
             label: item.label,
             subLabels: item.subLabels,
             aliases: item.aliases,
@@ -121,15 +124,19 @@ const WorkspaceBoard = ({
         />
       ) : null}
       {hasSearchProvider
-        ? flatItems.slice(shownCount).map((item, index) => (
+        ? groups.flatMap((group) => (group.items || []).map((item) => ({ group, item })))
+            .slice(shownCount)
+            .map(({ group, item }, index) => (
             <DashboardSearchRegistrar
-              key={`search-${stableKey(item, 'workspace', shownCount + index)}`}
+              key={`search-${stableKey(item, group.title, shownCount + index)}`}
               item={{
                 label: item.label,
-                subLabels: item.subLabels,
+                subLabels: [group.title, ...(item.subLabels || [])],
                 aliases: item.aliases,
                 icon: item.icon,
                 onPress: item.onPress,
+                id: item.id ?? item.tourTarget,
+                destination: item.destination ?? item.id ?? item.tourTarget,
               }}
             />
           ))

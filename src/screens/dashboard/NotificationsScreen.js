@@ -12,7 +12,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { notificationService } from '../../services/notificationService';
 import { syncAppIconBadge } from '../../services/appBadgeService';
-import useUnreadActivity from '../../hooks/useUnreadActivity';
 import { isPropertyRequestQueueNotification, openNotificationDestination, openNotificationLink } from '../../navigation/navigationRef';
 import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
 import { colors, radius, typography, typeScale } from '../../theme';
@@ -25,14 +24,13 @@ const notificationVisual = (type = '') => {
   const value = String(type).toLowerCase();
   if (value === 'missed_call') return { icon: 'call-outline', color: colors.danger, bg: '#FFF0EF' };
   if (value.includes('payment')) return { icon: 'card-outline', color: '#A66B00', bg: '#FFF3D6' };
-  if (value.includes('message')) return { icon: 'chatbubble-outline', color: colors.blue, bg: colors.surfaceBlue };
+  if (value.includes('message')) return { icon: 'mail-outline', color: colors.blue, bg: colors.surfaceBlue };
   if (value.includes('application')) return { icon: 'document-text-outline', color: '#D97706', bg: '#FFF7E6' };
   if (value.includes('verification')) return { icon: 'shield-checkmark-outline', color: colors.success, bg: '#EAF9F2' };
   return { icon: 'notifications-outline', color: colors.blue, bg: colors.surfaceBlue };
 };
 
 const NotificationsScreen = ({ navigation, route }) => {
-  const { unreadMessages } = useUnreadActivity();
   const interfaceLanguage = useInterfaceLanguage();
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState('');
@@ -43,6 +41,7 @@ const NotificationsScreen = ({ navigation, route }) => {
     [items, query, interfaceLanguage],
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [historyRequest, setHistoryRequest] = useState(null);
@@ -67,7 +66,9 @@ const NotificationsScreen = ({ navigation, route }) => {
     try {
       const response = await notificationService.getNotifications();
       setItems(pickList(response, ['data', 'notifications']));
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: ui("Could not load notifications"),
@@ -81,7 +82,10 @@ const NotificationsScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     loadNotifications();
-  }, []);
+    const unsubscribe = navigation.addListener('focus', () => loadNotifications({ refresh: true }));
+    return unsubscribe;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation]);
 
   const markOne = async (item) => {
     if (item.is_read || busyId) return;
@@ -269,11 +273,6 @@ const NotificationsScreen = ({ navigation, route }) => {
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={
           <>
-          {unreadMessages > 0 && <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui("Unread messages") + ': ' + unreadMessages + '. ' + ui('Open your inbox to read your messages.')} onPress={() => openNotificationDestination({screen:'Messages'})} style={[styles.card, styles.cardUnread]}>
-            <View style={[styles.itemIcon, { backgroundColor: colors.surfaceBlue }]}><Icon name="mail-unread-outline" size={20} color={colors.blue} /></View>
-            <View style={styles.cardBody}><AppText style={styles.cardTitle}>{ui('Unread messages')}: {unreadMessages}</AppText><AppText style={styles.cardMessage}>{ui('Open your inbox to read your messages.')}</AppText></View>
-            <Icon name="chevron-forward" size={20} color={colors.blue} />
-          </TouchableOpacity>}
           {!loading && items.length ? (
             <AppText style={styles.summary}>
               {unreadCount ? ui("{value0} unread update{value1}", {value0: (unreadCount), value1: (unreadCount === 1 ? '' : ui("s"))}) : ui("You’re all caught up")}
@@ -294,8 +293,8 @@ const NotificationsScreen = ({ navigation, route }) => {
               <View style={styles.emptyIcon}>
                 <Icon name="notifications-off-outline" size={31} color={colors.blue} />
               </View>
-              <AppText style={styles.emptyTitle}>{unreadMessages > 0 ? ui('No other updates') : ui("Quiet for now")}</AppText>
-              <AppText style={styles.emptyText}>{ui("Important property, payment and account updates will appear here.")}</AppText>
+              <AppText style={styles.emptyTitle}>{loadError ? ui('Could not load notifications') : ui("Quiet for now")}</AppText>
+              <AppText style={styles.emptyText}>{loadError ? ui('Reconnect and pull to refresh. Your notifications have not been marked read.') : ui("Important property, payment and account updates will appear here.")}</AppText>
             </View>
           )
         }

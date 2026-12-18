@@ -1,7 +1,7 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {ActivityIndicator, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, StyleSheet, TouchableOpacity, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import { propertyService } from '../../services/propertyService';
 import { getErrorMessage, pickList } from '../../utils/http';
@@ -28,6 +28,8 @@ const LocationInfoScreen = ({ navigation, route }) => {
   const [locations, setLocations] = useState([]);
   const [popular, setPopular] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [visibleAreas, setVisibleAreas] = useState(8);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: navigation.canGoBack() });
@@ -42,7 +44,9 @@ const LocationInfoScreen = ({ navigation, route }) => {
       ]);
       setLocations(pickList(optionsRes, ['data', 'locations']));
       setPopular(pickList(popularRes, ['data', 'locations']));
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: ui("Locations unavailable"),
@@ -85,19 +89,20 @@ const LocationInfoScreen = ({ navigation, route }) => {
       <MetricGrid>
         <MetricCard
           label={ui("States")}
-          value={locations.length || '-'}
+          value={locations.length || (loading || loadError ? '—' : 0)}
           icon="map-outline"
           color={colors.blue}
         />
         <MetricCard
           label={ui("Local areas")}
-          value={lgas.length || popular.length || '-'}
+          value={(selectedState ? lgas.length : popular.length) || (loading || loadError ? '—' : 0)}
           icon="navigate-outline"
           color="#B7791F"
         />
       </MetricGrid>
 
       <DashboardSection title={ui("Search this location")}>
+        {(navigation.getState?.()?.routeNames || []).includes('PropertyList') ? (
         <ActionRow
           title={ui("Browse properties in {value0}", {value0: (locationTitle)})}
           subtitle={ui("Open native property search and apply filters from there.")}
@@ -108,17 +113,20 @@ const LocationInfoScreen = ({ navigation, route }) => {
             area: areaSlug ? String(areaSlug).replace(/-/g, ' ') : undefined,
           })}
         />
+        ) : null}
+        {(navigation.getState?.()?.routeNames || []).includes('PropertyAlertRequest') ? (
         <ActionRow
           title={ui("Submit property request")}
           subtitle={ui("Tell RentalHub what you want in this area.")}
           icon="megaphone-outline"
           onPress={() => navigation.navigate('PropertyAlertRequest')}
         />
+        ) : null}
       </DashboardSection>
 
       <DashboardSection title={selectedState ? ui("Areas in {value0}", {value0: (stateName)}) : ui("Popular locations")}>
         {loading && !locations.length ? <ActivityIndicator color={colors.blue} /> : null}
-        {(selectedState ? lgas : popular).slice(0, 12).map((item, index) => {
+        {(selectedState ? lgas : popular).slice(0, visibleAreas).map((item, index) => {
           const label =
             item.lga_name ||
             item.city ||
@@ -137,8 +145,13 @@ const LocationInfoScreen = ({ navigation, route }) => {
             </View>
           );
         })}
+        {visibleAreas < (selectedState ? lgas : popular).length ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleAreas((count) => count + 8)} style={styles.moreButton}>
+            <AppText style={styles.moreText}>{ui('More')}</AppText>
+          </TouchableOpacity>
+        ) : null}
         {!loading && !(selectedState ? lgas : popular).length ? (
-          <AppText style={styles.empty}>{ui("No detailed areas are available yet.")}</AppText>
+          <AppText style={styles.empty}>{loadError ? ui('Could not load locations. Reconnect and refresh.') : ui("No detailed areas are available yet.")}</AppText>
         ) : null}
       </DashboardSection>
     </DashboardScreen>
@@ -167,6 +180,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 4,
   },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  moreText: { color: colors.blue, fontFamily: typography.semibold },
   empty: {
     color: colors.muted,
     fontFamily: typography.regular,

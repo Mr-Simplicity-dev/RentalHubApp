@@ -41,9 +41,9 @@ export default function NationalSupportReports({ role }) {
   return (
     <DashboardSection title="Download reports" subtitle="Choose a report to save or share as a CSV file.">
       {Object.entries(QUICK_REPORTS).map(([key, report]) => (
-        <ActionRow key={key} title={report.label} icon="download-outline" onPress={() => void download(key)} />
+        <ActionRow key={key} id={`national-report-${key}`} destination={`national-report-${key}`} title={report.label} icon="download-outline" disabled={busy} onPress={() => void download(key)} />
       ))}
-      <ActionRow title={showCustom ? 'Hide custom report' : 'Custom report'} icon="options-outline"
+      <ActionRow id="national-report-custom" destination="national-report-custom" title={showCustom ? 'Hide custom report' : 'Custom report'} icon="options-outline"
         onPress={() => setShowCustom(!showCustom)} />
       {showCustom && (
         <View style={{ marginTop: 12 }}>

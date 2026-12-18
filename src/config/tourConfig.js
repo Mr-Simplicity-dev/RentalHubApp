@@ -19,7 +19,7 @@ const settingsStep = step(
 const tabExploreStep = step('tab_explore', 'compass-outline');
 const tabDashboardStep = step('tab_dashboard', 'person-circle-outline');
 const tabApplicationsStep = step('tab_applications', 'document-text-outline');
-const tabMessagesStep = step('tab_messages', 'chatbubbles-outline');
+const tabMessagesStep = step('tab_messages', 'mail-outline');
 const headerNotifStep = step('header_notifications', 'notifications-outline');
 
 const tabBarSteps = [tabExploreStep, tabDashboardStep, tabApplicationsStep, tabMessagesStep];
@@ -44,7 +44,7 @@ const tenantSteps = [
   step('tenant_wallet', 'wallet-outline'),
   step('tenant_applications', 'documents-outline', workflow('MainTabs', { screen: 'Applications' }, true)),
   step('tenant_services', 'sparkles-outline', workflow('TransportationBookings')),
-  step('tenant_messages', 'chatbubbles-outline', workflow('MainTabs', { screen: 'Messages' })),
+  step('tenant_messages', 'mail-outline', workflow('MainTabs', { screen: 'Messages' })),
   step('tenant_payments', 'receipt-outline', workflow('PaymentHistory', undefined, true)),
   step('tenant_support', 'headset-outline', workflow('Support', undefined, true)),
   step('public_careers','briefcase-outline',{destination:destination('Careers')}),
@@ -57,7 +57,7 @@ const landlordSteps = [
   ...commonPreSteps,
   step('landlord_listings', 'business-outline'),
   step('landlord_applications', 'documents-outline', workflow('MainTabs', { screen: 'Applications' })),
-  step('landlord_messages', 'chatbubbles-outline', workflow('MainTabs', { screen: 'Messages' })),
+  step('landlord_messages', 'mail-outline', workflow('MainTabs', { screen: 'Messages' })),
   step('landlord_more','apps-outline'),
   step('landlord_disputes','shield-half-outline'),
   step('landlord_reports','home-outline'),
@@ -262,7 +262,8 @@ const getWorkflowGroupsForRole = (role) => {
   ];
 };
 
-export const getTourStepsForRole = (role, language = 'en') => {
+export const getTourStepsForRole = (roleInput, language = 'en') => {
+  const role = String(roleInput || '').trim().toLowerCase();
   if (!isTourEligibleRole(role)) return [];
   if (role === 'tenant' || role === 'user') return localizeSteps(tenantSteps, language);
   if (role === 'landlord') return localizeSteps(landlordSteps, language);
@@ -325,7 +326,8 @@ export const getTourStepsForWorkflow = (role, workflowId, language = 'en') => {
   return allSteps.filter(({ id }) => selected.has(id));
 };
 
-export const getTourDashboardType = (role) => {
+export const getTourDashboardType = (roleInput) => {
+  const role = String(roleInput || '').trim().toLowerCase();
   const dashboardByRole = {
     user: 'tenant_dashboard',
     tenant: 'tenant_dashboard',
@@ -361,7 +363,7 @@ export const getTourDashboardType = (role) => {
     recruitment_admin: 'recruitment_admin_dashboard',
     super_admin: 'super_admin_dashboard',
   };
-  return dashboardByRole[role] || 'admin_dashboard';
+  return dashboardByRole[role] || null;
 };
 
 export const getTourDestinationForRole = (role, stepDefinition = {}) => {

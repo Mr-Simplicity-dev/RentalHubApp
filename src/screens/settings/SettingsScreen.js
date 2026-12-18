@@ -41,7 +41,6 @@ const labels = {
   adminAlerts: 'Admin work alerts',
   updateAlerts: 'App update alerts',
   spokenNotificationsEnabled: 'Talking alerts',
-  notificationBadges: 'App icon badges',
   weakNetworkWarnings: 'Weak-network warnings',
   largerText: 'Larger text',
   reduceMotion: 'Reduce motion',
@@ -174,13 +173,6 @@ const SettingsScreen = ({ navigation }) => {
       }
     }
     Toast.show({ type: 'success', text1: ui("Setting saved") });
-  };
-
-  const confirmLogout = () => {
-    Alert.alert(ui("Logout"), ui("Do you want to sign out of this device?"), [
-      { text: ui("Cancel"), style: 'cancel' },
-      { text: ui("Logout"), style: 'destructive', onPress: logout },
-    ]);
   };
 
   const resetLocalSettings = () => {
@@ -402,18 +394,6 @@ const SettingsScreen = ({ navigation }) => {
         </View>
         <View style={styles.switchRow}>
           <View style={styles.switchCopy}>
-            <AppText style={styles.switchTitle}>{labels.notificationBadges}</AppText>
-            <AppText style={styles.switchSubtitle}>{ui("Allow RentalHub to show home-screen badge counts for unread account activity.")}</AppText>
-          </View>
-          <Switch
-            value={settings.notificationBadges}
-            onValueChange={(value) => updateSetting('notificationBadges', value)}
-            trackColor={{ false: '#cbd5e1', true: '#93c5fd' }}
-            thumbColor={settings.notificationBadges ? colors.blue : colors.white}
-          />
-        </View>
-        <View style={styles.switchRow}>
-          <View style={styles.switchCopy}>
             <AppText style={styles.switchTitle}>{labels.largerText}</AppText>
             <AppText style={styles.switchSubtitle}>{ui("Increase text size throughout the app.")}</AppText>
           </View>
@@ -519,12 +499,6 @@ const SettingsScreen = ({ navigation }) => {
           badge="Secure"
           onPress={() => setDeleteModalVisible(true)}
           tourTarget="settings_account"
-        />
-        <ActionRow
-          title={ui("Logout")}
-          subtitle={ui("Sign out from this device.")}
-          icon="log-out-outline"
-          onPress={confirmLogout}
         />
       </DashboardSection>
       <Modal visible={deleteModalVisible} transparent animationType="slide" onRequestClose={closeDeleteModal}>

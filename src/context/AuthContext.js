@@ -12,12 +12,43 @@ import { subscribeNetworkStatus } from '../services/networkStatusService';
 
 export const AuthContext = createContext();
 
+// A partial user payload (profile save, /auth/me refresh) must never wipe
+// the role or avatar fields it simply did not return. Only same-account
+// merges are protected; a different account replaces wholesale.
+const PROTECTED_USER_FIELDS = [
+  'user_type',
+  'passport_photo_url',
+  'passport_photo',
+  'live_photo_url',
+  'profile_photo_url',
+  'profile_photo',
+  'avatar_url',
+  'avatar',
+  'photo_url',
+  'photo',
+  'picture_url',
+  'image_url',
+];
+export const mergeUserPreservingIdentity = (current, next) => {
+  if (!next || typeof next !== 'object') return current;
+  if (!current || (next.id != null && String(next.id) !== String(current.id))) return next;
+  const merged = { ...current, ...next };
+  PROTECTED_USER_FIELDS.forEach((field) => {
+    if ((merged[field] == null || merged[field] === '') && current[field]) {
+      merged[field] = current[field];
+    }
+  });
+  return merged;
+};
+
 export const AuthProvider = ({ children }) => {
   useInterfaceLanguage();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isImpersonating, setIsImpersonating] = useState(false);
+  const userRef = useRef(null);
+  userRef.current = user;
 
   useEffect(() => {
     if (!user?.id) return;
@@ -28,8 +59,9 @@ export const AuthProvider = ({ children }) => {
       try {
         const latest = await authService.getCurrentUser();
         if (active && latest?.success && latest.data) {
-          setUser(latest.data);
-          await storageService.saveUser(latest.data);
+          const merged = mergeUserPreservingIdentity(userRef.current, latest.data);
+          setUser(merged);
+          await storageService.saveUser(merged);
         }
       } catch (error) {
         // Audit item 5: only a terminal 401 ends the session here (api.js
@@ -126,7 +158,8 @@ export const AuthProvider = ({ children }) => {
       try {
         const response = await authService.getCurrentUser();
         if (response.success && response.data) {
-          setUser(response.data);
+          const cached = await storageService.getUser().catch(() => null);
+          setUser(mergeUserPreservingIdentity(cached, response.data));
           setIsAuthenticated(true);
         } else if (/MFA|TOTP/i.test(String(response?.code || ''))) {
           // MFA gate answered without an HTTP error: keep the session and
@@ -388,8 +421,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateUser = async (userData) => {
-    setUser(userData);
-    await storageService.saveUser(userData);
+    const merged = mergeUserPreservingIdentity(userRef.current, userData);
+    setUser(merged);
+    await storageService.saveUser(merged);
   };
 
   const hasRole = (...roles) => roles.includes(user?.user_type);

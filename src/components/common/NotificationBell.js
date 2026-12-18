@@ -15,6 +15,9 @@ const NotificationBell = ({ variant = 'dark', style }) => {
   const { hitSlop } = useAccessibilityPreferences();
   // Bell badge = notifications only; unread messages belong on the Messages tab.
   const { unreadNotifications: unreadCount } = useUnreadActivity();
+  // Never render a bell whose destination this navigator does not have.
+  const routeNames = navigation.getState?.()?.routeNames || [];
+  if (routeNames.length && !routeNames.includes('Notifications')) return null;
 
   return (
     <TouchableOpacity

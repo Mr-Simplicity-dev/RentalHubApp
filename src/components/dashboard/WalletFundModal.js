@@ -30,7 +30,8 @@ const WalletFundModal = ({
 
   const selectedBalance = useMemo(() => {
     if (userType === 'tenant') return walletBalance;
-    return landlordWallet?.available_to_withdraw || 0;
+    // Unknown is shown as unknown, never as an invented ₦0.
+    return landlordWallet?.available_to_withdraw ?? null;
   }, [userType, walletBalance, landlordWallet, interfaceLanguage]);
 
   const handleClose = () => {
@@ -54,14 +55,19 @@ const WalletFundModal = ({
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-            {selectedBalance !== null && selectedBalance !== undefined ? (
-              <View style={styles.balanceCard}>
-                <AppText style={styles.balanceLabel}>{ui("Current Balance")}</AppText>
-                <AppText style={styles.balanceValue}>
-                  ₦{Number(selectedBalance || 0).toLocaleString()}
+            <View style={styles.balanceCard}>
+              <AppText style={styles.balanceLabel}>{ui("Current Balance")}</AppText>
+              <AppText style={styles.balanceValue}>
+                {selectedBalance !== null && selectedBalance !== undefined && Number.isFinite(Number(selectedBalance))
+                  ? `₦${Number(selectedBalance).toLocaleString()}`
+                  : '—'}
+              </AppText>
+              {selectedBalance === null || selectedBalance === undefined ? (
+                <AppText style={styles.balanceNote}>
+                  {ui('Balance unavailable right now. Reconnect to refresh it.')}
                 </AppText>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
 
             <AppText style={styles.sectionLabel}>{ui("Select or enter amount")}</AppText>
             <View style={styles.presetGrid}>
@@ -142,12 +148,14 @@ const WalletFundModal = ({
               title={loading ? 'Preparing payment...' : ui("Pay ₦{value0}", {value0: (amount ? Number(amount).toLocaleString() : '0')})}
               onPress={() => onSubmit?.(amount, paymentMethod)}
               loading={loading}
-              disabled={loading || !amount || Number(amount) < 100}
+              disabled={loading || !amount || !Number.isFinite(Number(amount)) || Number(amount) < 100}
             />
 
-            <TouchableOpacity style={styles.switchLink} onPress={onSwitchToWithdraw}>
-              <AppText style={styles.switchText}>{ui("Need to withdraw instead? Open Withdraw Funds")}</AppText>
-            </TouchableOpacity>
+            {onSwitchToWithdraw ? (
+              <TouchableOpacity style={styles.switchLink} onPress={onSwitchToWithdraw}>
+                <AppText style={styles.switchText}>{ui("Need to withdraw instead? Open Withdraw Funds")}</AppText>
+              </TouchableOpacity>
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -188,6 +196,7 @@ const styles = StyleSheet.create({
   },
   balanceLabel: { color: '#0f766e', fontSize: typeScale.xs, lineHeight: 18, fontWeight: '600' },
   balanceValue: { fontFamily: typography.bold, color: '#115e59', fontSize: typeScale.xl, lineHeight: 32, marginTop: 4 },
+  balanceNote: { color: '#0f766e', fontSize: typeScale.xs, lineHeight: 18, marginTop: 4 },
   sectionLabel: { color: '#334155', fontWeight: '700', marginTop: 4 },
   presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   presetBtn: {

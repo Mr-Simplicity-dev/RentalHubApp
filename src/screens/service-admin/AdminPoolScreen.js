@@ -9,12 +9,14 @@ import { colors, spacing, typography, typeScale } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
 
 import AppText from '../../components/common/AppText';
+import UserAvatar from '../../components/common/UserAvatar';
 const AdminPoolScreen = ({ navigation }) => {
   const interfaceLanguage = 'en';
   const { user } = useContext(AuthContext);
   const [pool, setPool] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const canManageLeads = ['super_admin', 'super_support_admin'].includes(user?.user_type);
 
   useLayoutEffect(() => {
@@ -25,8 +27,10 @@ const AdminPoolScreen = ({ navigation }) => {
     setLoading(true);
     try {
       const res = await supportService.getAdminPool();
-      if (res.success) setPool(res.data || []);
+      if (res.success) { setPool(res.data || []); setLoadError(false); }
+      else setLoadError(true);
     } catch (err) {
+      setLoadError(true);
       Toast.show({ type: 'error', text1: "Failed", text2: getErrorMessage(err) });
     } finally {
       setLoading(false);
@@ -35,7 +39,9 @@ const AdminPoolScreen = ({ navigation }) => {
 
   useEffect(() => {
     load();
-  }, [load]);
+    const unsubscribe = navigation.addListener('focus', load);
+    return unsubscribe;
+  }, [load, navigation]);
 
   const setLead = async (item) => {
     setUpdatingId(item.id);
@@ -58,6 +64,7 @@ const AdminPoolScreen = ({ navigation }) => {
 
   const renderItem = ({ item }) => (
     <View style={styles.row}>
+      <UserAvatar user={item} size={40} interactive={false} />
       <View style={styles.info}>
         <AppText style={styles.name}>{item.full_name}</AppText>
         <AppText style={styles.meta}>
@@ -66,7 +73,7 @@ const AdminPoolScreen = ({ navigation }) => {
         </AppText>
       </View>
       <View style={styles.stats}>
-        <AppText style={styles.count}>{item.open_tickets}</AppText>
+        <AppText style={styles.count}>{item.open_tickets ?? '—'}</AppText>
         <AppText style={styles.label}>{"open"}</AppText>
       </View>
       {!canManageLeads && item.is_lead ? (
@@ -90,16 +97,13 @@ const AdminPoolScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <AppText style={styles.title}>{"Admin Pool"}</AppText>
-      <TouchableOpacity onPress={load} style={styles.refresh}>
-        <AppText style={styles.refreshText}>{"Refresh"}</AppText>
-      </TouchableOpacity>
       <FlatList
         data={pool}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item, index) => String(item.id ?? index)}
         renderItem={renderItem}
         refreshing={loading}
         onRefresh={load}
-        ListEmptyComponent={<AppText style={styles.empty}>{"No support admins found"}</AppText>}
+        ListEmptyComponent={<AppText style={styles.empty}>{loading ? "Loading support admins…" : loadError ? "Could not load the admin pool. Reconnect and pull to refresh." : "No support admins found"}</AppText>}
       />
     </View>
   );
@@ -111,7 +115,7 @@ const styles = StyleSheet.create({
   refresh: { alignSelf: 'flex-end', marginBottom: spacing.sm },
   refreshText: { color: colors.blue, fontFamily: typography.semibold, fontSize: typeScale.xs, lineHeight: 18 },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 12, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: '#E2E8F0' },
-  info: { flex: 1 },
+  info: { flex: 1, marginLeft: spacing.sm },
   name: { fontFamily: typography.semibold, fontSize: typeScale.base, lineHeight: 24, color: '#1E293B' },
   meta: { fontFamily: typography.regular, fontSize: typeScale.xs, lineHeight: 18, color: '#64748B', marginTop: 2 },
   stats: { alignItems: 'center', marginHorizontal: spacing.md },

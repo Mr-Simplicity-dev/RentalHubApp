@@ -13,7 +13,6 @@ import Toast from 'react-native-toast-message';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { AuthContext } from '../../context/AuthContext';
-import { useTour } from '../../context/TourContext';
 import { biometricService } from '../../services/biometricService';
 import { userService } from '../../services/userService';
 import { authService } from '../../services/authService';
@@ -27,7 +26,6 @@ import AppText from '../../components/common/AppText';
 const ProfileScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const { user, updateUser, logout } = useContext(AuthContext);
-  const { replayTour, tourEligible } = useTour();
   const [saving, setSaving] = useState(false);
   const [biometricSaving, setBiometricSaving] = useState(false);
   const [biometricStatus, setBiometricStatus] = useState({
@@ -566,20 +564,6 @@ const ProfileScreen = ({ navigation }) => {
           title={ui("App Settings")}
           variant="outline"
           onPress={() => navigation.navigate('Settings')}
-        />
-        {tourEligible ? (
-          <Button
-            title={ui("Replay App Tour")}
-            variant="outline"
-            style={styles.marginTop}
-            onPress={replayTour}
-          />
-        ) : null}
-        <Button
-          title={ui("Notifications")}
-          variant="outline"
-          style={styles.marginTop}
-          onPress={() => navigation.navigate('Notifications')}
         />
         <Button
           title={ui("Devices & sessions")}

@@ -35,7 +35,7 @@ const STATUS_COLORS = {
 
 const TransportationBookingDetailScreen = ({ route, navigation }) => {
   useInterfaceLanguage();
-  const { bookingId } = route.params;
+  const { bookingId } = route?.params || {};
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showReceipt, setShowReceipt] = useState(false);
@@ -58,7 +58,6 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
         text1: ui("Load Failed"),
         text2: getErrorMessage(error, 'Could not load booking details'),
       });
-      navigation.goBack();
     } finally {
       setLoading(false);
     }
@@ -173,9 +172,9 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
         tone="danger"
         icon="alert-circle-outline"
         title={ui("Booking unavailable")}
-        message={ui("We could not load this transportation booking.")}
-        actionLabel={ui("Go back")}
-        onAction={() => navigation.goBack()}
+        message={ui("We could not load this transportation booking. Reconnect and try again.")}
+        actionLabel={ui("Try again")}
+        onAction={loadBookingDetails}
       />
     );
   }
@@ -209,11 +208,11 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
           <PremiumSectionTitle title={ui("Payment")} subtitle={ui("Charges and payment completion status.")} />
           <View style={styles.priceLine}>
             <AppText style={styles.priceLabel}>{ui("Base price")}</AppText>
-            <AppText style={styles.priceValue}>{formatNaira(booking.base_price)}</AppText>
+            <AppText style={styles.priceValue}>{booking.base_price == null ? '—' : formatNaira(booking.base_price)}</AppText>
           </View>
           <View style={styles.priceLine}>
             <AppText style={styles.priceLabel}>{ui("Distance charge")}</AppText>
-            <AppText style={styles.priceValue}>{formatNaira(booking.distance_price)}</AppText>
+            <AppText style={styles.priceValue}>{booking.distance_price == null ? '—' : formatNaira(booking.distance_price)}</AppText>
           </View>
           <View style={styles.totalPanel}>
             <View>
@@ -226,10 +225,10 @@ const TransportationBookingDetailScreen = ({ route, navigation }) => {
                   <AppText style={{ color: '#0284C7', fontSize: 12, fontWeight: '600' }}>{ui('View receipt')}</AppText>
                 </TouchableOpacity>
               ) : null}
-              <AppText style={styles.paymentStatus}>{ui("Payment")}{booking.payment_status === "paid" ? ui("completed") : ui("pending")}
+              <AppText style={styles.paymentStatus}>{ui("Payment")}{booking.payment_status ? (booking.payment_status === "paid" ? ui("completed") : ui(booking.payment_status)) : ui("unknown")}
               </AppText>
             </View>
-            <AppText style={styles.totalValue}>{formatNaira(booking.total_price)}</AppText>
+            <AppText style={styles.totalValue}>{booking.total_price == null ? '—' : formatNaira(booking.total_price)}</AppText>
           </View>
         </PremiumCard>
 

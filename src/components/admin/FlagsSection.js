@@ -1,7 +1,8 @@
 
 
 import { typeScale } from '../../theme';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { TouchableOpacity } from 'react-native';
 import {StyleSheet, Switch, View} from 'react-native';
 
 import AppText from '../../components/common/AppText';
@@ -113,6 +114,7 @@ const HIDDEN_KEYS = new Set([
 
 const FlagsSection = ({ flags = [], onToggle }) => {
   const interfaceLanguage = 'en';
+  const [visiblePlatformFlags, setVisiblePlatformFlags] = useState(8);
   // Merge what the API returned with every known label: a flag that is missing
   // from the response still renders (off) instead of silently disappearing.
   const mergedFlags = useMemo(() => {
@@ -180,11 +182,30 @@ const FlagsSection = ({ flags = [], onToggle }) => {
           <AppText style={[styles.status, effective ? styles.on : styles.off]}>
             {effective ? "On" : "Off"}
           </AppText>
-          <Switch value={flag.enabled === true} onValueChange={(value) => onToggle(key, value)} />
+          <Switch
+          value={flag.enabled === true}
+          disabled={!onToggle}
+          accessibilityLabel={meta.label || key}
+          onValueChange={(value) => onToggle?.(key, value)}
+        />
         </View>
       </View>
     );
   };
+
+  // No server flags at all means the load failed or has not happened:
+  // rendering every known switch as Off would invent state and invite a
+  // toggle that overwrites the real setting.
+  if (!flags?.length) {
+    return (
+      <View style={styles.wrap}>
+        <AppText style={styles.heading}>{"Platform flags unavailable"}</AppText>
+        <AppText style={styles.subheading}>
+          {"Reconnect and refresh to load the current switch settings. Nothing has been changed."}
+        </AppText>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap}>
@@ -197,7 +218,17 @@ const FlagsSection = ({ flags = [], onToggle }) => {
       {REGISTRATION_OTHER_KEYS.map((key) => renderRow(key))}
       <AppText style={[styles.heading, styles.sectionGap]}>{"Platform & Survey Flags"}</AppText>
       <AppText style={styles.subheading}>{"Every other platform switch on this account. New server flags appear here automatically."}</AppText>
-      {platformFlags.map((flag) => renderRow(flag.key))}
+      {platformFlags.slice(0, visiblePlatformFlags).map((flag) => renderRow(flag.key))}
+      {visiblePlatformFlags < platformFlags.length ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="More"
+          onPress={() => setVisiblePlatformFlags((count) => count + 8)}
+          style={styles.moreButton}
+        >
+          <AppText style={styles.moreText}>{"More"}</AppText>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
@@ -228,6 +259,8 @@ const styles = StyleSheet.create({
   status: { fontSize: typeScale.xs, lineHeight: 18, fontWeight: '600', marginBottom: 4 },
   on: { color: '#15803d' },
   off: { color: '#64748b' },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  moreText: { color: '#1769E0', fontWeight: '600' },
 });
 
 export default FlagsSection;

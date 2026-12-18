@@ -375,7 +375,13 @@ const HeadphoneSupportButton = ({ variant = 'dark', compact = false, style, open
     } else if (routeNames.includes('WhatsAppSupport')) {
       navigation.navigate('WhatsAppSupport');
     } else {
-      navigation.navigate('Support');
+      // No support destination in this navigator: say so instead of
+      // navigating to a route that does not exist.
+      Toast.show({
+        type: 'info',
+        text1: ui('Support chat unavailable'),
+        text2: ui('Please try again from your dashboard.'),
+      });
     }
   };
 

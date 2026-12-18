@@ -60,7 +60,9 @@ const SERVICE_CATEGORIES = [
 
 const FumigationCleaningCatalogScreen = ({ navigation }) => {
   useInterfaceLanguage();
+  const canBook = (navigation.getState?.()?.routeNames || []).includes('FumigationCleaningBooking');
   const handleSelectService = (service) => {
+    if (!canBook) return;
     navigation.navigate('FumigationCleaningBooking', { category: service.id, serviceName: service.name });
   };
 
@@ -76,12 +78,12 @@ const FumigationCleaningCatalogScreen = ({ navigation }) => {
         contentContainerStyle={styles.list}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => handleSelectService(item)} activeOpacity={0.9}>
+          <TouchableOpacity style={styles.card} onPress={() => handleSelectService(item)} activeOpacity={0.9} disabled={!canBook} accessibilityRole="button" accessibilityState={{ disabled: !canBook }}>
             <View style={styles.cardTop}>
               <View style={[styles.iconWrap, { backgroundColor: `${item.color}16` }]}>
                 <Icon name={item.icon} size={24} color={item.color} />
               </View>
-              <Icon name="chevron-forward" size={18} color={colors.muted} />
+              {canBook ? <Icon name="chevron-forward" size={18} color={colors.muted} /> : null}
             </View>
             <AppText style={styles.cardTitle}>{item.name}</AppText>
             <AppText style={styles.cardDesc}>{item.description}</AppText>

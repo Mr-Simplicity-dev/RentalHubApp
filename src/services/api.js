@@ -272,7 +272,7 @@ api.interceptors.response.use(
         if (routeNames.includes('Profile')) {
           navigationRef.navigate('Profile');
         } else if (routeNames.includes('MainTabs')) {
-          navigationRef.navigate('MainTabs', { screen: 'Profile' });
+          navigationRef.navigate('MainTabs', { screen: 'ProfileTab' });
         }
       }
       return Promise.reject(error);

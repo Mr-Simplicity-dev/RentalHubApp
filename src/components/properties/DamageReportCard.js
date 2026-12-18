@@ -27,11 +27,13 @@ const DamageReportCard = ({ report, onPress, compact = false }) => {
   };
 
   const severityColor = severityColors[report.severity?.toLowerCase()] || '#64748b';
-  const photoUrl = report.photos?.[0]?.photo_url || report.photos?.[0] || null;
+  const rawPhoto = report.photos?.[0]?.photo_url || report.photos?.[0] || null;
+  const photoUrl = typeof rawPhoto === 'string' && rawPhoto ? rawPhoto : null;
+  const Container = onPress ? TouchableOpacity : View;
 
   if (compact) {
     return (
-      <TouchableOpacity style={styles.compactCard} onPress={onPress} activeOpacity={0.7}>
+      <Container style={styles.compactCard} onPress={onPress} activeOpacity={0.7} accessibilityRole={onPress ? 'button' : undefined}>
         <View style={[styles.severityDot, { backgroundColor: severityColor }]} />
         <View style={styles.compactContent}>
           <AppText style={styles.compactTitle} numberOfLines={1}>
@@ -41,13 +43,13 @@ const DamageReportCard = ({ report, onPress, compact = false }) => {
             {report.room_location || ui("N/A")}{ui(" | Severity: ")}{report.severity || ui("N/A")}
           </AppText>
         </View>
-        <Icon name="chevron-forward-outline" size={18} color="#94a3b8" />
-      </TouchableOpacity>
+        {onPress ? <Icon name="chevron-forward-outline" size={18} color="#94a3b8" /> : null}
+      </Container>
     );
   }
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
+    <Container style={styles.card} onPress={onPress} activeOpacity={0.8} accessibilityRole={onPress ? 'button' : undefined}>
       {photoUrl && (
         <Image source={{ uri: photoUrl }} style={styles.image} />
       )}
@@ -81,7 +83,7 @@ const DamageReportCard = ({ report, onPress, compact = false }) => {
           <AppText style={styles.status}>{report.status || 'draft'}</AppText>
         </View>
       </View>
-    </TouchableOpacity>
+    </Container>
   );
 };
 

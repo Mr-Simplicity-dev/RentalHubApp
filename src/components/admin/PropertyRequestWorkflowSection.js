@@ -39,15 +39,21 @@ const PropertyRequestWorkflowSection = ({
     mode === 'support' ? 'pending_support_review' : 'approved_assigned'
   );
   const [pendingAction, setPendingAction] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [visibleRequests, setVisibleRequests] = useState(8);
 
   const statusOptions = mode === 'support' ? SUPPORT_STATUSES : STATE_STATUSES;
+  // An unknown mode must not silently fall through to state actions.
+  if (mode !== 'support' && mode !== 'state') return null;
 
   const loadRequests = useCallback(async () => {
     try {
       setLoading(true);
       const response = await propertyAlertAdminService.listRequests({ status, limit: 50 });
       setRequests(pickList(response, ['data']) || []);
+      setLoadError(false);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: "Load failed",
@@ -119,9 +125,10 @@ const PropertyRequestWorkflowSection = ({
       <Button title={"Refresh"} onPress={loadRequests} loading={loading} />
 
       {requests.length === 0 ? (
-        <AppText style={styles.meta}>{"No requests for this filter."}</AppText>
+        <AppText style={styles.meta}>{loadError ? "Could not load requests. Reconnect and refresh." : "No requests for this filter."}</AppText>
       ) : (
-        requests.map((item) => (
+        <>
+        {requests.slice(0, visibleRequests).map((item) => (
           <View key={item.id} style={styles.card}>
             <AppText style={styles.cardTitle}>
               {item.full_name || "Tenant"} · {item.state_name || "State"}
@@ -155,7 +162,13 @@ const PropertyRequestWorkflowSection = ({
               </View>
             )}
           </View>
-        ))
+        ))}
+        {visibleRequests < requests.length ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="More" onPress={() => setVisibleRequests((count) => count + 8)} style={styles.moreButton}>
+            <AppText style={styles.link}>{"More"}</AppText>
+          </TouchableOpacity>
+        ) : null}
+        </>
       )}
 
       <OperationNoteModal
@@ -223,6 +236,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16, marginTop: 8 },
   link: { color: '#2563eb', fontWeight: '600' },
   danger: { color: '#dc2626', fontWeight: '600' },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
 });
 
 export default PropertyRequestWorkflowSection;

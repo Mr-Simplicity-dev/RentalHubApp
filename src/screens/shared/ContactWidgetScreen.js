@@ -117,6 +117,8 @@ const ContactWidgetScreen = ({ navigation, route }) => {
   const [callingSupport, setCallingSupport] = useState(false);
   const [sending, setSending] = useState(false);
   const [tickets, setTickets] = useState([]);
+  const [visibleTickets, setVisibleTickets] = useState(8);
+  const [visibleLookupTickets, setVisibleLookupTickets] = useState(8);
   const [loadingTickets, setLoadingTickets] = useState(false);
   const [activeTicket, setActiveTicket] = useState(null);
   const [conversation, setConversation] = useState([]);
@@ -846,7 +848,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
         <ScrollView
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />}
         >
-          {tickets.map((ticket) => {
+          {tickets.slice(0, visibleTickets).map((ticket) => {
             const sc = STATUS_COLORS[ticket.status] || STATUS_COLORS.open;
             return (
               <TouchableOpacity
@@ -869,6 +871,11 @@ const ContactWidgetScreen = ({ navigation, route }) => {
               </TouchableOpacity>
             );
           })}
+          {visibleTickets < tickets.length ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleTickets((count) => count + 8)} style={styles.moreButton}>
+              <AppText style={styles.linkText}>{ui('More')}</AppText>
+            </TouchableOpacity>
+          ) : null}
         </ScrollView>
       )}
     </View>
@@ -1013,7 +1020,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
       {lookupTickets.length > 0 && (
         <View style={{ marginTop: 12 }}>
           <AppText style={styles.sectionTitle}>{ui("YOUR TICKETS")}</AppText>
-          {lookupTickets.map((ticket) => {
+          {lookupTickets.slice(0, visibleLookupTickets).map((ticket) => {
             const isViewing = viewingContactTicket?.id === ticket.id;
             const sc = STATUS_COLORS[ticket.status] || STATUS_COLORS.open;
             return (
@@ -1105,6 +1112,11 @@ const ContactWidgetScreen = ({ navigation, route }) => {
               </View>
             );
           })}
+          {visibleLookupTickets < lookupTickets.length ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleLookupTickets((count) => count + 8)} style={styles.moreButton}>
+              <AppText style={styles.linkText}>{ui('More')}</AppText>
+            </TouchableOpacity>
+          ) : null}
         </View>
       )}
 
@@ -1350,6 +1362,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 16,
   },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
 
   successContainer: {
     alignItems: 'center',

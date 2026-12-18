@@ -14,7 +14,6 @@ import {
 } from '../services/pushNotificationService';
 import {
   resetBadgeSession,
-  subscribeBadgeSettings,
   syncAppIconBadge,
 } from '../services/appBadgeService';
 import { AuthContext } from './AuthContext';
@@ -106,9 +105,9 @@ export const NotificationProvider = ({ children }) => {
         }
       } catch (_error) {}
     };
+    // Legacy unread-summary taps (older builds) are checked on mount and on
+    // foreground only; the summary itself is no longer created.
     void checkNativeSummaryTap();
-    const summaryTapTimer = NativeModules?.RentalHubIncomingCalls?.consumeUnreadSummaryTap
-      ? setInterval(() => { if (active && AppState.currentState === 'active') void checkNativeSummaryTap(); }, 750) : null;
     let registering = false, refreshPending = false, attempts = 0, lastRegistered = 0, retryTimer, retryAfter = 0;
     const register = async (requestPermission = false) => {
       if (!active || registering || Date.now() < retryAfter || (!requestPermission && Date.now() - lastRegistered < 60000)) return;
@@ -156,7 +155,6 @@ export const NotificationProvider = ({ children }) => {
         void syncAppIconBadge('app_foregrounded').catch(() => {});
       }
     });
-    const badgeSettingsSubscription = subscribeBadgeSettings();
 
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (active && response) {
@@ -169,7 +167,6 @@ export const NotificationProvider = ({ children }) => {
     return () => {
       active = false;
 
-      clearInterval(summaryTapTimer);
       clearTimeout(retryTimer);
       tokenSubscription?.remove();
       timers.forEach(clearTimeout);
@@ -177,7 +174,6 @@ export const NotificationProvider = ({ children }) => {
       responseSubscription.remove();
       receivedSubscription.remove();
       appStateSubscription.remove();
-      badgeSettingsSubscription();
     };
   }, [isAuthenticated, user?.id, authLoading]);
 

@@ -18,6 +18,25 @@ import { storageService } from './storageService';
 const SNAPSHOT_VERSION = 1;
 const KEY_PREFIX = 'rentalhub.dashboardSnapshot.v1';
 const MAX_SNAPSHOT_BYTES = 256 * 1024;
+// Aligned with the 7-day session: older snapshots are not shown as current.
+const MAX_SNAPSHOT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Money, payment and precise-location fields are stripped from every
+// snapshot, including when they arrive nested inside a dashboard/stats
+// payload. Offline screens must show those figures as unknown ('—' with a
+// Last updated label), never as a stale or invented number.
+const SENSITIVE_KEY_PATTERN =
+  /(wallet|balance|withdraw|payment|transaction|password|token|secret|otp|mfa|referral|paid_property|location|address|latitude|longitude)/i;
+export const sanitizeDashboardSnapshotData = (value) => {
+  if (Array.isArray(value)) return value.map(sanitizeDashboardSnapshotData);
+  if (!value || typeof value !== 'object') return value;
+  const result = {};
+  Object.entries(value).forEach(([key, entry]) => {
+    if (SENSITIVE_KEY_PATTERN.test(key)) return;
+    result[key] = sanitizeDashboardSnapshotData(entry);
+  });
+  return result;
+};
 
 const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 
@@ -45,12 +64,15 @@ export const loadDashboardSnapshot = async ({ userId, role, scope } = {}) => {
     const raw = await AsyncStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    const savedAtMs = Date.parse(parsed?.savedAt || '');
     if (
       !isPlainObject(parsed) ||
       parsed.version !== SNAPSHOT_VERSION ||
       String(parsed.userId) !== String(userId) ||
       normalizeRole(parsed.role) !== normalizeRole(role) ||
-      !isPlainObject(parsed.data)
+      !isPlainObject(parsed.data) ||
+      !Number.isFinite(savedAtMs) ||
+      Date.now() - savedAtMs > MAX_SNAPSHOT_AGE_MS
     ) {
       return null;
     }
@@ -74,7 +96,7 @@ export const saveDashboardSnapshot = async ({ userId, role, scope, data } = {}) 
       userId: String(userId),
       role: normalizeRole(role),
       savedAt,
-      data,
+      data: sanitizeDashboardSnapshotData(data),
     });
     if (raw.length > MAX_SNAPSHOT_BYTES) return null;
     await AsyncStorage.setItem(key, raw);

@@ -1,6 +1,6 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import Input from '../common/Input';
@@ -17,7 +17,10 @@ const WithdrawalFactorModal = ({ method, onVerified, onCancel }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const sendingRef = useRef(false);
   const sendSmsCode = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setError('');
     try {
@@ -26,6 +29,7 @@ const WithdrawalFactorModal = ({ method, onVerified, onCancel }) => {
     } catch (sendError) {
       setError(getErrorMessage(sendError, ui("Could not send the code. Please try again.")));
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -93,11 +97,12 @@ const WithdrawalFactorModal = ({ method, onVerified, onCancel }) => {
           ) : null}
 
           <View style={styles.actions}>
-            <Button title={ui("Cancel")} variant="outline" onPress={onCancel} disabled={busy} style={styles.action} />
+            <Button title={ui("Cancel")} variant="outline" onPress={onCancel} disabled={busy || !onCancel} style={styles.action} />
             <Button
               title={busy ? ui("Verifying…") : ui("Verify & Continue")}
               onPress={handleVerify}
               loading={busy}
+              disabled={busy || code.trim().length < 6 || !onVerified}
               style={styles.action}
             />
           </View>

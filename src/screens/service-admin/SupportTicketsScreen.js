@@ -33,6 +33,8 @@ const SupportTicketsScreen = ({ navigation }) => {
   const interfaceLanguage = 'en';
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [visibleTickets, setVisibleTickets] = useState(8);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: navigation.canGoBack() });
@@ -48,8 +50,10 @@ const SupportTicketsScreen = ({ navigation }) => {
       const response = search.trim()?(await api.post('/support/tickets/search',{search:search.trim()})).data:await serviceAdminService.getSupportTickets({ status: 'all' });
       if(current!==sequence.current)return;
       setTickets(pickList(response, ['data', 'tickets']));
+      setLoadError(false);
     } catch (error) {
       if(current!==sequence.current)return;
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: "Support unavailable",
@@ -65,8 +69,24 @@ const SupportTicketsScreen = ({ navigation }) => {
     return()=>{sequence.current++;};
   }, [user?.id]);
 
+  const openTicket = (ticket) => navigation.navigate(
+    ticket.is_whatsapp ? 'WhatsAppSupport' : 'SupportTicketDetail',
+    { ticketId: ticket.id, ticket }
+  );
+
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadTickets}>
+    <DashboardScreen
+      refreshing={loading}
+      onRefresh={loadTickets}
+      searchItems={tickets.map((ticket) => ({
+        id: `support-ticket-${ticket.id}`,
+        destination: `support-ticket-${ticket.id}`,
+        label: ticket.subject || `Support ticket #${ticket.id}`,
+        subLabels: [ticket.status, ticket.user_name || ticket.user_email].filter(Boolean),
+        icon: 'ticket-outline',
+        onPress: () => openTicket(ticket),
+      }))}
+    >
       <TourTarget id="support_tickets" padding={6} radius={18}>
         <DashboardHero
           eyebrow={"SUPPORT DESK"}
@@ -88,19 +108,14 @@ const SupportTicketsScreen = ({ navigation }) => {
           <ActivityIndicator color={colors.blue} />
         ) : null}
         {!loading && !tickets.length ? (
-          <AppText style={styles.empty}>{"No support tickets in your current queue."}</AppText>
+          <AppText style={styles.empty}>{loadError ? "Could not load support tickets. Reconnect and refresh." : "No support tickets in your current queue."}</AppText>
         ) : null}
-        {tickets.map((ticket) => (
+        {tickets.slice(0, visibleTickets).map((ticket) => (
           <TouchableOpacity
             key={String(ticket.id)}
             accessibilityRole="button"
             style={styles.card}
-            onPress={() =>
-              navigation.navigate(ticket.is_whatsapp?'WhatsAppSupport':'SupportTicketDetail', {
-                ticketId: ticket.id,
-                ticket,
-              })
-            }
+            onPress={() => openTicket(ticket)}
           >
             <View style={styles.cardTop}>
               <AppText numberOfLines={1} style={styles.title}>
@@ -127,9 +142,13 @@ const SupportTicketsScreen = ({ navigation }) => {
               <AppText style={styles.escalation}>{"Escalated to"}{String(ticket.escalation_department).replace(/_/g, ' ')}
               </AppText>
             ) : null}
-            <AppText style={styles.openNative}>{"Open native conversation"}</AppText>
           </TouchableOpacity>
         ))}
+        {visibleTickets < tickets.length ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="More" onPress={() => setVisibleTickets((count) => count + 8)} style={styles.moreButton}>
+            <AppText style={styles.moreText}>{"More"}</AppText>
+          </TouchableOpacity>
+        ) : null}
       </DashboardSection>
     </DashboardScreen>
   );
@@ -208,6 +227,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 8,
   },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  moreText: { color: colors.blue, fontFamily: typography.semibold },
   empty: {
     color: colors.muted,
     fontFamily: typography.regular,

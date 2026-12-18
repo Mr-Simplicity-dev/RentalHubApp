@@ -28,7 +28,11 @@ const NetworkStatusBanner = () => {
   useEffect(() => subscribeAppSettings(setSettings), []);
   useEffect(() => subscribeOfflineQueue(setQueue), []);
 
-  if ((status.online && !queue.pendingCount && !queue.flushing) || !settings.weakNetworkWarnings) return null;
+  // The weak-network preference only silences weak-network warnings. Being
+  // offline (or having queued actions) always shows, so cached dashboard
+  // data is never presented as live without an offline banner.
+  if (status.online && !queue.pendingCount && !queue.flushing) return null;
+  if (status.online && status.weak && !settings.weakNetworkWarnings && !queue.pendingCount && !queue.flushing) return null;
 
   return (
     <View
@@ -47,7 +51,7 @@ const NetworkStatusBanner = () => {
             ? ui("{value0} action{value1} saved for retry when connection returns.", {value0: (queue.pendingCount), value1: (queue.pendingCount === 1 ? '' : ui("s"))})
             : status.weak
               ? ui('Network is weak. Some updates may take longer.')
-              : ui('You appear offline. We will retry when connection returns.')}
+              : ui('You are offline. Showing last updated information where available; we will retry when connection returns.')}
       </AppText>
     </View>
   );

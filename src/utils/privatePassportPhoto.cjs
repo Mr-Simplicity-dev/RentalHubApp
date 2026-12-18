@@ -56,7 +56,26 @@ const createNativePassportPhotoSource = (photo, token, apiBaseUrl) => {
   }
 
   const filename = getPassportPhotoFilename(raw);
-  if (!token || !isValidPassportPhotoFilename(filename)) return null;
+  if (isValidPassportPhotoFilename(filename)) {
+    if (!token) return null;
+  } else {
+    // Non-passport profile photos (avatar_url/photo_url forms): only ever
+    // load them from our own API origin, and never attach the bearer token
+    // to a plain image URL. Anything else is rejected to initials.
+    try {
+      const apiOrigin = new URL(String(apiBaseUrl)).origin;
+      const candidate = new URL(raw, `${apiOrigin}/`);
+      if (
+        candidate.origin === apiOrigin &&
+        /\.(jpe?g|png|webp|heic|heif)$/i.test(candidate.pathname)
+      ) {
+        return { uri: candidate.toString(), cache: 'force-cache' };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
   return {
     uri: `${String(apiBaseUrl).replace(/\/+$/, '')}/users/passport-photo/${encodeURIComponent(filename)}`,

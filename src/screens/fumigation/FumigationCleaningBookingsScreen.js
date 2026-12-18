@@ -16,6 +16,7 @@ import { getErrorMessage } from '../../utils/http';
 import { colors, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
+import AnimatedCount from '../../components/dashboard/AnimatedCount';
 const STATUS_COLORS = {
   pending: colors.warning,
   confirmed: colors.blue,
@@ -37,7 +38,7 @@ const STATUS_LABELS = {
 };
 
 const StatCard = ({ value, label, tone }) => { useInterfaceLanguage(); return (<PremiumCard style={styles.statCard}>
-    <AppText style={[styles.statNumber, tone ? { color: tone } : null]}>{value || 0}</AppText>
+    <AnimatedCount value={value ?? '—'} style={[styles.statNumber, tone ? { color: tone } : null]} />
     <AppText style={styles.statLabel}>{label}</AppText>
   </PremiumCard>); };
 
@@ -49,6 +50,7 @@ const FumigationCleaningBookingsScreen = ({ navigation }) => {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [stats, setStats] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   const loadBookings = async (pageNum = 1, isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -56,7 +58,7 @@ const FumigationCleaningBookingsScreen = ({ navigation }) => {
 
     try {
       const [bookingsRes, statsRes] = await Promise.all([
-        fumigationCleaningService.getMyBookings({ page: pageNum, limit: 20 }),
+        fumigationCleaningService.getMyBookings({ page: pageNum, limit: 8 }),
         fumigationCleaningService.getTenantStats(),
       ]);
 
@@ -68,9 +70,11 @@ const FumigationCleaningBookingsScreen = ({ navigation }) => {
       }
 
       setStats(statsRes?.data);
-      setHasMore(newBookings.length === 20);
+      setLoadError(false);
+      setHasMore(newBookings.length === 8);
       setPage(pageNum);
     } catch (error) {
+      setLoadError(true);
       Toast.show({
         type: 'error',
         text1: ui("Load Failed"),
@@ -129,25 +133,25 @@ const FumigationCleaningBookingsScreen = ({ navigation }) => {
                 label={ui("Schedule")}
                 value={`${item.booking_date || 'Date pending'} at ${item.booking_time || 'time pending'}`}
               />
-              <InfoRow icon="cash-outline" label={ui("Total")} value={formatNaira(item.total_price || 0)} />
+              <InfoRow icon="cash-outline" label={ui("Total")} value={item.total_price == null ? '—' : formatNaira(item.total_price)} />
             </PremiumCard>
           </TouchableOpacity>
         );
       }}
       keyExtractor={(item) => String(item.id)}
       header={header}
-      emptyTitle={loading ? 'Loading bookings' : 'No cleaning or fumigation bookings'}
-      emptyMessage={loading ? 'Please wait while we prepare your bookings.' : "You haven't made any fumigation or cleaning bookings yet."}
+      emptyTitle={loading ? 'Loading bookings' : loadError ? 'Could not load bookings' : 'No cleaning or fumigation bookings'}
+      emptyMessage={loading ? 'Please wait while we prepare your bookings.' : loadError ? 'Reconnect and pull to refresh.' : "You haven't made any fumigation or cleaning bookings yet."}
       emptyIcon="sparkles-outline"
       refreshing={refreshing}
       onRefresh={() => loadBookings(1, true)}
-      onEndReached={() => {
-        if (hasMore && !loading) loadBookings(page + 1);
-      }}
-      onEndReachedThreshold={0.3}
       ListFooterComponent={
         loading && bookings.length > 0 ? (
           <ActivityIndicator style={styles.loader} color={colors.blue} />
+        ) : hasMore && bookings.length > 0 ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => loadBookings(page + 1)} style={styles.moreButton}>
+            <AppText style={styles.moreText}>{ui('More')}</AppText>
+          </TouchableOpacity>
         ) : null
       }
     />
@@ -204,6 +208,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 4,
   },
+  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  moreText: { color: colors.blue, fontFamily: typography.semibold },
   loader: {
     paddingVertical: 20,
   },

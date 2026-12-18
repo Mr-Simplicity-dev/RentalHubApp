@@ -35,7 +35,7 @@ const STATUS_COLORS = {
 
 const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
   useInterfaceLanguage();
-  const { bookingId } = route.params;
+  const { bookingId } = route?.params || {};
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showReceipt, setShowReceipt] = useState(false);
@@ -58,7 +58,6 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
         text1: ui("Load Failed"),
         text2: getErrorMessage(error),
       });
-      navigation.goBack();
     } finally {
       setLoading(false);
     }
@@ -155,9 +154,9 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
         tone="danger"
         icon="alert-circle-outline"
         title={ui("Booking unavailable")}
-        message={ui("We could not load this service booking.")}
-        actionLabel={ui("Go back")}
-        onAction={() => navigation.goBack()}
+        message={ui("We could not load this service booking. Reconnect and try again.")}
+        actionLabel={ui("Try again")}
+        onAction={loadBookingDetails}
       />
     );
   }
@@ -197,10 +196,10 @@ const FumigationCleaningBookingDetailScreen = ({ route, navigation }) => {
                   <AppText style={{ color: '#0284C7', fontSize: 12, fontWeight: '600' }}>{ui('View receipt')}</AppText>
                 </TouchableOpacity>
               ) : null}
-              <AppText style={styles.paymentStatus}>{ui("Payment")}{booking.payment_status === "paid" ? ui("completed") : ui("pending")}
+              <AppText style={styles.paymentStatus}>{ui("Payment")}{booking.payment_status ? (booking.payment_status === "paid" ? ui("completed") : ui(booking.payment_status)) : ui("unknown")}
               </AppText>
             </View>
-            <AppText style={styles.totalValue}>{formatNaira(booking.total_price)}</AppText>
+            <AppText style={styles.totalValue}>{booking.total_price == null ? '—' : formatNaira(booking.total_price)}</AppText>
           </View>
         </PremiumCard>
 

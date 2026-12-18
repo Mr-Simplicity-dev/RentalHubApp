@@ -145,6 +145,10 @@ import RecruitmentAdminScreen from '../screens/shared/RecruitmentAdminScreen';
 import PublicInfoScreen from '../screens/shared/PublicInfoScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import TourTarget from '../components/tour/TourTarget';
+import {
+  DashboardSearchBar,
+  DashboardSearchProvider,
+} from '../components/dashboard/DashboardSearch';
 
 import PlatformRatingsScreen from '../screens/shared/PlatformRatingsScreen';
 import ContactWidgetScreen from '../screens/shared/ContactWidgetScreen';
@@ -208,6 +212,42 @@ import ZonalLawyerDashboardScreen from '../screens/lawyer/ZonalLawyerDashboardSc
 import SuperLawyerDashboardScreen from '../screens/lawyer/SuperLawyerDashboardScreen';
 const Stack = (Platform.OS === 'web' ? createStackNavigator : createNativeStackNavigator)();
 const Tab = createBottomTabNavigator();
+
+// Scoped dashboard search for main/role dashboards that do not render
+// DashboardKit's DashboardScreen (which brings its own provider + bar).
+// Cards on the wrapped screen register with this provider; the bar only
+// ever searches this dashboard. If the screen does bring its own inner
+// provider, cards register there instead and this outer bar stays hidden
+// (fewer than two registered items), so there is never a duplicate bar.
+const withDashboardSearch = (Screen, { safeTop = false } = {}) => {
+  const WrappedDashboardScreen = (props) => (
+    <DashboardSearchProvider>
+      <DashboardSearchBar inset safeTop={safeTop} />
+      <Screen {...props} />
+    </DashboardSearchProvider>
+  );
+  return WrappedDashboardScreen;
+};
+
+const DashboardTabScreen = withDashboardSearch(DashboardScreen, { safeTop: true });
+const AgentDashboardSearchScreen = withDashboardSearch(AgentDashboardScreen);
+const LawyerDashboardSearchScreen = withDashboardSearch(LawyerDashboardScreen);
+const StateLawyerDashboardSearchScreen = withDashboardSearch(StateLawyerDashboardScreen);
+const ZonalLawyerDashboardSearchScreen = withDashboardSearch(ZonalLawyerDashboardScreen);
+const SuperLawyerDashboardSearchScreen = withDashboardSearch(SuperLawyerDashboardScreen);
+const AdminDashboardSearchScreen = withDashboardSearch(AdminDashboardScreen);
+const SuperAdminDashboardSearchScreen = withDashboardSearch(SuperAdminDashboardScreen);
+const SuperAdminTransportationDashboardSearchScreen = withDashboardSearch(SuperAdminTransportationDashboardScreen);
+const SuperAdminFumigationDashboardSearchScreen = withDashboardSearch(SuperAdminFumigationDashboardScreen);
+const FinancialAdminDashboardSearchScreen = withDashboardSearch(FinancialAdminDashboardScreen);
+const LgaFinancialAdminDashboardSearchScreen = withDashboardSearch(LgaFinancialAdminDashboardScreen);
+const ZonalFinancialAdminDashboardSearchScreen = withDashboardSearch(ZonalFinancialAdminDashboardScreen);
+const SuperFinancialAdminDashboardSearchScreen = withDashboardSearch(SuperFinancialAdminDashboardScreen);
+const StateAdminDashboardSearchScreen = withDashboardSearch(StateAdminDashboardScreen);
+const ServiceOperationsDashboardSearchScreen = withDashboardSearch(ServiceOperationsDashboardScreen);
+const RecruitmentAdminSearchScreen = withDashboardSearch(RecruitmentAdminScreen);
+const MarketingAgentDashboardSearchScreen = withDashboardSearch(MarketingAgentScreen);
+const ZonalDashboardSearchScreen = withDashboardSearch(ZonalAdminScreen);
 
 const screenOptions = {
   headerTitleAlign: 'center',
@@ -509,7 +549,7 @@ const WebAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOpti
   </Stack.Navigator>); };
 
 const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="ServiceOperationsDashboard" component={ServiceOperationsDashboardScreen} options={{ title: "Service Operations" }} />
+    <Stack.Screen name="ServiceOperationsDashboard" component={ServiceOperationsDashboardSearchScreen} options={{ title: "Service Operations" }} />
     {canReviewPropertyRequests && <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />}
     <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Bookings" }} />
@@ -518,7 +558,7 @@ const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Na
     <Stack.Screen name="SupportTicketDetail" component={SupportTicketDetailScreen} options={{ title: "Ticket Conversation" }} />
     <Stack.Screen name="AdminTransportationStateDashboard" component={AdminTransportationStateDashboardScreen} options={{ title: "State Transport" }} />
     <Stack.Screen name="AdminFumigationStateDashboard" component={AdminFumigationStateDashboardScreen} options={{ title: "State Fumigation" }} />
-    <Stack.Screen name="AdminSupportDashboard" component={ServiceOperationsDashboardScreen} options={{ title: "Customer Support" }} />
+    <Stack.Screen name="AdminSupportDashboard" component={ServiceOperationsDashboardSearchScreen} options={{ title: "Customer Support" }} />
     <Stack.Screen name="InternalLawyerDirectory" component={InternalLawyerDirectoryScreen} options={{ title: "Lawyer Directory" }} />
     <Stack.Screen name="AdminPool" component={AdminPoolScreen} options={{ title: "Admin Pool" }} />
     <Stack.Screen name="ActivityFeed" component={ActivityFeedScreen} options={{ title: "Activity Feed" }} />
@@ -528,7 +568,7 @@ const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Na
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />
     {commonInfoScreens()}
   </Stack.Navigator>); };
@@ -564,7 +604,7 @@ const MainTabs = () => { useInterfaceLanguage(); const { unreadMessages } = useU
     })}
   >
     <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: ui("Explore") }} />
-    <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: ui("My Hub") }} />
+    <Tab.Screen name="DashboardTab" component={DashboardTabScreen} options={{ title: ui("My Hub") }} />
     <Tab.Screen name="Applications" component={ApplicationsScreen} options={{ title: ui("Applications") }} />
     <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: ui("Messages"), tabBarBadge: unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : undefined, tabBarAccessibilityLabel: unreadMessages > 0 ? `${ui("Messages")}, ${unreadMessages}` : ui("Messages") }} />
     <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: ui("Profile"), tabBarAccessibilityLabel: ui("Profile") }} />
@@ -620,7 +660,7 @@ const TenantRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scre
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: ui("Property Reports") }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: ui("My Subscriptions") }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: ui("Careers") }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: ui("Recruitment Admin") }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: ui("Recruitment Admin") }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: ui("Interview") }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: ui("Application") }} />
   </Stack.Navigator>); };
@@ -670,13 +710,13 @@ const LandlordRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator sc
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: ui("Property Reports") }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: ui("My Subscriptions") }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: ui("Careers") }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: ui("Recruitment Admin") }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: ui("Recruitment Admin") }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: ui("Interview") }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: ui("Application") }} />
   </Stack.Navigator>); };
 
 const AgentRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="AgentDashboard" component={AgentDashboardScreen} options={{ title: ui("Agent Dashboard") }} />
+    <Stack.Screen name="AgentDashboard" component={AgentDashboardSearchScreen} options={{ title: ui("Agent Dashboard") }} />
     <Stack.Screen name="AgentEarnings" component={AgentEarningsScreen} options={{ title: ui("Commission Dashboard") }} />
     <Stack.Screen name="AgentWithdrawals" component={AgentWithdrawalsScreen} options={{ title: ui("Withdrawal Requests") }} />
     <Stack.Screen name="StateMigration" component={StateMigrationScreen} options={{ title: ui("State Migration") }} />
@@ -719,13 +759,13 @@ const AgentRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator scree
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: ui("Property Reports") }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: ui("My Subscriptions") }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: ui("Careers") }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: ui("Recruitment Admin") }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: ui("Recruitment Admin") }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: ui("Interview") }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: ui("Application") }} />
   </Stack.Navigator>); };
 
 const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceLanguage(); return (<Stack.Navigator initialRouteName={initialRouteName} screenOptions={screenOptions}>
-    <Stack.Screen name="LawyerDashboard" component={LawyerDashboardScreen} options={{ title: ui("Lawyer Dashboard") }} />
+    <Stack.Screen name="LawyerDashboard" component={LawyerDashboardSearchScreen} options={{ title: ui("Lawyer Dashboard") }} />
     <Stack.Screen name="PropertyList" component={PropertyListScreen} options={{ title: ui("Browse Properties") }} />
     <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} options={{ title: ui("Property Details") }} />
     <Stack.Screen name="PropertyAlertRequest" component={PropertyAlertRequestScreen} options={{ title: ui("Submit Request") }} />
@@ -733,9 +773,9 @@ const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceL
     <Stack.Screen name="StateMigration" component={StateMigrationScreen} options={{ title: ui("State Migration") }} />
     <Stack.Screen name="CourtBundle" component={CourtBundleScreen} options={{ title: ui("Court Bundle") }} />
     <Stack.Screen name="VerifyCase" component={VerifyCaseScreen} options={{ title: ui("Verify Case") }} />
-    <Stack.Screen name="StateLawyerDashboard" component={StateLawyerDashboardScreen} options={{ title: ui("State Lawyer") }} />
-    <Stack.Screen name="ZonalLawyerDashboard" component={ZonalLawyerDashboardScreen} options={{ title: ui("Zonal Lawyer") }} />
-    <Stack.Screen name="SuperLawyerDashboard" component={SuperLawyerDashboardScreen} options={{ title: ui("Super Lawyer") }} />
+    <Stack.Screen name="StateLawyerDashboard" component={StateLawyerDashboardSearchScreen} options={{ title: ui("State Lawyer") }} />
+    <Stack.Screen name="ZonalLawyerDashboard" component={ZonalLawyerDashboardSearchScreen} options={{ title: ui("Zonal Lawyer") }} />
+    <Stack.Screen name="SuperLawyerDashboard" component={SuperLawyerDashboardSearchScreen} options={{ title: ui("Super Lawyer") }} />
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
@@ -769,13 +809,13 @@ const LawyerRoot = ({ initialRouteName = 'LawyerDashboard' }) => { useInterfaceL
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: ui("Property Reports") }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: ui("My Subscriptions") }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: ui("Careers") }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: ui("Recruitment Admin") }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: ui("Recruitment Admin") }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: ui("Interview") }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: ui("Application") }} />
   </Stack.Navigator>); };
 
 const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: "Admin Dashboard" }} />
+    <Stack.Screen name="AdminDashboard" component={AdminDashboardSearchScreen} options={{ title: "Admin Dashboard" }} />
     <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />
     <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
     <Stack.Screen name="PropertyAlertRequest" component={PropertyAlertRequestScreen} options={{ title: "Submit Request" }} />
@@ -816,7 +856,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: "Property Reports" }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: "My Subscriptions" }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: "Careers" }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: "Interview" }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: "Application" }} />
   </Stack.Navigator>); };
@@ -824,7 +864,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
 const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  return (<Stack.Navigator initialRouteName={initialRouteName} screenOptions={screenOptions}>
     {initialRouteName === 'SuperAdminDashboard' && <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />}
     <Stack.Screen name="StaffIdentityManagement" component={StaffIdentityManagementScreen} options={{ title: "Staff Identity Management" }} />
-    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} options={{ title: "Super Admin" }} />
+    <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardSearchScreen} options={{ title: "Super Admin" }} />
     <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Explore homes" }} />
     <Stack.Screen name="ModerationHub" component={ModerationHubScreen} options={{ title: "Moderation" }} />
     <Stack.Screen name="FinanceStateAdmins" component={FinanceStateAdminScreen} options={{ title: "State Admin Management" }} />
@@ -844,7 +884,7 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="WhatsappMarketing" component={WhatsappMarketingScreen} options={{ title: "WhatsApp Marketing" }} />
     <Stack.Screen name="EmailTemplateEditor" component={EmailTemplateEditorScreen} options={{ title: "Email HTML Editor" }} />
     <Stack.Screen name="DiasporaDesk" component={DiasporaDeskScreen} options={{ title: "Diaspora Desk" }} />
-    <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: "Admin Dashboard" }} />
+    <Stack.Screen name="AdminDashboard" component={AdminDashboardSearchScreen} options={{ title: "Admin Dashboard" }} />
     <Stack.Screen name="AdminUsers" component={AdminUsersScreen} options={{ title: "Users" }} />
     <Stack.Screen name="AdminProperties" component={AdminPropertiesScreen} options={{ title: "Properties" }} />
     <Stack.Screen name="AdminApplications" component={AdminApplicationsScreen} options={{ title: "Applications" }} />
@@ -860,12 +900,12 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="SuperAdminSeoNested" component={SuperAdminSeoDashboardScreen} options={{ title: "SEO Dashboard" }} />
     <Stack.Screen name="SuperAdminSupportGovernance" component={SuperAdminSupportGovernanceScreen} options={{ title: "Support Governance" }} />
     <Stack.Screen name="SecurityDevices" component={SecurityDevicesScreen} options={{ title: "Security Devices" }} />
-    <Stack.Screen name="SuperAdminTransportationDashboard" component={SuperAdminTransportationDashboardScreen} options={{ title: "Transport Oversight" }} />
-    <Stack.Screen name="SuperAdminFumigationDashboard" component={SuperAdminFumigationDashboardScreen} options={{ title: "Fumigation Oversight" }} />
+    <Stack.Screen name="SuperAdminTransportationDashboard" component={SuperAdminTransportationDashboardSearchScreen} options={{ title: "Transport Oversight" }} />
+    <Stack.Screen name="SuperAdminFumigationDashboard" component={SuperAdminFumigationDashboardSearchScreen} options={{ title: "Fumigation Oversight" }} />
     <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
     <Stack.Screen name="ServiceBookings" component={ServiceBookingsScreen} options={{ title: "Service Bookings" }} />
     <Stack.Screen name="FumigationCompliance" component={FumigationComplianceScreen} options={{ title: "Safety Compliance" }} />
-    <Stack.Screen name="SuperFinancialAdminDashboard" component={SuperFinancialAdminDashboardScreen} options={{ title: "Super Financial" }} />
+    <Stack.Screen name="SuperFinancialAdminDashboard" component={SuperFinancialAdminDashboardSearchScreen} options={{ title: "Super Financial" }} />
     <Stack.Screen name="FinancialRevenueReport" component={FinancialRevenueReportScreen} options={{ title: "Revenue Reports" }} />
     <Stack.Screen name="FinancialTransactions" component={FinancialTransactionsScreen} options={{ title: "Transactions" }} />
     <Stack.Screen name="FinancialWithdrawals" component={FinancialWithdrawalsScreen} options={{ title: "Withdrawals" }} />
@@ -913,23 +953,23 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: "Property Reports" }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: "My Subscriptions" }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: "Careers" }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: "Interview" }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: "Application" }} />
   </Stack.Navigator>); };
 
 const FinancialAdminRoot = ({ initialRouteName = 'FinancialAdminDashboard' }) => {  return (<Stack.Navigator initialRouteName={initialRouteName} screenOptions={screenOptions}>
-    <Stack.Screen name="FinancialAdminDashboard" component={FinancialAdminDashboardScreen} options={{ title: "Financial Admin" }} />
+    <Stack.Screen name="FinancialAdminDashboard" component={FinancialAdminDashboardSearchScreen} options={{ title: "Financial Admin" }} />
     <Stack.Screen name="FinanceStateAdmins" component={FinanceStateAdminScreen} options={{ title: "State Admin Management" }} />
-    <Stack.Screen name="LgaFinancialAdminDashboard" component={LgaFinancialAdminDashboardScreen} options={{ title: "LGA Financial Admin" }} />
-    <Stack.Screen name="ZonalFinancialAdminDashboard" component={ZonalFinancialAdminDashboardScreen} options={{ title: "Zonal Financial Admin" }} />
+    <Stack.Screen name="LgaFinancialAdminDashboard" component={LgaFinancialAdminDashboardSearchScreen} options={{ title: "LGA Financial Admin" }} />
+    <Stack.Screen name="ZonalFinancialAdminDashboard" component={ZonalFinancialAdminDashboardSearchScreen} options={{ title: "Zonal Financial Admin" }} />
     <Stack.Screen name="FinancialRevenueReport" component={FinancialRevenueReportScreen} options={{ title: "Revenue Reports" }} />
     <Stack.Screen name="FinancialTransactions" component={FinancialTransactionsScreen} options={{ title: "Transactions" }} />
     <Stack.Screen name="FinancialWithdrawals" component={FinancialWithdrawalsScreen} options={{ title: "Withdrawals" }} />
     <Stack.Screen name="FinancialCommissions" component={FinancialCommissionsScreen} options={{ title: "Commissions" }} />
     <Stack.Screen name="FinancialControls" component={FinancialControlsScreen} options={{ title: "Financial Controls" }} />
     <Stack.Screen name="PropertyList" component={PropertyListScreen} options={{ title: "Browse Properties" }} />
-    <Stack.Screen name="SuperFinancialAdminDashboard" component={SuperFinancialAdminDashboardScreen} options={{ title: "Super Financial" }} />
+    <Stack.Screen name="SuperFinancialAdminDashboard" component={SuperFinancialAdminDashboardSearchScreen} options={{ title: "Super Financial" }} />
     <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} options={{ title: "Property Details" }} />
     <Stack.Screen name="LocationInfo" component={LocationInfoScreen} options={{ title: "Location" }} />
     <Stack.Screen name="Messages" component={MessagesScreen} />
@@ -966,13 +1006,13 @@ const FinancialAdminRoot = ({ initialRouteName = 'FinancialAdminDashboard' }) =>
     <Stack.Screen name="MyDamageReports" component={MyDamageReportsScreen} options={{ title: "Property Reports" }} />
     <Stack.Screen name="SubscribedProperties" component={SubscribedPropertiesScreen} options={{ title: "My Subscriptions" }} />
     <Stack.Screen name="Careers" component={CareersScreen} options={{ title: "Careers" }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="Interview" component={InterviewScreen} options={{ title: "Interview" }} />
     <Stack.Screen name="RecruitmentApplication" component={RecruitmentApplicationScreen} options={{ title: "Application" }} />
   </Stack.Navigator>); };
 
 const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="StateAdminDashboard" component={StateAdminDashboardScreen} options={{ title: "State Admin" }} />
+    <Stack.Screen name="StateAdminDashboard" component={StateAdminDashboardSearchScreen} options={{ title: "State Admin" }} />
     <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />
     <Stack.Screen name="StateAdminFinance" component={StateAdminFinanceScreen} options={{ title: "Commissions & Withdrawals" }} />
     <Stack.Screen name="StateAdminMigrations" component={StateAdminMigrationsScreen} options={{ title: "Property Approvals" }} />
@@ -986,7 +1026,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="AdminCompliance" component={AdminComplianceScreen} options={{ title: "Oversight" }} />
     <Stack.Screen name="RentCalculatorFeesAdmin" component={RentCalculatorFeesAdminScreen} options={{ title: "Calculator Fees" }} />
     <Stack.Screen name="AdminAppeals" component={AdminAppealsScreen} options={{ title: "Appeals" }} />
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="AdminTransportationStateDashboard" component={AdminTransportationStateDashboardScreen} options={{ title: "State Transport" }} />
     <Stack.Screen name="AdminFumigationStateDashboard" component={AdminFumigationStateDashboardScreen} options={{ title: "State Fumigation" }} />
     <Stack.Screen name="TransportWorkspace" component={TransportWorkspaceScreen} options={{ title: "Transport Workspace" }} />
@@ -1029,7 +1069,7 @@ const StateAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
   </Stack.Navigator>); };
 
 const RecruitmentAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminScreen} options={{ title: "Recruitment Admin" }} />
+    <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
@@ -1045,7 +1085,7 @@ const RecruitmentAdminRoot = () => {  return (<Stack.Navigator screenOptions={sc
   </Stack.Navigator>); };
 
 const MarketingAgentRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="MarketingAgentDashboard" component={MarketingAgentScreen} options={{ title: ui("Marketing Dashboard") }} />
+    <Stack.Screen name="MarketingAgentDashboard" component={MarketingAgentDashboardSearchScreen} options={{ title: ui("Marketing Dashboard") }} />
     {/* Field capture: the backend attributes the response to the signed-in
         marketing agent, so this is how the role actually earns. */}
     <Stack.Screen name="PublicSurvey" component={PublicSurveyScreen} options={{ title: ui("Conduct Survey") }} />
@@ -1065,12 +1105,13 @@ const MarketingAgentRoot = () => { useInterfaceLanguage(); return (<Stack.Naviga
   </Stack.Navigator>); };
 
 const ZonalAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions}>
-    <Stack.Screen name="ZonalDashboard" component={ZonalAdminScreen} options={{ title: "Zone Overview" }} />
+    <Stack.Screen name="ZonalDashboard" component={ZonalDashboardSearchScreen} options={{ title: "Zone Overview" }} />
     <Stack.Screen name="ZonalList" component={ZonalListScreen} options={{ title: "Zone Records" }} />
     <Stack.Screen name="Messages" component={MessagesScreen} />
     <Stack.Screen name="Notifications" component={NotificationsScreen} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
+    <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     {commonVerificationScreens()}
     {commonAppealScreens()}
     {commonInfoScreens()}
@@ -1111,6 +1152,9 @@ const UnknownRoleRoot = () => { useInterfaceLanguage(); return (<Stack.Navigator
     <Stack.Screen name="UnknownRole" component={UnknownRoleScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
+    <Stack.Screen name="Notifications" component={NotificationsScreen} />
+    <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
+    {commonVerificationScreens()}
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
@@ -1179,6 +1223,48 @@ const RoleRouter = ({ userType }) => {
   }
 };
 
+
+// Restored navigation must never strand the user on a dead screen: unknown
+// routes (removed in an update, or from another role's navigator) discard
+// the whole saved state, and detail/payment/token/survey tops that need
+// live params are popped back to the dashboard underneath.
+const KNOWN_ROUTE_NAMES = new Set(
+  'AboutUs AcceptAgentInvite AcceptLawyerInvite ActivityFeed AddProperty AdminAccounts AdminAgentAssignments AdminAppeals AdminApplicationDetail AdminApplications AdminCompliance AdminConduct AdminDashboard AdminEvidenceVerifications AdminFumigationDashboard AdminFumigationStateDashboard AdminInspections AdminLawyerInvites AdminLedger AdminMonitor AdminPool AdminProperties AdminPropertyDetail AdminPropertyRequests AdminSupportDashboard AdminTransportationDashboard AdminTransportationStateDashboard AdminUserDetail AdminUsers AdminVerifications AgentCommissionAdmin AgentDashboard AgentEarnings AgentWithdrawals AllActivity AppealCreate ApplicationDetail Applications AreaInfo Assistance AssistedRegistration Careers Cases ContactWidget ContentModeration CourtBundle DashboardTab DevicesAndSessions DiasporaDesk DisputeDetails EmailTemplateEditor Faq FinanceStateAdmins FinancialAdminDashboard FinancialCommissions FinancialControls FinancialRevenueReport FinancialTransactions FinancialWithdrawals ForgotPassword FumigationCleaningBooking FumigationCleaningBookingDetail FumigationCleaningBookings FumigationCleaningCatalog FumigationCleaningPayment FumigationCompliance FumigationLiveTracking Home HomeTab HowItWorks InternalLawyerDirectory Interview LandlordGuide LawyerDashboard LawyersDirectory LegalSupport LgaFinancialAdminDashboard LocationInfo LocationInfoLga Login MainTabs MarketingAgentDashboard MarketingBuilder MarketingOps Messages ModerationHub MyAppeals MyDamageReports MyDisputes MyProperties MyStaffIdentity NativeTools NigeriaPage Notifications PayRentOnBehalf PaymentHistory PlatformRatings Pricing Privacy PrivacyData Profile ProfileTab PropertyAlertRequest PropertyDetail PropertyList PropertyProtection PublicInfo PublicSurvey RecruitmentAdmin RecruitmentApplication RefundRequest RefundRequests Register RegistrationPayment RentCalculator RentCalculatorFeesAdmin RentSavingsAdmin RentSavingsDashboard RentSavingsSetupFees RequestRentHelp ResetPassword SavedProperties SavingsGoalCreate SavingsGoalDetail SavingsGoalList SecurityDevices SeoTools ServiceBookings ServiceOperationsDashboard ServiceTrackingCentre Settings StaffIdentityManagement StateAdminDashboard StateAdminFinance StateAdminMigrations StateLawyerDashboard StateMigration Subscribe SubscribedProperties SuperAdminDashboard SuperAdminFumigationDashboard SuperAdminSeo SuperAdminSeoNested SuperAdminSupportGovernance SuperAdminTransportationDashboard SuperFinancialAdminDashboard SuperLawyerDashboard Support SupportLanguage SupportTicketDetail SupportTickets Survey SurveyAnalytics TenancyAgreementDetail TenancyAgreements Terms TourAnalytics TransportWorkspace TransportationBooking TransportationBookingDetail TransportationBookings TransportationLiveTracking TransportationPayment UnknownRole VerificationStatus VerifyCase VerifyCaseAlias VerifyEmail VerifyEmailAuthToken VerifyEmailToken VerifyPhone VerifyStaff VerifyStaffDetail VoiceMonitor Welcome WhatsAppBot WhatsAppSupport WhatsappMarketing ZonalDashboard ZonalFinancialAdminDashboard ZonalLawyerDashboard ZonalList'.split(' ')
+);
+const RISKY_RESTORED_TOP = /(Detail|Payment|Token|Survey|Checkout|Verify)/;
+const sanitizeRestoredNavState = (state) => {
+  if (!state || !Array.isArray(state.routes) || !state.routes.length) return undefined;
+  const routes = [];
+  for (const route of state.routes) {
+    if (!route || !KNOWN_ROUTE_NAMES.has(route.name)) return undefined;
+    const nextRoute = { ...route };
+    if (route.state) {
+      const nested = sanitizeRestoredNavState(route.state);
+      if (nested) nextRoute.state = nested;
+      else delete nextRoute.state;
+      // Tenant/landlord cold start lands on Dashboard, never Explore, even
+      // when the saved tab was Explore.
+      if (route.name === 'MainTabs' && nextRoute.state) {
+        const tabRoutes = nextRoute.state.routes || [];
+        const focused = tabRoutes[nextRoute.state.index ?? tabRoutes.length - 1];
+        if (focused?.name === 'HomeTab') {
+          const dashboardIndex = tabRoutes.findIndex((tab) => tab.name === 'DashboardTab');
+          if (dashboardIndex >= 0) nextRoute.state = { ...nextRoute.state, index: dashboardIndex };
+        }
+      }
+    }
+    routes.push(nextRoute);
+  }
+  while (routes.length > 1 && RISKY_RESTORED_TOP.test(routes[routes.length - 1].name)) {
+    routes.pop();
+  }
+  const index = Math.min(
+    Math.max(0, Number.isInteger(state.index) ? state.index : routes.length - 1),
+    routes.length - 1
+  );
+  return { ...state, routes, index };
+};
+
 const NAV_STATE_VERSION = 1;
 const NAV_STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const navStateKey = (user) =>
@@ -1221,7 +1307,7 @@ const AppNavigator = () => {
             parsed?.version === NAV_STATE_VERSION &&
             parsed?.state &&
             Date.now() - Number(parsed.savedAt || 0) < NAV_STATE_MAX_AGE_MS;
-          if (fresh) setInitialNavState(parsed.state);
+          if (fresh) setInitialNavState(sanitizeRestoredNavState(parsed.state));
         }
       } catch {
         // Corrupt/unreadable saved state: start from the role dashboard.
