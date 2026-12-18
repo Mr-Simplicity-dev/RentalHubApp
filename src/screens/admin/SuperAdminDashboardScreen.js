@@ -1,6 +1,8 @@
 import LawyerTransfers from '../../components/admin/LawyerTransfers';
 import OperationsAnalytics from '../../components/admin/OperationsAnalytics';
 import CallSoundSettings from '../../components/calls/CallSoundSettings';
+import HeadphoneSupportButton from '../../components/calls/HeadphoneSupportButton';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import {getReviewStatus, getReviewStatusLabel} from '../../utils/verificationStatus.cjs';
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
@@ -30,12 +32,12 @@ import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSectio
 import PropertyRequestWorkflowSection from '../../components/admin/PropertyRequestWorkflowSection';
 import {
   ActionRow,
+  AlertBanner,
   MainActions,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
 import { colors, typography, radius, typeScale } from '../../theme';
 import TourTarget from '../../components/tour/TourTarget';
@@ -437,6 +439,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: () => (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <HeadphoneSupportButton variant="light" />
         <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Notifications${(unreadCount ? `, ${unreadCount} unread` : '') ?? "{value0}"}`}
@@ -1035,7 +1038,24 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
 
     return (
       <DashboardSearchProvider>
-        <DashboardSearchBar />
+        {/* Same design as My Hub: navy brand panel, search scoped to THIS
+            dashboard only (provider-local registry, no global fallback),
+            status card, 4 round main actions in own blue/green, conditional
+            alert with GO, one white grouped grid (More +8). Existing
+            buttons only — every workspace item is in the grid below. */}
+        <View style={styles.brandPanel}>
+          <BrandLogoMark size={42} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText numberOfLines={1} style={styles.brandLine}>
+              <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+            </AppText>
+            <AppText style={styles.brandEyebrow}>SUPER ADMIN</AppText>
+            <AppText accessibilityRole="header" style={styles.brandTitle}>
+              Hello, {String(user?.full_name || 'there').split(' ')[0]}
+            </AppText>
+          </View>
+        </View>
+        <DashboardSearchBar inset />
         <StatusCard
           name="National Admin"
           meta="Nigeria"
@@ -1048,23 +1068,35 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           onRightSearchPress={() => setSection('property_requests')}
         />
         <MainActions actions={[
-          { label: 'Approvals', icon: 'checkmark-circle-outline', onPress: () => setSection('pending_approvals') },
-          { label: 'Properties', icon: 'home-outline', onPress: () => setSection('properties') },
-          { label: 'Users', icon: 'people-outline', onPress: () => setSection('users') },
-          { label: 'Reports', icon: 'bar-chart-outline', onPress: () => setSection('reports') },
+          { label: 'Approvals', icon: 'checkmark-circle-outline', color: colors.blue, destination: 'section:pending_approvals', onPress: () => setSection('pending_approvals') },
+          { label: 'Properties', icon: 'home-outline', color: colors.success, destination: 'section:properties', onPress: () => setSection('properties') },
+          { label: 'Users', icon: 'people-outline', color: colors.blue, destination: 'section:users', onPress: () => setSection('users') },
+          { label: 'Reports', icon: 'bar-chart-outline', color: colors.success, destination: 'section:reports', onPress: () => setSection('reports') },
         ]} />
+        {pendingAdmins.length > 0 ? (
+          <AlertBanner
+            title={`${pendingAdmins.length} pending admin${pendingAdmins.length === 1 ? '' : 's'} awaiting review`}
+            destination="section:admin_management"
+            onPress={() => setSection('admin_management')}
+          />
+        ) : null}
         <ServiceGrid services={[
-          { label: 'Verifications', icon: 'shield-checkmark-outline', onPress: () => setSection('verifications') },
-          { label: 'Moderation', icon: 'flag-outline', onPress: () => setSection('moderation') },
-          { label: 'Analytics', icon: 'stats-chart-outline', onPress: () => setSection('analytics') },
-          { label: 'Admins', icon: 'key-outline', onPress: () => setSection('admin_management') },
-          { label: 'Requests', icon: 'documents-outline', onPress: () => setSection('property_requests') },
-          { label: 'Pricing', icon: 'pricetag-outline', onPress: () => setSection('pricing') },
-          { label: 'Broadcasts', icon: 'megaphone-outline', onPress: () => setSection('broadcasts') },
-          { label: 'All sections', aliases: ['More'], icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowSectionPicker(true) },
+          { label: 'Verifications', icon: 'shield-checkmark-outline', destination: 'section:verifications', onPress: () => setSection('verifications') },
+          { label: 'Moderation', icon: 'flag-outline', destination: 'section:moderation', onPress: () => setSection('moderation') },
+          { label: 'Analytics', icon: 'stats-chart-outline', destination: 'section:analytics', onPress: () => setSection('analytics') },
+          { label: 'Admins', icon: 'key-outline', destination: 'section:admin_management', onPress: () => setSection('admin_management') },
+          { label: 'Requests', icon: 'documents-outline', destination: 'section:property_requests', onPress: () => setSection('property_requests') },
+          { label: 'Pricing', icon: 'pricetag-outline', destination: 'section:pricing', onPress: () => setSection('pricing') },
+          { label: 'Broadcasts', icon: 'megaphone-outline', destination: 'section:broadcasts', onPress: () => setSection('broadcasts') },
+          ...overviewGroups.flatMap((group) => group.items.map((item) => ({
+            label: item.label,
+            icon: item.icon,
+            subLabels: [group.title],
+            destination: item.section ? `section:${item.section}` : `route:${item.route}${item.params ? JSON.stringify(item.params) : ''}`,
+            onPress: item.onPress,
+          }))),
         ]} />
 
-        <WorkspaceBoard groups={overviewGroups} collapsible visibleGroups={1} />
 
         {analyticEntries.length === 0 ? (
           <EmptyState
@@ -3498,7 +3530,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
     >
-      <AdminAccountActions navigation={navigation} />
+      {section !== 'overview' ? <AdminAccountActions navigation={navigation} /> : null}
       {section !== 'overview' ? (
       <ActionRow
         title={selectedSection?.label || 'Choose workspace'}
@@ -3817,6 +3849,12 @@ const styles = StyleSheet.create({
     fontFamily: typography.bold,
     fontSize: 11,
   },
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   headerBell: {
     alignItems: 'center',
     backgroundColor: colors.navySoft,

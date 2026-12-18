@@ -21,7 +21,6 @@ import bankTransferService from '../../services/bankTransferService';
 import {
   ActionRow,
   AlertBanner,
-  DashboardSection,
   MainActions,
   ServiceGrid,
   StatusCard,
@@ -1035,7 +1034,6 @@ const DashboardScreen = ({ navigation }) => {
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
     <DashboardSearchProvider>
-    <DashboardSearchBar inset />
     <TourScrollProvider controller={tourScroll}>
     <ScrollView
       ref={tourScroll.scrollRef}
@@ -1056,6 +1054,9 @@ const DashboardScreen = ({ navigation }) => {
       <View style={styles.topBar}>
         <BrandLogoMark size={42} />
         <View style={styles.welcomeCopy}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
           <AppText style={styles.topEyebrow}>{ui("MY HUB")}</AppText>
           <AppText accessibilityRole="header" style={styles.topTitle}>{ui("Hello, ")}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
         </View>
@@ -1072,6 +1073,8 @@ const DashboardScreen = ({ navigation }) => {
         </View>
       </View>
       </View>
+
+      <DashboardSearchBar inset />
 
       {showingStaleData && snapshotSavedAt ? (
         <AppText style={{ color: colors.muted, fontSize: typeScale.xs, marginBottom: 12 }}>
@@ -1090,7 +1093,7 @@ const DashboardScreen = ({ navigation }) => {
         rightValue={isLandlord ? (landlordWallet ? `₦${Number(landlordWallet.available_to_withdraw || 0).toLocaleString()}` : '—') : getRentSavingsValue()}
         footer={isLandlord ? `${ui('Properties')}: ${stats?.total_properties ?? '—'} · ${ui('Pending Applications')}: ${stats?.pending_applications ?? '—'}` : `${ui('Saved')}: ${stats?.saved_properties_count ?? '—'} · ${ui('Unlocked')}: ${stats?.unlocked_properties_count ?? '—'}`}
         searchOnPress={() => setShowWallet(true)}
-        onRightSearchPress={() => setShowWallet(true)}
+        onRightSearchPress={() => (isLandlord ? setShowWallet(true) : navigation.navigate('RentSavingsDashboard'))}
       />
       <MainActions actions={isLandlord ? [
         { label: ui('Add Property'), icon: 'add-circle-outline', color: colors.blue, onPress: () => navigation.navigate('AddProperty') },
@@ -1105,17 +1108,31 @@ const DashboardScreen = ({ navigation }) => {
       ]} />
       {verificationBanner ? <AlertBanner title={verificationBanner.title} onPress={() => navigation.navigate('VerificationStatus')} /> : null}
       <ServiceGrid services={[
-        ...(isLandlord ? [{ label: ui('Agreements'), icon: 'document-text-outline', onPress: () => navigation.navigate('TenancyAgreements') }] : []),
-        { label: ui('Wallet'), icon: 'wallet-outline', tourTarget: isLandlord ? 'landlord_wallet' : 'tenant_wallet', onPress: () => setShowWallet(true) },
-        { label: ui('Subscription'), icon: 'card-outline', onPress: () => navigation.navigate('Subscribe') },
-        { label: ui('Support'), icon: 'headset-outline', onPress: () => navigation.navigate('Support') },
+        ...(isLandlord ? [{ label: ui('Agreements'), icon: 'document-text-outline', destination: 'TenancyAgreements', onPress: () => navigation.navigate('TenancyAgreements') }] : []),
+        { label: ui('Wallet'), icon: 'wallet-outline', destination: 'Wallet', tourTarget: isLandlord ? 'landlord_wallet' : 'tenant_wallet', onPress: () => setShowWallet(true) },
+        { label: ui('Subscription'), icon: 'card-outline', destination: 'Subscribe', onPress: () => navigation.navigate('Subscribe') },
         ...(isTenant ? [
-          { label: ui('Rent Savings'), icon: 'cash-outline', badge: ui('Save'), onPress: () => navigation.navigate('RentSavingsDashboard') },
-          { label: ui('Transport'), icon: 'bus-outline', onPress: () => navigation.navigate('TransportationBookings') },
+          { label: ui('Rent Savings'), icon: 'cash-outline', badge: ui('Save'), destination: 'RentSavingsDashboard', onPress: () => navigation.navigate('RentSavingsDashboard') },
+          { label: ui('Transport'), icon: 'bus-outline', destination: 'TransportationBookings', onPress: () => navigation.navigate('TransportationBookings') },
+          { label: ui('Fumigation & Cleaning'), icon: 'sparkles-outline', destination: 'FumigationCleaningBooking', onPress: () => navigation.navigate('FumigationCleaningBooking') },
+          { label: ui('Rent Calculator'), icon: 'calculator-outline', destination: 'RentCalculator', tourTarget: 'tenant_services', onPress: () => navigation.navigate('RentCalculator') },
+          { label: ui('Book Transportation'), icon: 'bus-outline', destination: 'TransportationBooking', onPress: () => navigation.navigate('TransportationBooking') },
         ] : [
-          { label: ui('Browse'), icon: 'search-outline', onPress: () => navigation.navigate('PropertyList') },
-          { label: ui('Protection'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('PropertyProtection') },
+          { label: ui('Browse'), icon: 'search-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+          { label: ui('Protection'), icon: 'shield-checkmark-outline', destination: 'PropertyProtection', onPress: () => navigation.navigate('PropertyProtection') },
         ]),
+        { label: ui('Refund Requests'), icon: 'cash-outline', destination: 'RefundRequests', onPress: () => navigation.navigate('RefundRequests') },
+        ...(isTenant ? [
+          { label: ui('Ask for rent help'), icon: 'hand-left-outline', destination: 'RequestRentHelp', onPress: () => navigation.navigate('RequestRentHelp') },
+        ] : []),
+        { label: ui('My Disputes'), icon: 'shield-half-outline', destination: 'MyDisputes', tourTarget: isLandlord ? 'landlord_disputes' : 'tenant_disputes', onPress: () => navigation.navigate('MyDisputes') },
+        { label: ui('Property Reports'), icon: 'alert-circle-outline', destination: 'MyDamageReports', tourTarget: isLandlord ? 'landlord_reports' : 'tenant_reports', onPress: () => navigation.navigate('MyDamageReports') },
+        ...(isTenant ? [
+          { label: ui('My Subscriptions'), icon: 'key-outline', destination: 'SubscribedProperties', onPress: () => navigation.navigate('SubscribedProperties') },
+        ] : []),
+        { label: ui('Rate Amana RentalHub'), icon: 'star-outline', destination: 'PlatformRatings', onPress: () => navigation.navigate('PlatformRatings') },
+        { label: ui('Careers'), icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') },
+        { label: ui('More app tools'), icon: 'apps-outline', badge: 'Native', destination: 'NativeTools', onPress: () => navigation.navigate('NativeTools') },
       ]} />
 
       <EmailVerificationNotice navigation={navigation} />
@@ -1264,94 +1281,6 @@ const DashboardScreen = ({ navigation }) => {
 
       {isLandlord ? <ListingAssistancePanel /> : null}
 
-      {isTenant ? (
-        <DashboardSection title={ui("Home services")} tourTarget="tenant_services">
-          <ActionRow
-            title={ui("Rent Calculator")}
-            subtitle={ui("See your real monthly rent and move-in cost.")}
-            icon="calculator-outline"
-            onPress={() => navigation.navigate('RentCalculator')}
-          />
-          <ActionRow
-            title={ui("Book Transportation")}
-            subtitle={ui("Schedule moving and logistics services.")}
-            icon="bus-outline"
-            onPress={() => navigation.navigate('TransportationBooking')}
-          />
-          <ActionRow
-            title={ui("Fumigation & Cleaning")}
-            subtitle={ui("Book trusted property care services.")}
-            icon="sparkles-outline"
-            onPress={() => navigation.navigate('FumigationCleaningBooking')}
-          />
-        </DashboardSection>
-      ) : null}
-
-      <DashboardSection title={ui("Money")}>
-        {(isTenant || isLandlord) ? (
-          <ActionRow
-            title={ui("Refund Requests")}
-            subtitle={ui("Tenant refunds and relocation requests")}
-            icon="cash-outline"
-            onPress={() => navigation.navigate('RefundRequests')}
-          />
-        ) : null}
-        {isTenant ? (
-          <ActionRow
-            title={ui("Ask for rent help")}
-            subtitle={ui("Create a secure link so someone can pay your rent.")}
-            icon="hand-left-outline"
-            onPress={() => navigation.navigate('RequestRentHelp')}
-          />
-        ) : null}
-      </DashboardSection>
-
-      <DashboardSection title={ui("More")}>
-        {/* These four had no in-app entry point at all — reachable only by deep link
-            or the hidden NativeTools hub. Surfaced here so they are actually findable. */}
-        <ActionRow
-          title={ui("My Disputes")}
-          tourTarget={isLandlord ? 'landlord_disputes' : 'tenant_disputes'}
-          subtitle={ui("Track disputes you have opened and their progress.")}
-          icon="shield-half-outline"
-          onPress={() => navigation.navigate('MyDisputes')}
-        />
-        <ActionRow
-          title={ui("Property Reports")}
-          tourTarget={isLandlord ? 'landlord_reports' : 'tenant_reports'}
-          subtitle={ui("Report property situation and track their outcomes.")}
-          icon="alert-circle-outline"
-          onPress={() => navigation.navigate('MyDamageReports')}
-        />
-        {isTenant ? (
-          <ActionRow
-            title={ui("My Subscriptions")}
-            subtitle={ui("Properties you have unlocked access to.")}
-            icon="key-outline"
-            onPress={() => navigation.navigate('SubscribedProperties')}
-          />
-        ) : null}
-        <ActionRow
-          title={ui("Rate Amana RentalHub")}
-          subtitle={ui("Tell us how the platform is working for you.")}
-          icon="star-outline"
-          onPress={() => navigation.navigate('PlatformRatings')}
-        />
-        <ActionRow
-          title={ui("Careers")}
-          subtitle={ui("View openings and submit applications.")}
-          icon="briefcase-outline"
-          onPress={() => navigation.navigate('Careers')}
-        />
-        <ActionRow
-          title={ui("More app tools")}
-          subtitle={ui("Open role-aware Amana RentalHub tools from one native shortcut list.")}
-          icon="apps-outline"
-          badge="Native"
-          onPress={() => navigation.navigate('NativeTools')}
-        />
-      </DashboardSection>
-
       <AppText style={styles.sectionTitle}>{ui("Recent Activities")}</AppText>
       {activities.length === 0 ? (
         <AppText style={styles.emptyText}>{ui("No recent activities.")}</AppText>
@@ -1448,7 +1377,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  welcomePanel: { backgroundColor: colors.accountNavy, borderRadius: radius.lg, padding: 14, marginBottom: 18 },
+  welcomePanel: { backgroundColor: colors.accountNavy, borderRadius: radius.lg, padding: 14, marginBottom: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
   welcomeCopy: { flex: 1, minWidth: 0 },
   topBar: {
     alignItems: 'center',

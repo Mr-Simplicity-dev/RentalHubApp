@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   skylineBlock: { borderColor: 'rgba(155, 203, 255, 0.35)', borderTopLeftRadius: 3, borderTopRightRadius: 3, borderWidth: 1, width: 26 },
   brand: { alignItems: 'center', marginBottom: 72 },
   wordmark: { color: colors.white, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44, marginTop: 26 },
-  wordmarkAmana: { color: colors.gold, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44 },
+  wordmarkAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 40, letterSpacing: 0.5, lineHeight: 44 },
   wordmarkHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 36, letterSpacing: -1, lineHeight: 44 },
   swoosh: { backgroundColor: colors.gold, borderRadius: 2, height: 3, marginTop: 2, transform: [{ rotate: '-2deg' }], width: 150 },
   tagline: { color: 'rgba(255, 255, 255, 0.78)', fontFamily: typography.medium, fontSize: 13, letterSpacing: 3.4, lineHeight: 19, marginTop: 14 },

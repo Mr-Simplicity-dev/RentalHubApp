@@ -15,17 +15,18 @@ const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 };
 //   options are still accepted so existing callers keep working.
 // - Profile entry shows the user's real photo via UserAvatar, falling back
 //   to their initial (audit item 17), not a generic person icon.
-// - Headset/help is shown only to Agent and Lawyer tiers. Admin, financial,
-//   state, zonal, service, recruitment and Super Admin headers carry no
-//   help/question button (Simple's rule, 2026-12-18). Tenant/Landlord and
-//   Marketing keep their own headers with help.
+// - Headset/help is shown to Agent and Lawyer tiers and to Super Admin
+//   (Simple reported the Super Admin headphone icon not displaying,
+//   2026-12-18). Other admin/financial/state/zonal/service/recruitment
+//   headers carry no help button. Tenant/Landlord and Marketing keep
+//   their own headers with help.
 // - No separate logout icon; the avatar opens Profile, where logout lives.
 export default function useAdminNotificationHeader(navigation, _options = {}) {
   const { user } = useContext(AuthContext) || {};
 
 
   const role = String(user?.user_type || '').trim().toLowerCase();
-  const showHelp = ['agent', 'lawyer', 'state_lawyer', 'zonal_lawyer', 'super_lawyer'].includes(role);
+  const showHelp = ['agent', 'lawyer', 'state_lawyer', 'zonal_lawyer', 'super_lawyer', 'super_admin'].includes(role);
 
   useLayoutEffect(() => {
     const isIos = Platform.OS === 'ios';

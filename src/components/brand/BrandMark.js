@@ -7,10 +7,15 @@ import BrandLogoMark from './BrandLogoMark';
 
 import AppText from '../../components/common/AppText';
 
-// Amana is the house mark above the RentalHub wordmark, in brand colours:
-// blue on light surfaces, gold on dark/navy surfaces. Never red.
-export const AMANA_BLUE = '#1769E0';
-export const AMANA_GOLD_ON_DARK = '#FFC928';
+// Amana is the house mark above the RentalHub wordmark, in its ORIGINAL
+// brand colour and script font (deep burgundy, as met in the project):
+// #6e1b2b on light surfaces, the original on-dark burgundy #a12a40 on
+// dark/navy surfaces. Never yellow/gold.
+export const AMANA_ORIGINAL = '#6e1b2b';
+export const AMANA_ORIGINAL_ON_DARK = '#a12a40';
+// Back-compat aliases for existing imports; values are the original burgundy.
+export const AMANA_BLUE = AMANA_ORIGINAL;
+export const AMANA_GOLD_ON_DARK = AMANA_ORIGINAL_ON_DARK;
 export const AMANA_SCRIPT_FONT = 'AmanaScript';
 
 const BrandMark = ({ light = false, compact = false, showName = true, style }) => { useInterfaceLanguage(); return (<View style={[styles.row, style]}>

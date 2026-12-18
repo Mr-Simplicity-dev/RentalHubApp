@@ -40,6 +40,11 @@ const stableKey = (item, index) =>
 // A badge of 0 is a real count and stays visible (audit item 12).
 const hasBadge = (badge) => badge != null && badge !== '';
 
+// Fit-all-phones: on shorter phones the dashboard zones compact so the
+// main view (top/status/main actions/alert/grid) fits without scrolling.
+// Touch targets stay >=48dp via hitSlop/min sizes where it matters.
+const useCompactHeight = () => useWindowDimensions().height < 760;
+
 // "More" reveals the next few in sequence, never everything at once
 // (audit items 8-9). Shared by MainActions and ServiceGrid here and
 // mirrored in WorkspaceBoard.
@@ -374,6 +379,7 @@ export const StatusCard = ({
   rightSensitive,
 }) => {
   useInterfaceLanguage();
+  const compact = useCompactHeight();
   const [hidden, setHidden] = useState(true);
   const leftIsSensitive = leftSensitive ?? sensitive ?? isMoneyLike(leftLabel, leftValue);
   const rightIsSensitive = rightSensitive ?? sensitive ?? isMoneyLike(rightLabel, rightValue);
@@ -423,7 +429,7 @@ export const StatusCard = ({
       accessibilityRole={cardHandler ? 'button' : undefined}
       activeOpacity={0.9}
       onPress={cardHandler}
-      style={styles.statusCard}
+      style={[styles.statusCard, compact && styles.statusCardCompact]}
     >
       <View style={styles.statusTop}>
         <BrandLogoMark size={26} />
@@ -446,7 +452,7 @@ export const StatusCard = ({
               </TouchableOpacity>
             ) : null}
           </View>
-          <View style={{ minHeight: 48, justifyContent: 'center' }}>
+          <View style={{ minHeight: compact ? 34 : 48, justifyContent: 'center' }}>
             {renderValue(leftValue, leftIsSensitive)}
           </View>
         </View>
@@ -458,12 +464,12 @@ export const StatusCard = ({
                 accessibilityLabel={t(rightLabel)}
                 accessibilityRole="button"
                 onPress={onRightPress}
-                style={{ minHeight: 48, justifyContent: 'center' }}
+                style={{ minHeight: compact ? 34 : 48, justifyContent: 'center' }}
               >
                 {renderValue(rightValue, rightIsSensitive)}
               </TouchableOpacity>
             ) : (
-              <View style={{ minHeight: 48, justifyContent: 'center' }}>
+              <View style={{ minHeight: compact ? 34 : 48, justifyContent: 'center' }}>
                 {renderValue(rightValue, rightIsSensitive)}
               </View>
             )}
@@ -477,6 +483,7 @@ export const StatusCard = ({
 
 const MainActionItem = ({ action: a }) => {
   useInterfaceLanguage();
+  const compact = useCompactHeight();
   const tourTargetProps = useTourTarget(a.tourTarget, { label: a.label, onAction: a.onPress, padding: 6, radius: radius.md });
   useDashboardSearchItem({
     label: a.label,
@@ -489,9 +496,9 @@ const MainActionItem = ({ action: a }) => {
   });
   const Container = a.onPress ? TouchableOpacity : View;
   return (
-    <Container {...tourTargetProps} accessibilityRole={a.onPress ? 'button' : undefined} accessibilityLabel={a.onPress ? (hasBadge(a.badge) ? `${t(a.label)}, ${a.badge}` : t(a.label)) : undefined} accessibilityState={{ selected: !!a.selected }} onPress={a.onPress} style={styles.mainAction}>
-      <View style={[styles.mainCircle, { backgroundColor: a.color || colors.blue }, a.selected && styles.mainCircleSelected]}>
-        <Icon name={a.icon} size={26} color={colors.white} />
+    <Container {...tourTargetProps} accessibilityRole={a.onPress ? 'button' : undefined} accessibilityLabel={a.onPress ? (hasBadge(a.badge) ? `${t(a.label)}, ${a.badge}` : t(a.label)) : undefined} accessibilityState={{ selected: !!a.selected }} onPress={a.onPress} style={[styles.mainAction, compact && styles.mainActionCompact]}>
+      <View style={[styles.mainCircle, compact && styles.mainCircleCompact, { backgroundColor: a.color || colors.blue }, a.selected && styles.mainCircleSelected]}>
+        <Icon name={a.icon} size={compact ? 22 : 26} color={colors.white} />
         {hasBadge(a.badge) ? <View style={styles.hotBadge}><AppText style={styles.hotBadgeText}>{a.badge}</AppText></View> : null}
       </View>
       <AppText numberOfLines={2} style={styles.mainLabel}>{t(a.label)}</AppText>
@@ -529,6 +536,7 @@ export const MainActions = ({ actions = [] }) => {
 
 export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress, id, destination }) => {
   useInterfaceLanguage();
+  const compact = useCompactHeight();
   useDashboardSearchItem({ label: title, icon, onPress, id, destination: destination ?? id });
   if (!title) return null;
   const Container = onPress ? TouchableOpacity : View;
@@ -538,16 +546,20 @@ export const AlertBanner = ({ title, icon = 'alert-circle-outline', onPress, id,
       accessibilityRole={onPress ? 'button' : undefined}
       activeOpacity={0.9}
       onPress={onPress}
-      style={styles.alertBanner}
+      style={[styles.alertBanner, compact && styles.alertBannerCompact]}
     >
       <Icon name={icon} size={22} color="#B45309" />
       <AppText style={styles.alertTitle}>{t(title)}</AppText>
+      {onPress ? (
+        <View style={styles.goBtn}><AppText style={styles.goText}>{ui('GO')}</AppText></View>
+      ) : null}
     </Container>
   );
 };
 
 const ServiceGridItem = ({ service: s }) => {
   useInterfaceLanguage();
+  const compact = useCompactHeight();
   const tourTargetProps = useTourTarget(s.tourTarget, { label: s.label, onAction: s.onPress, padding: 6, radius: radius.md });
   useDashboardSearchItem({
     label: s.label,
@@ -560,9 +572,9 @@ const ServiceGridItem = ({ service: s }) => {
   });
   const Container = s.onPress ? TouchableOpacity : View;
   return (
-    <Container {...tourTargetProps} accessibilityRole={s.onPress ? 'button' : undefined} accessibilityLabel={s.onPress ? (hasBadge(s.badge) ? `${t(s.label)}, ${s.badge}` : t(s.label)) : undefined} accessibilityState={{ selected: !!s.selected }} onPress={s.onPress} style={styles.serviceItem}>
-      <View style={[styles.serviceIcon, s.selected && styles.serviceIconSelected]}>
-        <Icon name={s.icon} size={24} color={colors.navy} />
+    <Container {...tourTargetProps} accessibilityRole={s.onPress ? 'button' : undefined} accessibilityLabel={s.onPress ? (hasBadge(s.badge) ? `${t(s.label)}, ${s.badge}` : t(s.label)) : undefined} accessibilityState={{ selected: !!s.selected }} onPress={s.onPress} style={[styles.serviceItem, compact && styles.serviceItemCompact]}>
+      <View style={[styles.serviceIcon, compact && styles.serviceIconCompact, s.selected && styles.serviceIconSelected]}>
+        <Icon name={s.icon} size={compact ? 20 : 24} color={colors.navy} />
         {hasBadge(s.badge) ? <View style={styles.serviceBadge}><AppText style={styles.serviceBadgeText}>{s.badge}</AppText></View> : null}
       </View>
       <AppText numberOfLines={2} style={styles.serviceLabel}>{t(s.label)}</AppText>
@@ -600,6 +612,7 @@ export const ServiceGrid = ({ services = [] }) => {
 
 export const PromoCard = ({ title, subtitle, actionLabel, onPress, id, destination }) => {
   useInterfaceLanguage();
+  const compact = useCompactHeight();
   useDashboardSearchItem({
     label: title,
     subLabels: subtitle ? [subtitle] : [],
@@ -615,12 +628,15 @@ export const PromoCard = ({ title, subtitle, actionLabel, onPress, id, destinati
       accessibilityRole={onPress ? 'button' : undefined}
       activeOpacity={0.9}
       onPress={onPress}
-      style={styles.promoCard}
+      style={[styles.promoCard, compact && styles.promoCardCompact]}
     >
       <View style={{ flex: 1 }}>
         <AppText accessibilityRole="header" style={styles.promoTitle}>{t(title)}</AppText>
         {subtitle ? <AppText style={styles.promoSub}>{t(subtitle)}</AppText> : null}
       </View>
+      {actionLabel ? (
+        <View style={styles.promoBtn}><AppText style={styles.promoBtnText}>{t(actionLabel)}</AppText></View>
+      ) : null}
     </Container>
   );
 };
@@ -898,6 +914,13 @@ const styles = StyleSheet.create({
   promoBtn:{backgroundColor:colors.success,borderRadius:999,minHeight:48,minWidth:72,alignItems:'center',justifyContent:'center',paddingHorizontal:18},
   promoBtnText:{color:colors.white,fontFamily:typography.bold,fontSize:14},
   promoActionText:{color:colors.navy,fontFamily:typography.semibold,fontSize:13},
+  statusCardCompact:{padding:12,marginBottom:10},
+  mainActionCompact:{minHeight:78,marginBottom:4},
+  mainCircleCompact:{width:52,height:52,borderRadius:26},
+  alertBannerCompact:{minHeight:54,padding:10,marginBottom:10},
+  serviceItemCompact:{minHeight:76,paddingVertical:5},
+  serviceIconCompact:{width:44,height:44,borderRadius:22},
+  promoCardCompact:{padding:12,marginBottom:10},
   moreButton:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,minHeight:48,borderRadius:radius.md,backgroundColor:colors.surfaceBlue,marginTop:4},
   moreButtonText:{color:colors.blue,fontFamily:typography.semibold,fontSize:14},
   noticeMessageWarning: {
