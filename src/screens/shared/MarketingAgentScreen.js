@@ -258,6 +258,8 @@ const MarketingAgentScreen = ({ navigation }) => {
                 they are search-findable above but not duplicated here. */}
             <ServiceGrid services={[
               { label: ui('Properties'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+              { label: ui('Create property request'), icon: 'megaphone-outline', destination: 'PropertyAlertRequest', onPress: () => navigation.navigate('PropertyAlertRequest') },
+              { label: ui('Location'), icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
               { label: ui('Refresh'), icon: 'refresh-outline', destination: 'marketing-refresh', onPress: () => load(true) },
             ]} />
 

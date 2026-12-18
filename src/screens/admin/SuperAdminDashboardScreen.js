@@ -103,6 +103,8 @@ const WORKSPACE_GROUPS = [
       { label: 'Admin Accounts & Reminders', route: 'AdminAccounts', icon: 'person-add-outline' },
       { label: 'Staff Identity Management', route: 'StaffIdentityManagement', icon: 'id-card-outline' },
       { label: 'Verify Staff Portal', route: 'VerifyStaff', icon: 'shield-checkmark-outline' },
+      { label: 'Applications', route: 'AdminApplications', icon: 'documents-outline' },
+      { label: 'Agent Assignments', route: 'AdminAgentAssignments', icon: 'people-circle-outline' },
     ],
   },
   {
@@ -119,6 +121,10 @@ const WORKSPACE_GROUPS = [
       { label: 'Ratings & Credentials', route: 'ModerationHub', icon: 'star-outline' },
       { label: 'Reports', section: 'reports', icon: 'flag-outline' },
       { label: 'Fraud', section: 'fraud', icon: 'alert-circle-outline' },
+      { label: 'Inspections', route: 'AdminInspections', icon: 'search-outline' },
+      { label: 'Evidence Verifications', route: 'AdminEvidenceVerifications', icon: 'shield-checkmark-outline' },
+      { label: 'Location', route: 'LocationInfo', icon: 'location-outline' },
+      { label: 'Verify Case', route: 'VerifyCase', icon: 'shield-checkmark-outline' },
     ],
   },
   {
@@ -132,6 +138,8 @@ const WORKSPACE_GROUPS = [
       { label: 'Agent Commissions', route: 'AgentCommissionAdmin', icon: 'trending-up-outline' },
       { label: 'Registration Access', section: 'registration_access', icon: 'key-outline' },
       { label: 'SFA Permissions', section: 'sfa_permissions', icon: 'lock-open-outline' },
+      { label: 'Ledger', route: 'AdminLedger', icon: 'receipt-outline' },
+      { label: 'Super Financial', route: 'SuperFinancialAdminDashboard', icon: 'cash-outline' },
     ],
   },
   {
@@ -164,6 +172,9 @@ const WORKSPACE_GROUPS = [
       { label: 'Court Bundle', route: 'CourtBundle', icon: 'briefcase-outline' },
       { label: 'State Admin Management', route: 'FinanceStateAdmins', icon: 'business-outline' },
       { label: 'Service Bookings', route: 'ServiceBookings', icon: 'calendar-outline' },
+      { label: 'Compliance', route: 'AdminCompliance', icon: 'shield-outline' },
+      { label: 'Activity Monitor', route: 'AdminMonitor', icon: 'pulse-outline' },
+      { label: 'Safety Compliance', route: 'FumigationCompliance', icon: 'shield-outline' },
     ],
   },
   {

@@ -569,6 +569,10 @@ const ServiceAdminRoot = ({ canReviewPropertyRequests }) => {  return (<Stack.Na
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
     <Stack.Screen name="RecruitmentAdmin" component={RecruitmentAdminSearchScreen} options={{ title: "Recruitment Admin" }} />
     <Stack.Screen name="NativeTools" component={NativeToolsScreen} options={{ title: "More Tools" }} />
+    <Stack.Screen name="PropertyList" component={PropertyListScreen} options={{ title: ui("Browse Properties") }} />
+    <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} options={{ title: ui("Property Details") }} />
+    <Stack.Screen name="PropertyAlertRequest" component={PropertyAlertRequestScreen} options={{ title: ui("Submit Request") }} />
+    <Stack.Screen name="LocationInfo" component={LocationInfoScreen} options={{ title: ui("Location") }} />
     {commonInfoScreens()}
   </Stack.Navigator>); };
 
@@ -861,7 +865,7 @@ const AdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOptions
   </Stack.Navigator>); };
 
 const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  return (<Stack.Navigator initialRouteName={initialRouteName} screenOptions={screenOptions}>
-    {initialRouteName === 'SuperAdminDashboard' && <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />}
+    <Stack.Screen name="AdminPropertyRequests" component={AdminPropertyRequestsScreen} options={{ title: 'Property Requests' }} />
     <Stack.Screen name="StaffIdentityManagement" component={StaffIdentityManagementScreen} options={{ title: "Staff Identity Management" }} />
     <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardSearchScreen} options={{ title: "Super Admin" }} />
     <Stack.Screen name="Home" component={HomeScreen} options={{ title: "Explore homes" }} />
@@ -898,6 +902,8 @@ const SuperAdminRoot = ({ initialRouteName = 'SuperAdminDashboard' }) => {  retu
     <Stack.Screen name="SuperAdminSeo" component={SuperAdminSeoDashboardScreen} options={{ title: "SEO Dashboard" }} />
     <Stack.Screen name="SuperAdminSeoNested" component={SuperAdminSeoDashboardScreen} options={{ title: "SEO Dashboard" }} />
     <Stack.Screen name="SuperAdminSupportGovernance" component={SuperAdminSupportGovernanceScreen} options={{ title: "Support Governance" }} />
+    <Stack.Screen name="SupportTickets" component={SupportTicketsScreen} options={{ title: "Support Tickets" }} />
+    <Stack.Screen name="SupportTicketDetail" component={SupportTicketDetailScreen} options={{ title: "Ticket Conversation" }} />
     <Stack.Screen name="SecurityDevices" component={SecurityDevicesScreen} options={{ title: "Security Devices" }} />
     <Stack.Screen name="SuperAdminTransportationDashboard" component={SuperAdminTransportationDashboardSearchScreen} options={{ title: "Transport Oversight" }} />
     <Stack.Screen name="SuperAdminFumigationDashboard" component={SuperAdminFumigationDashboardSearchScreen} options={{ title: "Fumigation Oversight" }} />
@@ -1111,6 +1117,10 @@ const ZonalAdminRoot = () => {  return (<Stack.Navigator screenOptions={screenOp
     <Stack.Screen name="Profile" component={ProfileScreen} />
     <Stack.Screen name="DevicesAndSessions" component={DevicesAndSessionsScreen} options={{ title: ui("Devices & sessions") }} />
     <Stack.Screen name="PrivacyData" component={PrivacyDataScreen} options={{ title: "My Personal Data" }} />
+    <Stack.Screen name="PropertyList" component={PropertyListScreen} options={{ title: ui("Browse Properties") }} />
+    <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} options={{ title: ui("Property Details") }} />
+    <Stack.Screen name="PropertyAlertRequest" component={PropertyAlertRequestScreen} options={{ title: ui("Submit Request") }} />
+    <Stack.Screen name="LocationInfo" component={LocationInfoScreen} options={{ title: ui("Location") }} />
     {commonVerificationScreens()}
     {commonAppealScreens()}
     {commonInfoScreens()}

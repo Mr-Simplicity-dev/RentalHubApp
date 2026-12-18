@@ -139,7 +139,17 @@ const AdminDashboardScreen = ({ navigation }) => {
         />
       ) : null}
       <ServiceGrid services={[
+        { label: 'Property Requests', icon: 'document-text-outline', destination: 'AdminPropertyRequests', onPress: () => navigation.navigate('AdminPropertyRequests') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
         { label: 'Applications', icon: 'documents-outline', destination: 'AdminApplications', badge: cards[3].value !== '-' ? String(cards[3].value) : undefined, onPress: () => navigation.navigate('AdminApplications') },
+        { label: 'Inspections', icon: 'search-outline', destination: 'AdminInspections', onPress: () => navigation.navigate('AdminInspections') },
+        { label: 'Evidence Verifications', icon: 'shield-checkmark-outline', destination: 'AdminEvidenceVerifications', onPress: () => navigation.navigate('AdminEvidenceVerifications') },
+        { label: 'Agent Commissions', icon: 'trending-up-outline', destination: 'AgentCommissionAdmin', onPress: () => navigation.navigate('AgentCommissionAdmin') },
+        { label: 'Lawyer Invites', icon: 'mail-outline', destination: 'AdminLawyerInvites', onPress: () => navigation.navigate('AdminLawyerInvites') },
+        { label: 'Ledger', icon: 'receipt-outline', destination: 'AdminLedger', onPress: () => navigation.navigate('AdminLedger') },
+        { label: 'Service Bookings', icon: 'calendar-outline', destination: 'ServiceBookings', onPress: () => navigation.navigate('ServiceBookings') },
+        { label: 'Safety Compliance', icon: 'shield-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         ...(isCoreAdmin ? [{ label: 'Compliance & Risk', icon: 'shield-outline', destination: 'AdminCompliance', tourTarget: 'admin_compliance', onPress: () => navigation.navigate('AdminCompliance') },{ label: 'Agent Assignments', icon: 'people-circle-outline', destination: 'AdminAgentAssignments', onPress: () => navigation.navigate('AdminAgentAssignments') }] : [{ label: 'Transportation', icon: 'car-outline', destination: 'AdminTransportationDashboard', onPress: () => navigation.navigate('AdminTransportationDashboard') },{ label: 'Fumigation & Cleaning', icon: 'sparkles-outline', destination: 'AdminFumigationDashboard', onPress: () => navigation.navigate('AdminFumigationDashboard') }]),
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', destination: 'RecruitmentAdmin', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', destination: 'action:refresh', onPress: loadStats },

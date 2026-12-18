@@ -16,6 +16,7 @@ import { getErrorMessage, pickList } from '../../utils/http';
 import {
   DashboardScreen,
   MainActions,
+  ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
 
@@ -125,6 +126,19 @@ const SuperLawyerDashboardScreen = ({ navigation }) => {
         { label: ui('Clients'), icon: 'people-outline', color: colors.success, badge: summaryCards[1].value !== '—' ? String(summaryCards[1].value) : undefined, destination: 'LawyerDashboard:clients', onPress: () => navigation.navigate('LawyerDashboard', { view: 'clients' }) },
         { label: ui('Locations'), aliases: [ui('States')], icon: 'location-outline', color: colors.blue, badge: summaryCards[2].value !== '—' ? String(summaryCards[2].value) : undefined, destination: 'LawyerDashboard:locations', onPress: () => navigation.navigate('LawyerDashboard', { view: 'locations' }) },
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, destination: 'VerifyCase', onPress: () => navigation.navigate('VerifyCase') },
+      ]} />
+      <ServiceGrid services={[
+        { label: ui('Property Market'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: ui('Create property request'), icon: 'megaphone-outline', destination: 'PropertyAlertRequest', onPress: () => navigation.navigate('PropertyAlertRequest') },
+        { label: ui('Location'), icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: ui('Court Bundle'), icon: 'briefcase-outline', destination: 'CourtBundle', onPress: () => navigation.navigate('CourtBundle') },
+        { label: ui('My Disputes'), icon: 'shield-half-outline', destination: 'MyDisputes', onPress: () => navigation.navigate('MyDisputes') },
+        { label: ui('Property Reports'), icon: 'alert-circle-outline', destination: 'MyDamageReports', onPress: () => navigation.navigate('MyDamageReports') },
+        { label: ui('My Subscriptions'), icon: 'key-outline', destination: 'SubscribedProperties', onPress: () => navigation.navigate('SubscribedProperties') },
+        { label: ui('Careers'), icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') },
+        { label: ui('Transport Bookings'), icon: 'bus-outline', destination: 'TransportationBookings', onPress: () => navigation.navigate('TransportationBookings') },
+        { label: ui('Fumigation Bookings'), icon: 'sparkles-outline', destination: 'FumigationCleaningBookings', onPress: () => navigation.navigate('FumigationCleaningBookings') },
+        { label: ui('Migration'), icon: 'swap-horizontal-outline', destination: 'StateMigration', onPress: () => navigation.navigate('StateMigration') },
       ]} />
 <PropertyProtectionEntry />
 

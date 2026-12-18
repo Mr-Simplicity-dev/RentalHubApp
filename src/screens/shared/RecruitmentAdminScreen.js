@@ -363,6 +363,7 @@ const RecruitmentAdminScreen = ({ navigation }) => {
         { label: "Avg score", icon: 'school-outline', badge: averageScore == null ? undefined : `${Math.round(Number(averageScore))}%`, destination: 'recruitment-averageScore', onPress: metricDetails.averageScore },
         { label: "Email filtered CSV export", subLabels: ["Send applicant summary for the current filters."], icon: 'mail-outline', tourTarget: 'recruitment_reports', destination: 'recruitment-email-export', onPress: sendExportEmail },
         ...(user?.user_type !== 'super_admin' ? [{ label: "Staff ID", icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') }] : []),
+        ...((navigation.getState?.()?.routeNames || []).includes('Careers') ? [{ label: "Careers", icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') }] : []),
         { label: "Settings", icon: 'settings-outline', destination: 'Settings', onPress: () => navigation.navigate('Settings') },
         { label: isImpersonating ? "Exit admin" : "Logout", icon: isImpersonating ? 'return-up-back-outline' : 'log-out-outline', destination: 'recruitment-session-action', onPress: confirmSessionAction },
       ]} />

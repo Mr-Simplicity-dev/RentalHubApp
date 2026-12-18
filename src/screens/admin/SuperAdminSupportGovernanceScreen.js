@@ -122,6 +122,7 @@ const SuperAdminSupportGovernanceScreen = ({ navigation }) => {
         <AlertBanner title={`${summaryCards[2].label}: ${summaryCards[2].value}`} />
       ) : null}
       <ServiceGrid services={[
+        { label: 'Support Tickets', icon: 'chatbox-ellipses-outline', destination: 'SupportTickets', onPress: () => navigation.navigate('SupportTickets') },
         { label: summaryCards[4].label, icon: summaryCards[4].icon, badge: summaryCards[4].value === '—' ? undefined : summaryCards[4].value },
         { label: "Refresh", icon: 'refresh-outline', destination: 'support-governance-refresh', onPress: loadDashboard },
       ]} />

@@ -206,6 +206,9 @@ const StateAdminFinanceScreen = ({ navigation }) => {
           />
         ) : null}
         <ServiceGrid services={[
+          { label: 'Transactions', subLabels: ['Transaction ledger'], icon: 'swap-horizontal-outline', destination: 'FinancialTransactions', onPress: () => navigation.navigate('FinancialTransactions') },
+          { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+          { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
           { label: 'Refresh', icon: 'refresh-outline', destination: 'action:refresh', onPress: load },
         ]} />
         {/* This dashboard's own records are findable in its scoped

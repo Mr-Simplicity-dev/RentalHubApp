@@ -1113,6 +1113,7 @@ const DashboardScreen = ({ navigation }) => {
         { label: ui('Subscription'), icon: 'card-outline', destination: 'Subscribe', onPress: () => navigation.navigate('Subscribe') },
         ...(isTenant ? [
           { label: ui('Rent Savings'), icon: 'cash-outline', badge: ui('Save'), destination: 'RentSavingsDashboard', onPress: () => navigation.navigate('RentSavingsDashboard') },
+          { label: ui('My plans'), icon: 'list-outline', destination: 'SavingsGoalList', onPress: () => navigation.navigate('SavingsGoalList') },
           { label: ui('Transport'), icon: 'bus-outline', destination: 'TransportationBookings', onPress: () => navigation.navigate('TransportationBookings') },
           { label: ui('Fumigation & Cleaning'), icon: 'sparkles-outline', destination: 'FumigationCleaningBooking', onPress: () => navigation.navigate('FumigationCleaningBooking') },
           { label: ui('Rent Calculator'), icon: 'calculator-outline', destination: 'RentCalculator', tourTarget: 'tenant_services', onPress: () => navigation.navigate('RentCalculator') },
@@ -1132,6 +1133,10 @@ const DashboardScreen = ({ navigation }) => {
         ] : []),
         { label: ui('Rate Amana RentalHub'), icon: 'star-outline', destination: 'PlatformRatings', onPress: () => navigation.navigate('PlatformRatings') },
         { label: ui('Careers'), icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') },
+        { label: ui('Create property request'), icon: 'megaphone-outline', destination: 'PropertyAlertRequest', onPress: () => navigation.navigate('PropertyAlertRequest') },
+        { label: ui('Location'), icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: ui('Fumigation Bookings'), icon: 'sparkles-outline', destination: 'FumigationCleaningBookings', onPress: () => navigation.navigate('FumigationCleaningBookings') },
+        { label: ui('Fumigation & Cleaning Catalog'), icon: 'list-outline', destination: 'FumigationCleaningCatalog', onPress: () => navigation.navigate('FumigationCleaningCatalog') },
         { label: ui('More app tools'), icon: 'apps-outline', badge: 'Native', destination: 'NativeTools', onPress: () => navigation.navigate('NativeTools') },
       ]} />
 

@@ -106,8 +106,11 @@ const AdminFumigationStateDashboardScreen = ({ navigation }) => {
       {/* The old TransportShortcuts entrance rendered nothing, leaving the
           workspace unreachable from here; its Messages/Alerts items (the
           workspace's own words, envelope = messages) are the grouped
-          grid. No other grid items exist on this dashboard. */}
+          grid. */}
       <ServiceGrid services={[
+        { label: 'Safety Compliance', icon: 'shield-checkmark-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         { label: 'Messages', icon: 'mail-outline', destination: 'TransportWorkspace:messages:fumigation', onPress: () => navigation.navigate('TransportWorkspace', { view: 'messages', service: 'fumigation' }) },
         { label: 'Alerts', icon: 'notifications-outline', destination: 'TransportWorkspace:alerts:fumigation', onPress: () => navigation.navigate('TransportWorkspace', { view: 'alerts', service: 'fumigation' }) },
       ]} />

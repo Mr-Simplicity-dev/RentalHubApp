@@ -111,8 +111,10 @@ const AdminTransportationDashboardScreen = ({ navigation }) => {
       {/* The old TransportShortcuts entrance rendered nothing, leaving the
           workspace unreachable from here; its Messages/Alerts items (the
           workspace's own words, envelope = messages) are the grouped
-          grid. No other grid items exist on this dashboard. */}
+          grid. */}
       <ServiceGrid services={[
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         { label: 'Messages', icon: 'mail-outline', destination: 'TransportWorkspace:messages:transport', onPress: () => navigation.navigate('TransportWorkspace', { view: 'messages', service: 'transport' }) },
         { label: 'Alerts', icon: 'notifications-outline', destination: 'TransportWorkspace:alerts:transport', onPress: () => navigation.navigate('TransportWorkspace', { view: 'alerts', service: 'transport' }) },
       ]} />

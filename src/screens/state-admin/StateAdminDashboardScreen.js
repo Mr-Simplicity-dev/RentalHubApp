@@ -147,6 +147,14 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         { label: 'Commissions', icon: 'cash-outline', color: colors.success, destination: 'StateAdminFinance', onPress: () => navigation.navigate('StateAdminFinance') },
       ]} />
       <ServiceGrid services={[
+        { label: 'Property Requests', icon: 'document-text-outline', destination: 'AdminPropertyRequests', onPress: () => navigation.navigate('AdminPropertyRequests') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'State Transport', icon: 'car-outline', destination: 'AdminTransportationStateDashboard', onPress: () => navigation.navigate('AdminTransportationStateDashboard') },
+        { label: 'State Fumigation', icon: 'sparkles-outline', destination: 'AdminFumigationStateDashboard', onPress: () => navigation.navigate('AdminFumigationStateDashboard') },
+        { label: 'Service Bookings', icon: 'calendar-outline', destination: 'ServiceBookings', onPress: () => navigation.navigate('ServiceBookings') },
+        { label: 'Safety Compliance', icon: 'shield-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: 'Verify Case', icon: 'shield-checkmark-outline', destination: 'VerifyCase', onPress: () => navigation.navigate('VerifyCase') },
         { label: 'Oversight', icon: 'shield-outline', destination: 'AdminCompliance', onPress: () => navigation.navigate('AdminCompliance') },
         { label: 'Calculator Fees', icon: 'calculator-outline', destination: 'RentCalculatorFeesAdmin', onPress: () => navigation.navigate('RentCalculatorFeesAdmin') },
         { label: 'Appeals', icon: 'document-text-outline', destination: 'AdminAppeals', onPress: () => navigation.navigate('AdminAppeals') },

@@ -136,6 +136,9 @@ const SuperFinancialAdminDashboardScreen = ({ navigation }) => {
       ) : null}
       <ServiceGrid services={[
         { label: 'Controls', icon: 'shield-checkmark-outline', destination: 'FinancialControls', tourTarget: 'financial_settlements', onPress: () => navigation.navigate('FinancialControls') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: 'Payment History', icon: 'receipt-outline', destination: 'PaymentHistory', onPress: () => navigation.navigate('PaymentHistory') },
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', destination: 'RecruitmentAdmin', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', destination: 'action:refresh', onPress: loadOverview },
         ...(user?.user_type !== 'super_admin' ? [{ label: 'Staff ID', icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') }] : []),

@@ -116,6 +116,8 @@ const ZonalAdminScreen = ({ navigation }) => {
       ) : null}
       <ServiceGrid services={[
         { label: 'Admins', icon: 'people-outline', destination: 'ZonalList:admins', onPress: () => navigation.navigate('ZonalList', { resource: 'admins' }) },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         { label: 'Escalations', icon: 'alert-circle-outline', destination: 'ZonalList:escalations', badge: data?.openEscalations ? String(data.openEscalations) : undefined, onPress: () => navigation.navigate('ZonalList', { resource: 'escalations' }) },
         { label: 'Service ops', subLabels: ['Service operations'], icon: 'construct-outline', destination: 'ZonalList:service-operations', onPress: () => navigation.navigate('ZonalList', { resource: 'service-operations' }) },
         { label: 'Register', aliases: ['Assisted registration'], icon: 'person-add-outline', destination: 'AssistedRegistration', onPress: () => navigation.navigate('AssistedRegistration') },

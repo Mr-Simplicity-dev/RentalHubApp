@@ -608,6 +608,14 @@ const LgaFinancialAdminDashboardScreen = ({ navigation }) => {
         />
       ) : null}
       <ServiceGrid services={[
+        { label: 'Revenue Reports', icon: 'trending-up-outline', destination: 'FinancialRevenueReport', onPress: () => navigation.navigate('FinancialRevenueReport') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', destination: 'FinancialTransactions', onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Withdrawals', icon: 'cash-outline', destination: 'FinancialWithdrawals', onPress: () => navigation.navigate('FinancialWithdrawals') },
+        { label: 'Commissions', icon: 'people-outline', destination: 'FinancialCommissions', onPress: () => navigation.navigate('FinancialCommissions') },
+        { label: 'Financial Controls', icon: 'shield-checkmark-outline', destination: 'FinancialControls', onPress: () => navigation.navigate('FinancialControls') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: 'Payment History', icon: 'receipt-outline', destination: 'PaymentHistory', onPress: () => navigation.navigate('PaymentHistory') },
         { label: isImpersonating ? 'Exit admin' : 'Logout', icon: isImpersonating ? 'return-up-back-outline' : 'log-out-outline', destination: isImpersonating ? 'session:exit-admin' : 'session:logout', onPress: confirmSessionAction },
       ]} />
 

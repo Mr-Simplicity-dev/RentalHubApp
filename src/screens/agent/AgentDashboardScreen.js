@@ -99,6 +99,16 @@ const AgentDashboardScreen = ({ navigation }) => {
         { label: ui('Withdrawals'), icon: 'wallet-outline', destination: 'AgentWithdrawals', tourTarget: 'agent_withdrawals', onPress: () => navigation.navigate('AgentWithdrawals') },
         { label: 'Staff ID', icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') },
         { label: ui('Migration'), icon: 'swap-horizontal-outline', destination: 'StateMigration', onPress: () => navigation.navigate('StateMigration') },
+        { label: ui('Property Market'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: ui('Location'), icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: ui('Payment History'), icon: 'receipt-outline', destination: 'PaymentHistory', onPress: () => navigation.navigate('PaymentHistory') },
+        { label: ui('My Disputes'), icon: 'shield-half-outline', destination: 'MyDisputes', onPress: () => navigation.navigate('MyDisputes') },
+        { label: ui('Property Reports'), icon: 'alert-circle-outline', destination: 'MyDamageReports', onPress: () => navigation.navigate('MyDamageReports') },
+        { label: ui('My Subscriptions'), icon: 'key-outline', destination: 'SubscribedProperties', onPress: () => navigation.navigate('SubscribedProperties') },
+        { label: ui('Careers'), icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') },
+        { label: ui('Transport Bookings'), icon: 'bus-outline', destination: 'TransportationBookings', onPress: () => navigation.navigate('TransportationBookings') },
+        { label: ui('Fumigation Bookings'), icon: 'sparkles-outline', destination: 'FumigationCleaningBookings', onPress: () => navigation.navigate('FumigationCleaningBookings') },
+        { label: ui('Fumigation & Cleaning Catalog'), icon: 'list-outline', destination: 'FumigationCleaningCatalog', onPress: () => navigation.navigate('FumigationCleaningCatalog') },
         ...(protectionEntry ? [{ label: protectionEntry.title, subLabels: ['Property Protection', protectionEntry.description], icon: 'shield-checkmark-outline', destination: 'PropertyProtection', onPress: () => navigation.navigate('PropertyProtection', { view: protectionEntry.view }) }] : []),
       ]} />
 

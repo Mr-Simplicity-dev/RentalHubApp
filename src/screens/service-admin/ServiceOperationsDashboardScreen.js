@@ -204,6 +204,12 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
   const staffIdGridItem = user?.user_type !== 'super_admin'
     ? [{ label: 'Staff ID', icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') }]
     : [];
+  // AdminPropertyRequests is only registered in ServiceAdminRoot for
+  // canReviewPropertyRequests roles, so its entrance follows the
+  // registered routes instead of showing a dead item to the rest.
+  const propertyRequestGridItem = (navigation.getState?.()?.routeNames || []).includes('AdminPropertyRequests')
+    ? [{ label: 'Property Requests', icon: 'document-text-outline', destination: 'AdminPropertyRequests', onPress: () => navigation.navigate('AdminPropertyRequests') }]
+    : [];
 
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadOverview} showSearch={false}
@@ -294,6 +300,11 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
           TransportShortcuts entrance (it rendered nothing) using the
           workspace's own words; envelope = messages. */}
       <ServiceGrid services={supportDashboard ? [
+        ...propertyRequestGridItem,
+        { label: 'Lawyer Directory', icon: 'briefcase-outline', destination: 'InternalLawyerDirectory', onPress: () => navigation.navigate('InternalLawyerDirectory') },
+        { label: 'Safety Compliance', icon: 'shield-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         { label: 'Admin Pool', icon: 'people-outline', tourTarget: 'support_operations', destination: 'AdminPool', onPress: () => navigation.navigate('AdminPool') },
         { label: 'Activity Feed', icon: 'reader-outline', tourTarget: 'support_audit', destination: 'ActivityFeed', onPress: () => navigation.navigate('ActivityFeed') },
         ...(isSuperSupport ? [{ label: 'All Activity', icon: 'list-outline', destination: 'AllActivity', onPress: () => navigation.navigate('AllActivity') }] : []),
@@ -302,6 +313,11 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         { label: 'Settings', icon: 'settings-outline', destination: 'Settings', onPress: () => navigation.navigate('Settings') },
         sessionGridItem,
       ] : [
+        ...propertyRequestGridItem,
+        { label: 'Lawyer Directory', icon: 'briefcase-outline', destination: 'InternalLawyerDirectory', onPress: () => navigation.navigate('InternalLawyerDirectory') },
+        { label: 'Safety Compliance', icon: 'shield-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') },
+        { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
         { label: 'Oversight', icon: 'speedometer-outline', destination: 'Oversight', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
         { label: 'Messages', icon: 'mail-outline', destination: `TransportWorkspace:messages:${service}`, onPress: () => navigation.navigate('TransportWorkspace', { view: 'messages', service }) },
         { label: 'Alerts', icon: 'notifications-outline', destination: `TransportWorkspace:alerts:${service}`, onPress: () => navigation.navigate('TransportWorkspace', { view: 'alerts', service }) },

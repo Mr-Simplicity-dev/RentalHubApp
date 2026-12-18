@@ -17,7 +17,7 @@ import { financialAdminService } from '../../services/financialAdminService';
 import { getErrorMessage, pickList } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import { DashboardSearchBar, DashboardSearchProvider, DashboardSearchRegistrar } from '../../components/dashboard/DashboardSearch';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
@@ -227,6 +227,10 @@ const FinanceStateAdminScreen = ({ navigation }) => {
             onPress={() => setListFilter('frozen')}
           />
         ) : null}
+        <ServiceGrid services={[
+          { label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+          { label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        ]} />
         {/* People on this dashboard are findable in its scoped search;
             a result opens that admin's existing Set rate details. */}
         {admins.map((admin) => (

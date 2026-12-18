@@ -20,7 +20,7 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 const LawyerDashboardScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
@@ -168,6 +168,18 @@ const LawyerDashboardScreen = ({ navigation, route }) => {
         { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, badge: properties.length ? String(properties.length) : undefined, destination: 'lawyer-refresh', onPress: loadProperties },
         { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, destination: 'StateMigration', onPress: () => navigation.navigate('StateMigration') },
         { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, destination: disputes[0] ? `DisputeDetails:${disputes[0].id}` : 'VerifyCase', onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
+      ]} />
+      <ServiceGrid services={[
+        { label: ui('Property Market'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+        { label: ui('Create property request'), icon: 'megaphone-outline', destination: 'PropertyAlertRequest', onPress: () => navigation.navigate('PropertyAlertRequest') },
+        { label: ui('Location'), icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') },
+        { label: ui('Court Bundle'), icon: 'briefcase-outline', destination: 'CourtBundle', onPress: () => navigation.navigate('CourtBundle') },
+        { label: ui('My Disputes'), icon: 'shield-half-outline', destination: 'MyDisputes', onPress: () => navigation.navigate('MyDisputes') },
+        { label: ui('Property Reports'), icon: 'alert-circle-outline', destination: 'MyDamageReports', onPress: () => navigation.navigate('MyDamageReports') },
+        { label: ui('My Subscriptions'), icon: 'key-outline', destination: 'SubscribedProperties', onPress: () => navigation.navigate('SubscribedProperties') },
+        { label: ui('Careers'), icon: 'briefcase-outline', destination: 'Careers', onPress: () => navigation.navigate('Careers') },
+        { label: ui('Transport Bookings'), icon: 'bus-outline', destination: 'TransportationBookings', onPress: () => navigation.navigate('TransportationBookings') },
+        { label: ui('Fumigation Bookings'), icon: 'sparkles-outline', destination: 'FumigationCleaningBookings', onPress: () => navigation.navigate('FumigationCleaningBookings') },
       ]} />
       {disputes.some((item) => item.status !== 'resolved') ? (
         <AlertBanner

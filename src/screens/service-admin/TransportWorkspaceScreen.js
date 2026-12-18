@@ -8,7 +8,7 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { PremiumButton, PremiumCard, PremiumScreen } from '../../components/common/PremiumLayout';
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
-import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
 import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import { AuthContext } from '../../context/AuthContext';
 import { DashboardSearchBar, DashboardSearchProvider, DashboardSearchRegistrar } from '../../components/dashboard/DashboardSearch';
@@ -183,6 +183,10 @@ export default function TransportWorkspaceScreen({ navigation, route }) {
     } catch (err) { setError(getErrorMessage(err, 'Could not load transport messages.')); }
   }, [endpoint]);
   useEffect(() => { if (view === 'messages') void refresh(); }, [view, refresh]);
+  // This workspace is registered in several roots and not every root
+  // registers every destination below, so each entrance follows the
+  // registered routes instead of showing a dead item.
+  const routeNames = navigation.getState?.()?.routeNames || [];
   const openAlert = async alert => {
     try {
       await api.post(endpoint + '/alerts/read', { key: alert.key });
@@ -200,11 +204,10 @@ export default function TransportWorkspaceScreen({ navigation, route }) {
           search under the panel scoped to THIS workspace only (this
           service's messages/alerts), status card, 4 round blue/green
           main actions, conditional unread-alert banner with green GO,
-          then the existing conversations/alerts list last. Bell/avatar
-          stay in the header; no headset is added for staff. There are
-          no further existing items for a grouped grid on this screen —
-          Messages/Alerts/Refresh/Reload alerts are the main actions and
-          the list below is the activity. */}
+          one white grouped grid, then the existing conversations/alerts
+          list last. Bell/avatar stay in the header; no headset is
+          added for staff. Messages/Alerts/Refresh/Reload alerts are
+          the main actions and the list below is the activity. */}
       <View style={styles.brandPanel}>
         <BrandLogoMark size={42} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -243,6 +246,16 @@ export default function TransportWorkspaceScreen({ navigation, route }) {
           onPress={() => setView('alerts')}
         />
       ) : null}
+      <ServiceGrid services={[
+        ...(routeNames.includes('ServiceBookings') ? [{ label: 'Service Bookings', aliases: ['Bookings'], icon: 'calendar-outline', destination: 'ServiceBookings', onPress: () => navigation.navigate('ServiceBookings') }] : []),
+        ...(routeNames.includes('FumigationCompliance') ? [{ label: 'Safety Compliance', icon: 'shield-outline', destination: 'FumigationCompliance', onPress: () => navigation.navigate('FumigationCompliance') }] : []),
+        ...(routeNames.includes('SupportTickets') ? [{ label: 'Support Tickets', icon: 'chatbox-ellipses-outline', destination: 'SupportTickets', onPress: () => navigation.navigate('SupportTickets') }] : []),
+        ...(routeNames.includes('InternalLawyerDirectory') ? [{ label: 'Lawyer Directory', icon: 'briefcase-outline', destination: 'InternalLawyerDirectory', onPress: () => navigation.navigate('InternalLawyerDirectory') }] : []),
+        ...(routeNames.includes('PropertyList') ? [{ label: 'Property Market', icon: 'compass-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') }] : []),
+        ...(routeNames.includes('LocationInfo') ? [{ label: 'Location', icon: 'location-outline', destination: 'LocationInfo', onPress: () => navigation.navigate('LocationInfo') }] : []),
+        ...(routeNames.includes('AdminPool') ? [{ label: 'Admin Pool', icon: 'people-outline', destination: 'AdminPool', onPress: () => navigation.navigate('AdminPool') }] : []),
+        ...(routeNames.includes('ActivityFeed') ? [{ label: 'Activity Feed', icon: 'reader-outline', destination: 'ActivityFeed', onPress: () => navigation.navigate('ActivityFeed') }] : []),
+      ]} />
       {/* Conversation/alert cards are findable in this workspace's search
           from either view; tapping a result opens that card. */}
       {messages?.tickets.map(ticket => (
