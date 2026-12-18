@@ -577,7 +577,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
         </View>
         <View style={styles.menuRowText}>
           <AppText style={styles.menuRowTitle}>{callingSupport ? ui('Connecting…') : ui('Call support')}</AppText>
-          <AppText style={styles.menuRowSub}>{ui("Talk to a support agent in-app")}</AppText>
+          <AppText style={styles.menuRowSub}>{ui("Free in-app call to a support agent")}</AppText>
         </View>
         <Icon name="chevron-forward" size={18} color={colors.muted} />
       </TouchableOpacity>
@@ -588,7 +588,7 @@ const ContactWidgetScreen = ({ navigation, route }) => {
         </View>
         <View style={styles.menuRowText}>
           <AppText style={styles.menuRowTitle}>{ui("Call us")}</AppText>
-          <AppText style={styles.menuRowSub}>{ui("Business hours: Mon-Fri 9am-5pm")}</AppText>
+          <AppText style={styles.menuRowSub}>{ui("Telephone call — phone credit may apply · Mon-Fri 9am-5pm")}</AppText>
         </View>
         <Icon name="chevron-forward" size={18} color={colors.muted} />
       </TouchableOpacity>

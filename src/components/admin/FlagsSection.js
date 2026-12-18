@@ -32,11 +32,11 @@ const FLAG_LABELS = {
   },
   diaspora_registration: {
     get "label"() { return "Diaspora Registration"; },
-    get "description"() { return "Allow foreign registrations with international passport verification and USD pricing."; },
+    get "description"() { return "People abroad register with international passport verification and USD pricing; Nigeria registrations stay in naira (₦)."; },
   },
   diaspora_registration_payment: {
     get "label"() { return "Diaspora Registration Payment"; },
-    get "description"() { return "Require a USD-quoted registration payment before a diaspora account is created."; },
+    get "description"() { return "Require a USD-quoted registration payment before a diaspora (abroad) account is created; Nigeria accounts pay in naira (₦)."; },
   },
   diaspora_require_foreign_card: {
     get "label"() { return "Diaspora Foreign Card Required"; },

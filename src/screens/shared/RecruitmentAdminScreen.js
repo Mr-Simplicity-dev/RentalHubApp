@@ -106,6 +106,7 @@ const RecruitmentAdminScreen = ({ navigation }) => {
     loading: false,
     visible: false,
   });
+  const [metricDetail, setMetricDetail] = useState(null);
   const [filters, setFilters] = useState({
     opportunity_type: '',
     status: 'all',
@@ -166,6 +167,17 @@ const RecruitmentAdminScreen = ({ navigation }) => {
   const paidFees = analytics?.total_fees_collected;
   const completedInterviews = analytics?.interview?.completed;
   const averageScore = analytics?.interview?.average_score;
+
+  const applicantDetailRow=(applicant)=>({title:applicant.full_name||applicant.reference_number||applicant.email_address||'Unnamed applicant',subtitle:[applicant.role_title,applicant.status,applicant.payment_status].filter(Boolean).join(' · ')||'No status recorded',applicant});
+  const openMetricDetail=(title,value,rows,note)=>setMetricDetail({title,value,rows,note});
+  const scoredRows=()=>applicants.filter(a=>(a.interview_score??a.score)!=null).map(a=>({...applicantDetailRow(a),subtitle:`Interview score ${Math.round(Number(a.interview_score??a.score))}% · ${a.status||'draft'}`}));
+  const metricDetails={
+    volunteers:()=>openMetricDetail('Volunteers',analytics?.volunteer_applicants==null?'—':String(analytics.volunteer_applicants),applicants.filter(a=>a.opportunity_type==='volunteer').map(applicantDetailRow),'Volunteer applicants in the currently loaded list. Tap a person for the full record.'),
+    applicants:()=>openMetricDetail('Applicants',String(analytics?.total_applicants||pagination?.total||applicants.length),applicants.map(applicantDetailRow),'Applicants matching the current filters. Tap a person for the full record.'),
+    fees:()=>openMetricDetail('Fees',formatCurrency(paidFees),applicants.filter(a=>a.payment_status==='paid').map(applicantDetailRow),'Total fees collected, with paid applicants in the currently loaded list.'),
+    interviews:()=>openMetricDetail('Interviews',completedInterviews==null?'—':String(completedInterviews),scoredRows(),'Completed interviews, with scored applicants in the currently loaded list.'),
+    averageScore:()=>openMetricDetail('Avg score',averageScore==null?'—':`${Math.round(Number(averageScore))}%`,scoredRows(),'Average interview score across completed interviews.'),
+  };
 
   const updateFilter = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value, page: 1 }));
@@ -269,11 +281,11 @@ const RecruitmentAdminScreen = ({ navigation }) => {
       <AdminAccountActions navigation={navigation} />
 
       <MetricGrid tourTarget="recruitment_overview" tourLabel={"Recruitment overview"}>
-        <MetricCard label={"Volunteers"} value={analytics?.volunteer_applicants == null ? '—' : String(analytics.volunteer_applicants)} icon="heart-outline" color={colors.success} />
-        <MetricCard label={"Applicants"} value={String(analytics?.total_applicants || pagination?.total || applicants.length)} icon="people-outline" color={colors.blue} />
-        <MetricCard label={"Fees"} value={formatCurrency(paidFees)} icon="card-outline" color={colors.success} />
-        <MetricCard label={"Interviews"} value={completedInterviews == null ? '—' : String(completedInterviews)} icon="videocam-outline" color="#A66B00" />
-        <MetricCard label={"Avg score"} value={averageScore == null ? '—' : `${Math.round(Number(averageScore))}%`} icon="school-outline" color={colors.navy} />
+        <MetricCard label={"Volunteers"} value={analytics?.volunteer_applicants == null ? '—' : String(analytics.volunteer_applicants)} icon="heart-outline" color={colors.success} onPress={metricDetails.volunteers} destination="recruitment-volunteers" />
+        <MetricCard label={"Applicants"} value={String(analytics?.total_applicants || pagination?.total || applicants.length)} icon="people-outline" color={colors.blue} onPress={metricDetails.applicants} destination="recruitment-applicants" />
+        <MetricCard label={"Fees"} value={formatCurrency(paidFees)} icon="card-outline" color={colors.success} onPress={metricDetails.fees} destination="recruitment-fees" />
+        <MetricCard label={"Interviews"} value={completedInterviews == null ? '—' : String(completedInterviews)} icon="videocam-outline" color="#A66B00" onPress={metricDetails.interviews} destination="recruitment-interviews" />
+        <MetricCard label={"Avg score"} value={averageScore == null ? '—' : `${Math.round(Number(averageScore))}%`} icon="school-outline" color={colors.navy} onPress={metricDetails.averageScore} destination="recruitment-averageScore" />
       </MetricGrid>
 
       <RecruitmentOpportunityManager status={status} cycles={cycles} roles={roles} onSaved={loadData} />
@@ -346,10 +358,10 @@ const RecruitmentAdminScreen = ({ navigation }) => {
       >
         <View style={styles.funnelGrid}>
           {funnel.length ? funnel.map((item) => (
-            <View key={item.status || 'unknown'} style={styles.funnelCard}>
+            <TouchableOpacity key={item.status || 'unknown'} accessibilityRole="button" accessibilityLabel={`${String(item.status || 'unknown').replace(/_/g, ' ')} details`} style={styles.funnelCard} onPress={()=>openMetricDetail(String(item.status||'unknown').replace(/_/g,' '),String(item.count||0),applicants.filter(a=>a.status===item.status).map(applicantDetailRow),'Applicants at this stage in the currently loaded list. Tap a person for the full record.')}>
               <AppText style={styles.funnelLabel}>{String(item.status || 'unknown').replace(/_/g, ' ')}</AppText>
               <AppText style={styles.funnelValue}>{item.count || 0}</AppText>
-            </View>
+            </TouchableOpacity>
           )) : (
             <View style={styles.funnelCard}>
               <AppText style={styles.funnelLabel}>{"No funnel data"}</AppText>
@@ -392,6 +404,35 @@ const RecruitmentAdminScreen = ({ navigation }) => {
           onPress={sendExportEmail}
         />
       </DashboardSection>
+
+      <Modal animationType="slide" transparent visible={Boolean(metricDetail)} onRequestClose={() => setMetricDetail(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setMetricDetail(null)}>
+          <Pressable style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View>
+                <AppText style={styles.modalEyebrow}>{"RECRUITMENT DETAILS"}</AppText>
+                <AppText style={styles.modalTitle}>{metricDetail?.title}</AppText>
+                <AppText style={styles.modalMuted}>{metricDetail?.value}</AppText>
+              </View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close details" onPress={() => setMetricDetail(null)}>
+                <Icon name="close" size={22} color={colors.muted} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.detailList}>
+              {metricDetail?.note ? <AppText style={styles.modalMuted}>{metricDetail.note}</AppText> : null}
+              {metricDetail?.rows?.length ? metricDetail.rows.map((row, index) => (
+                <TouchableOpacity key={`${row.applicant?.id || row.title}-${index}`} accessibilityRole="button" style={styles.detailRow} onPress={() => { setMetricDetail(null); openApplicantReport(row.applicant); }}>
+                  <View style={{ flex: 1 }}>
+                    <AppText style={styles.detailLabel}>{row.title}</AppText>
+                    <AppText style={styles.detailValue}>{row.subtitle}</AppText>
+                  </View>
+                  <Icon name="chevron-forward" size={18} color={colors.muted} />
+                </TouchableOpacity>
+              )) : <AppText style={styles.modalMuted}>{"No matching records in the currently loaded list."}</AppText>}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         animationType="slide"

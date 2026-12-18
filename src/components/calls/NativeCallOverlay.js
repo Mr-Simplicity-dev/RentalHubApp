@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Modal,
   NativeModules,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -176,6 +177,28 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   activeCallRef.current = activeCall;
   const deviceIdRef = useRef(deviceId);
   deviceIdRef.current = deviceId;
+  const rejectCallRef = useRef(rejectCall);
+  rejectCallRef.current = rejectCall;
+  const swipeDeclinedCallRef = useRef(null);
+  const incomingSwipeResponderRef = useRef(null);
+  if (!incomingSwipeResponderRef.current) {
+    incomingSwipeResponderRef.current = PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) > 14 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4,
+      onPanResponderRelease: (_event, gesture) => {
+        const call = activeCallRef.current;
+        const swipedAway = Math.abs(gesture.dx) >= 90 || Math.abs(gesture.vx) >= 0.65;
+        if (!swipedAway || call?.direction !== 'incoming' || call?.status !== 'ringing') return;
+        if (swipeDeclinedCallRef.current === call.callId) return;
+        swipeDeclinedCallRef.current = call.callId;
+        Promise.resolve(rejectCallRef.current?.(call.callId)).catch((error) => {
+          swipeDeclinedCallRef.current = null;
+          Toast.show({ type: 'error', text1: ui('Could not reject call'), text2: error?.message });
+        });
+      },
+      onPanResponderTerminate: () => {},
+    });
+  }
+  const incomingSwipeHandlers = incomingSwipeResponderRef.current.panHandlers;
   emitSignalRef.current = emitCallSignal;
   endCallRef.current = endCall;
 
@@ -910,7 +933,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   );
 
   const renderRingingCall = () => (
-    <View style={styles.cardBody}>
+    <View style={styles.cardBody} {...(isIncoming ? incomingSwipeHandlers : {})}>
       {isOutgoingRinging && (
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('Return to app')}
           onPress={() => setMinimized(true)} style={[styles.topButton, styles.ringingBackButton]}>
@@ -940,6 +963,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             ? ui('{value0} is requesting this session.', { value0: otherPartyName(activeCall) })
             : ui('With {value0}', { value0: otherPartyName(activeCall) }))}
       </AppText>
+      {isIncoming ? <AppText style={styles.subtitle}>{ui('Swipe sideways to decline')}</AppText> : null}
       {!isIncoming && !isClosing && <AppText style={styles.subtitle}>{outgoingStatusLabel}</AppText>}
       {activeCall.propertyTitle ? <AppText style={styles.propertyText}>{activeCall.propertyTitle}</AppText> : null}{isIncoming ? <AppText style={styles.subtitle}>{['video','virtual_tour'].includes(callType) ? ui('Video call') : ui('Audio call')}</AppText> : null}
 
@@ -993,7 +1017,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
   if (lockedOnly) {
     return (
-      <View style={[styles.liveBackdrop, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+      <View style={[styles.liveBackdrop, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]} {...(isIncoming ? incomingSwipeHandlers : {})}>
         {isAccepted ? renderConnectedCounter(styles.connectedCounterAboveAvatar) : null}
         {otherPartyAvatar(activeCall, 80, 'dark')}
         <AppText style={{ color: colors.white, fontSize: 22, marginTop: 18 }}>{ui('Amana RentalHub NG')}</AppText>
