@@ -37,5 +37,12 @@ vm.runInNewContext(code,{module:moduleObject,exports:moduleObject.exports,requir
  const source=fs.readFileSync('src/screens/admin/SuperAdminDashboardScreen.js','utf8');assert.ok(source.includes('navigation.setOptions({ headerRight:'));assert.ok(!source.includes('headerRight={('));
  // Super-admin bell is notifications-only, never the combined total.
  assert.ok(source.includes('unreadNotifications: unreadCount'));assert.ok(!source.includes('total: unreadCount'));
+ const nav=fs.readFileSync('src/navigation/AppNavigator.js','utf8');
+ // Envelope (mail) tab badge is messages-only, never the combined total,
+ // and the Messages icon is an envelope, not chat bubbles.
+ assert.ok(nav.includes("iconName = focused ? 'mail' : 'mail-outline'"),'Messages tab must use the envelope icon');
+ assert.ok(/tabBarBadge:\s*unreadMessages\s*>\s*0/.test(nav),'Messages badge must be unreadMessages only');
+ assert.ok(!/tabBarBadge:[^}]*\btotal\b/.test(nav),'Messages badge must never use the combined total');
+ assert.ok(!nav.includes('chatbubbles'),'chatbubbles icon must not return');
  console.log('Notification checks passed: no app-icon badge/Android summary, separate bell/envelope counts, badge preference, account-switch races, offline preservation, iOS clear and notifications-only super-admin bell.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

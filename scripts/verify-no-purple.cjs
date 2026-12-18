@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const scanRoots = ['src', 'App.js', 'app.config.js', 'app.json'];
-const extensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.cjs', '.json']);
+const extensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.cjs', '.json', '.kt', '.java', '.m', '.h', '.xml']);
 
 // Tailwind purple/violet/indigo/fuchsia shades previously found in the app,
 // plus the named colour and the old theme token.
@@ -22,6 +22,11 @@ const forbidden = [
   /['"]purple['"]/i,
   /\bpurple\s*:/i,
   /['"]violet['"]/i,
+  /['"](?:indigo|fuchsia|magenta|lavender)['"]/i,
+  /\b(?:indigo|fuchsia|magenta|lavender)\s*:/i,
+  /#(?:4f46e5|4338ca|3730a3|312e81|6366f1|818cf8|a5b4fc|c7d2fe|e0e7ff|eef2ff)\b/i,
+  /#(?:d946ef|c026d3|a21caf|86198f|701a75|e879f9|f0abfc|f5d0fe|fae8ff)\b/i,
+  /rgba?\(\s*(?:99\s*,\s*102\s*,\s*241|79\s*,\s*70\s*,\s*229|168\s*,\s*85\s*,\s*247|147\s*,\s*51\s*,\s*234)/i,
 ];
 
 const files = [];

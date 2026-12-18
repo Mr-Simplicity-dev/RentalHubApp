@@ -119,16 +119,6 @@ const participantStatusLabel = (status) => {
   return status || ui('Connected');
 };
 
-const mediaStatusLabel = (status, videoEnabled) => {
-  if (status === 'connected') return ui('Connected');
-  if (status === 'connecting') return ui('Connecting…');
-  if (status === 'requesting_camera') return ui('Opening camera…');
-  if (status === 'requesting_microphone') return ui('Opening microphone…');
-  if (status === 'failed') return ui('Connection failed');
-  if (videoEnabled) return ui('Video ready');
-  return ui('Ready');
-};
-
 const routeLabel = (route) => {
   if (route === 'speaker') return ui('Speaker');
   if (route === 'earpiece') return ui('Earpiece');
@@ -435,9 +425,11 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const remoteUrl = getStreamUrl(mediaState.remoteStream);
   const videoRequest = remoteMediaMode === 'camera' && !mediaState.onHold && !remoteVideoAccepted && !mediaState.videoEnabled && !['video', 'virtual_tour'].includes(callType);
   const callOnHold = Boolean(mediaState.onHold || remoteMediaMode === 'hold');
-  const groupGuestConnected = activeCall.roomGuest && conferenceStreams.length > 0;
-  const callStatusLabel = callOnHold ? ui('Call on hold')
-    : mediaStatusLabel(groupGuestConnected ? 'connected' : mediaState.status, mediaState.videoEnabled);
+  // Approved counter wording is exactly 'Connected · 00:00' once the call
+  // is accepted (audio, video, minimised and locked views all use this
+  // label). Media sub-states ('Ready', 'Video ready', 'Connecting…')
+  // must not replace it; hold is the only exception.
+  const callStatusLabel = callOnHold ? ui('Call on hold') : ui('Connected');
   const outgoingStatusLabel = activeCall.receiverAlerted ? ui('Ringing…') : ui('Calling…');
   const hasRemoteVideo = !callOnHold && remoteMediaMode !== 'off' && !videoRequest && Boolean(remoteUrl && mediaState.remoteStream?.getVideoTracks?.().some(
     (track) => track.readyState !== 'ended',

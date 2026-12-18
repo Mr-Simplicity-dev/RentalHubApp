@@ -71,3 +71,13 @@ test('user photo value accepts whichever field the backend populated', () => {
   assert.equal(getUserPhotoValue({}), null);
   assert.equal(getUserPhotoValue(null), null);
 });
+
+test('inline data images pass through and unsafe names stay rejected', () => {
+  const dataUri = 'data:image/jpeg;base64,/9j/4AAQ';
+  assert.deepEqual(createNativePassportPhotoSource(dataUri, null, 'https://api.test'), { uri: dataUri });
+  assert.equal(createNativePassportPhotoSource('passport_42_face.svg', 'token', 'https://api.test'), null);
+  assert.equal(createNativePassportPhotoSource('passport_..%2fsecret.jpg', 'token', 'https://api.test'), null);
+  assert.equal(createNativePassportPhotoSource('', 'token', 'https://api.test'), null);
+  assert.equal(createNativePassportPhotoSource(null, 'token', 'https://api.test'), null);
+  assert.equal(getUserPhotoValue({ passport_photo_url: '', avatar_url: 'b' }), 'b');
+});
