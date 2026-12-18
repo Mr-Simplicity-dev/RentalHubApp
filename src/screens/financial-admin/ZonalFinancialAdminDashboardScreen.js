@@ -21,15 +21,11 @@ import {
   StatusPill,
 } from '../../components/common/PremiumLayout';
 import {
-  ActionRow,
-  DashboardHero,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
   AlertBanner,
   MainActions,
-  MetricCard,
-  MetricGrid,
   PromoCard,
   ServiceGrid,
   StatusCard,
@@ -147,16 +143,9 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadFinanceData}>
-      <DashboardHero
-        eyebrow={"ZONAL FINANCE"}
-        icon="wallet-outline"
-        onRefresh={loadFinanceData}
-        subtitle={"Monitor finance across your zone and manage your commission payouts."}
-        title={"Finance workspace"}
-      />
       <AdminAccountActions navigation={navigation} />
 
-      <StatusCard
+      <StatusCard tourTarget="lga_financial_overview"
         name={String(user?.full_name || 'Zonal Finance').toUpperCase()}
         meta={jurisdiction}
         leftLabel="Withdrawable"
@@ -167,7 +156,7 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
         onPress={() => setWithdrawalModalVisible(true)}
       />
       <MainActions actions={[
-        { label: 'Withdraw', icon: 'cash-outline', color: colors.success, badge: withdrawable >= 1000 ? 'Available' : undefined, onPress: () => setWithdrawalModalVisible(true) },
+        { label: 'Withdraw', icon: 'cash-outline', color: colors.success, tourTarget: 'lga_financial_withdrawal', badge: withdrawable >= 1000 ? 'Available' : undefined, onPress: () => setWithdrawalModalVisible(true) },
         { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: loadFinanceData },
         { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
         { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
@@ -178,10 +167,7 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
         onPress={loadError ? loadFinanceData : () => setWithdrawalModalVisible(true)}
       />
       <ServiceGrid services={[
-        { label: 'Withdraw', icon: 'cash-outline', onPress: () => setWithdrawalModalVisible(true) },
         { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
-        { label: 'Refresh', icon: 'refresh-outline', badge: pendingCount > 0 ? String(pendingCount) : undefined, onPress: loadFinanceData },
-        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
       ]} />
       <PromoCard title="Commission payouts" subtitle="Requests are reviewed through the financial approval workflow." actionLabel="Withdraw" onPress={() => setWithdrawalModalVisible(true)} />
 
@@ -201,15 +187,6 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
         </View>
       ) : null}
 
-      <View style={styles.metricsSpacing}>
-        <MetricGrid tourTarget="lga_financial_overview" tourLabel={"Zonal finance overview"}>
-          <MetricCard color={colors.success} icon="wallet-outline" label={"Withdrawable"} value={formatCurrency(withdrawable)} />
-          <MetricCard color={colors.blue} icon="trending-up-outline" label={"Total earned"} value={formatCurrency(totalEarned)} />
-          <MetricCard color={colors.navy} icon="receipt-outline" label={"Requests"} value={String(withdrawals.length)} />
-          <MetricCard color={colors.warning} icon="time-outline" label={"Pending"} value={String(pendingCount)} />
-        </MetricGrid>
-      </View>
-
       {overview ? (
         <DashboardSection subtitle={"Aggregated payments and payouts for your zone."} title={"Zone overview"}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -224,17 +201,6 @@ const ZonalFinancialAdminDashboardScreen = ({ navigation }) => {
           </ScrollView>
         </DashboardSection>
       ) : null}
-
-      <DashboardSection subtitle={"Requests are reviewed through the financial approval workflow."} title={"Commission withdrawal"}>
-        <ActionRow
-          badge={withdrawable >= 1000 ? 'Available' : 'Below minimum'}
-          icon="cash-outline"
-          onPress={() => setWithdrawalModalVisible(true)}
-          subtitle={`Current withdrawable balance: ${formatCurrency(withdrawable) ?? "{value0}"}`}
-          tourTarget="lga_financial_withdrawal"
-          title={"Request personal withdrawal"}
-        />
-      </DashboardSection>
 
       <DashboardSection subtitle={`Total requested: ${formatCurrency(totalRequested) ?? "{value0}"}`} title={"Withdrawal history"} tourTarget="lga_financial_history">
         {withdrawals.length === 0 ? (

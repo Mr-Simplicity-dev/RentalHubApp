@@ -1,7 +1,7 @@
 
 
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useFocusEffect } from '@react-navigation/native';
 import Input from '../../components/common/Input';
@@ -10,7 +10,6 @@ import {
   PremiumButton,
   PremiumCard,
   PremiumCenter,
-  PremiumHero,
   StatusPill,
 } from '../../components/common/PremiumLayout';
 import WithdrawalFactorModal from '../../components/dashboard/WithdrawalFactorModal';
@@ -157,13 +156,8 @@ const StateAdminFinanceScreen = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <PremiumHero
-          eyebrow={"State finance"}
-          title={"Commissions & withdrawals"}
-          subtitle={"Review commission earnings, state transactions and payout requests."}
-          icon="wallet-outline"
-        />
 
+        {tab === 'summary' ? (
         <StatusCard
           name="STATE FINANCE"
           meta={TAB.find((item) => item.key === tab)?.label || 'Finance'}
@@ -174,43 +168,26 @@ const StateAdminFinanceScreen = () => {
           footer={`Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
           onPress={() => setTab('withdraw')}
         />
+        ) : null}
         <MainActions actions={[
-          { label: 'Commissions', icon: 'cash-outline', color: colors.blue, badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
-          { label: 'Transactions', icon: 'receipt-outline', color: colors.success, badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
-          { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
-          { label: 'Request', icon: 'paper-plane-outline', color: colors.success, onPress: () => setTab('withdraw') },
+          { label: 'Commissions', icon: 'cash-outline', color: colors.blue, selected: tab === 'summary', badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
+          { label: 'Transactions', icon: 'receipt-outline', color: colors.success, selected: tab === 'transactions', badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
+          { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, selected: tab === 'withdrawals', badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
+          { label: 'Request', icon: 'paper-plane-outline', color: colors.success, selected: tab === 'withdraw', onPress: () => setTab('withdraw') },
         ]} />
+        {tab === 'summary' ? (
         <AlertBanner
           title={withdrawals.filter((item) => item.status === 'pending').length ? `${withdrawals.filter((item) => item.status === 'pending').length} withdrawal request(s) pending` : 'Request a commission payout'}
           icon="wallet-outline"
           onPress={() => setTab(withdrawals.filter((item) => item.status === 'pending').length ? 'withdrawals' : 'withdraw')}
         />
+        ) : null}
         <ServiceGrid services={[
-          { label: 'Commissions', icon: 'cash-outline', onPress: () => setTab('summary') },
-          { label: 'Transactions', icon: 'receipt-outline', onPress: () => setTab('transactions') },
-          { label: 'Withdrawals', icon: 'wallet-outline', onPress: () => setTab('withdrawals') },
-          { label: 'Request', icon: 'paper-plane-outline', onPress: () => setTab('withdraw') },
           { label: 'Refresh', icon: 'refresh-outline', onPress: load },
         ]} />
+        {tab === 'summary' ? (
         <PromoCard title="Request a withdrawal" subtitle="Two-factor verification is required to request a payout." actionLabel="Request" onPress={() => setTab('withdraw')} />
-
-        <View style={styles.tabRow}>
-          {TAB.map((t) => {
-            const activeTab = tab === t.key;
-            return (
-              <TouchableOpacity
-                key={t.key}
-                activeOpacity={0.85}
-                onPress={() => setTab(t.key)}
-                style={[styles.tab, activeTab && styles.tabActive]}
-              >
-                <AppText style={[styles.tabText, activeTab && styles.tabTextActive]}>
-                  {t.label}
-                </AppText>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        ) : null}
 
         {tab === "summary" ? (
           <PremiumCard>

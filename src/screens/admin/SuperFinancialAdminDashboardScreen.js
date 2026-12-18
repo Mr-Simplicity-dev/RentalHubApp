@@ -8,15 +8,12 @@ import { colors } from '../../theme';
 import { getErrorMessage, pickObject } from '../../utils/http';
 import {
   AlertBanner,
-  DashboardHero,
   DashboardScreen,
-  DashboardSection,
   MainActions,
   PromoCard,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
@@ -61,75 +58,8 @@ const SuperFinancialAdminDashboardScreen = ({ navigation }) => {
     { label: "Frozen Funds", value: formatCurrency(frozenFunds), icon: 'snow-outline', color: colors.danger },
   ];
 
-  const actionCards = [
-    { label: "Revenue Reports", subtitle: "Track income and settlement trends", icon: 'trending-up-outline', route: 'FinancialRevenueReport' },
-    { label: "Transactions", subtitle: "Review individual payment activity", icon: 'swap-horizontal-outline', route: 'FinancialTransactions' },
-    { label: "Withdrawals", subtitle: "Approve and monitor payout requests", icon: 'cash-outline', route: 'FinancialWithdrawals' },
-    { label: "Commissions", subtitle: "Manage agent and platform commissions", icon: 'people-outline', route: 'FinancialCommissions' },
-    { label: "Controls & Reconciliation", subtitle: "Audit trails, frozen funds, settlement health and exports", icon: 'shield-checkmark-outline', route: 'FinancialControls' },
-  ];
-
-  const workspaceGroups = [
-    {
-      title: "Financial operations",
-      icon: 'cash-outline',
-      items: [
-        {
-          label: "Revenue Reports",
-          icon: 'trending-up-outline',
-          tourTarget: 'financial_reports',
-          onPress: () => navigation.navigate('FinancialRevenueReport'),
-        },
-        {
-          label: "Transactions",
-          icon: 'swap-horizontal-outline',
-          tourTarget: 'financial_transactions',
-          onPress: () => navigation.navigate('FinancialTransactions'),
-        },
-        {
-          label: "Withdrawals",
-          icon: 'cash-outline',
-          onPress: () => navigation.navigate('FinancialWithdrawals'),
-        },
-        {
-          label: "Commissions",
-          icon: 'people-outline',
-          onPress: () => navigation.navigate('FinancialCommissions'),
-        },
-        {
-          label: "Controls & Reconciliation",
-          icon: 'shield-checkmark-outline',
-          tourTarget: 'financial_settlements',
-          onPress: () => navigation.navigate('FinancialControls'),
-        },
-      ],
-    },
-    ...(user?.is_recruitment_admin === true
-      ? [
-          {
-            title: "People operations",
-            icon: 'people-outline',
-            items: [
-              {
-                label: "Recruitment",
-                icon: 'people-outline',
-                onPress: () => navigation.navigate('RecruitmentAdmin'),
-              },
-            ],
-          },
-        ]
-      : []),
-  ];
-
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadOverview}>
-      <DashboardHero
-        eyebrow={"SUPER FINANCIAL"}
-        title={"National financial control"}
-        subtitle={"Oversee revenue, settlements, frozen funds and commission activity nationwide."}
-        icon="analytics-outline"
-        onRefresh={loadOverview}
-      />
 
       <StatusCard
         name={String(user?.full_name || 'National financial control').toUpperCase()}
@@ -142,31 +72,20 @@ const SuperFinancialAdminDashboardScreen = ({ navigation }) => {
         onPress={() => navigation.navigate('FinancialTransactions')}
       />
       <MainActions actions={[
-        { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialRevenueReport') },
-        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.success, onPress: () => navigation.navigate('FinancialTransactions') },
+        { label: 'Reports', icon: 'trending-up-outline', color: colors.blue, tourTarget: 'financial_reports', onPress: () => navigation.navigate('FinancialRevenueReport') },
+        { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.success, tourTarget: 'financial_transactions', onPress: () => navigation.navigate('FinancialTransactions') },
         { label: 'Withdrawals', icon: 'cash-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialWithdrawals') },
         { label: 'Commissions', icon: 'people-outline', color: colors.success, onPress: () => navigation.navigate('FinancialCommissions') },
       ]} />
       <AlertBanner title={'Review pending settlements and payout requests'} icon="time-outline" onPress={() => navigation.navigate('FinancialWithdrawals')} />
       <ServiceGrid services={[
-        { label: 'Revenue Reports', icon: 'trending-up-outline', onPress: () => navigation.navigate('FinancialRevenueReport') },
-        { label: 'Transactions', icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('FinancialTransactions') },
-        { label: 'Withdrawals', icon: 'cash-outline', onPress: () => navigation.navigate('FinancialWithdrawals') },
-        { label: 'Commissions', icon: 'people-outline', onPress: () => navigation.navigate('FinancialCommissions') },
-        { label: 'Controls', icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('FinancialControls') },
+        { label: 'Controls', icon: 'shield-checkmark-outline', tourTarget: 'financial_settlements', onPress: () => navigation.navigate('FinancialControls') },
         ...(user?.is_recruitment_admin === true ? [{ label: 'Recruitment', icon: 'briefcase-outline', onPress: () => navigation.navigate('RecruitmentAdmin') }] : []),
         { label: 'Refresh', icon: 'refresh-outline', onPress: loadOverview },
       ]} />
       <PromoCard title={'National financial control'} subtitle={'Oversee revenue, settlements, frozen funds and commission activity nationwide.'} actionLabel={'Go'} onPress={() => navigation.navigate('FinancialRevenueReport')} />
       <AdminAccountActions navigation={navigation} />
 
-
-      <DashboardSection
-        title={"Financial operations"}
-        subtitle={"Open a focused workspace instead of managing everything on one page."}
-      >
-        <WorkspaceBoard groups={workspaceGroups} collapsible />
-      </DashboardSection>
     </DashboardScreen>
   );
 };

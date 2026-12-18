@@ -10,7 +10,6 @@ import {
   PremiumButton,
   PremiumCard,
   PremiumCenter,
-  PremiumHero,
   StatusPill,
 } from '../../components/common/PremiumLayout';
 import { AuthContext } from '../../context/AuthContext';
@@ -18,7 +17,7 @@ import { financialAdminService } from '../../services/financialAdminService';
 import { getErrorMessage, pickList } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -180,12 +179,6 @@ const FinanceStateAdminScreen = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <PremiumHero
-          eyebrow={"Super finance"}
-          title={"State admin management"}
-          subtitle={"Manage state financial admins, their commission rates and fund freezes."}
-          icon="people-outline"
-        />
 
         <StatusCard
           name={String(user?.full_name || 'Super Finance').toUpperCase()}
@@ -208,30 +201,12 @@ const FinanceStateAdminScreen = () => {
           icon="people-outline"
           onPress={load}
         />
-        <ServiceGrid services={[
-          { label: 'Create admin', icon: 'person-add-outline', onPress: isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load },
-          { label: 'Refresh', icon: 'refresh-outline', onPress: load },
-          { label: 'Active', icon: 'checkmark-circle-outline', badge: String(admins.filter((admin) => admin.is_active).length), onPress: load },
-          { label: 'Frozen', icon: 'lock-closed-outline', badge: String(admins.filter((admin) => admin.is_funds_frozen).length), onPress: load },
-        ]} />
         <PromoCard
           title={isSuperAdmin ? 'Create a state admin' : 'Review state admins'}
           subtitle="Manage state financial admins, their commission rates and fund freezes."
           actionLabel={isSuperAdmin ? 'Create' : 'Refresh'}
           onPress={isSuperAdmin ? () => { setCreateOpen(true); setError(''); } : load}
         />
-
-        {isSuperAdmin ? (
-          <PremiumButton
-            title={"Create state admin"}
-            onPress={() => {
-              setCreateOpen(true);
-              setError('');
-            }}
-            icon="person-add-outline"
-            style={styles.createBtn}
-          />
-        ) : null}
 
         {admins.length === 0 ? (
           <PremiumCard>

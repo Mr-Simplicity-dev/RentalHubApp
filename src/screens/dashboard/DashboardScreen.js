@@ -895,7 +895,6 @@ const DashboardScreen = ({ navigation }) => {
           </TouchableOpacity>
         </View>
       </View>
-      <AppText style={styles.subtitle}>{ui("Everything about your rental journey, in one place.")}</AppText>
       </View>
 
       <StatusCard
@@ -916,25 +915,22 @@ const DashboardScreen = ({ navigation }) => {
       ] : [
         { label: ui('Pay Rent'), icon: 'card-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
         { label: ui('Browse'), icon: 'search-outline', color: colors.success, onPress: () => navigation.navigate('PropertyList') },
-        { label: ui('Transactions'), icon: 'receipt-outline', color: colors.blue, onPress: () => navigation.navigate('PaymentHistory') },
+        { label: ui('Agreements'), icon: 'document-text-outline', color: colors.blue, onPress: () => navigation.navigate('TenancyAgreements') },
         { label: ui('Saved'), icon: 'heart-outline', color: colors.success, badge: stats.saved_properties_count ? String(stats.saved_properties_count) : undefined, onPress: () => navigation.navigate('SavedProperties') },
       ]} />
       {verificationBanner ? <AlertBanner title={verificationBanner.title} onPress={() => navigation.navigate('VerificationStatus')} /> : null}
       <ServiceGrid services={[
-        { label: ui('Agreements'), icon: 'document-text-outline', onPress: () => navigation.navigate('TenancyAgreements') },
-        { label: ui('Wallet'), icon: 'wallet-outline', onPress: () => setShowWallet(true) },
+        ...(isLandlord ? [{ label: ui('Agreements'), icon: 'document-text-outline', onPress: () => navigation.navigate('TenancyAgreements') }] : []),
+        { label: ui('Wallet'), icon: 'wallet-outline', tourTarget: isLandlord ? 'landlord_wallet' : 'tenant_wallet', onPress: () => setShowWallet(true) },
         { label: ui('Subscription'), icon: 'card-outline', onPress: () => navigation.navigate('Subscribe') },
         { label: ui('Support'), icon: 'headset-outline', onPress: () => navigation.navigate('Support') },
         ...(isTenant ? [
           { label: ui('Rent Savings'), icon: 'cash-outline', badge: ui('Save'), onPress: () => navigation.navigate('RentSavingsDashboard') },
           { label: ui('Transport'), icon: 'bus-outline', onPress: () => navigation.navigate('TransportationBookings') },
-          { label: ui('Unlocked'), icon: 'lock-open-outline', onPress: () => navigation.navigate('PropertyList') },
         ] : [
-          { label: ui('Available'), icon: 'checkmark-circle-outline', onPress: () => navigation.navigate('MyProperties') },
           { label: ui('Browse'), icon: 'search-outline', onPress: () => navigation.navigate('PropertyList') },
           { label: ui('Protection'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('PropertyProtection') },
         ]),
-        { label: ui('More'), icon: 'ellipsis-horizontal-circle-outline', onPress: () => setShowAllCards((prev) => !prev) },
       ]} />
       <PromoCard title={ui('Save & Earn More')} subtitle={ui('Grow your rent savings and invite others to RentalHub.')} actionLabel={ui('Go')} onPress={() => navigation.navigate(isTenant ? 'RentSavingsDashboard' : 'Subscribe')} />
 
@@ -1082,37 +1078,10 @@ const DashboardScreen = ({ navigation }) => {
         <AppText style={styles.referralLoading}>{ui("Loading invite link...")}</AppText>
       ) : null}
 
-      <DashboardSection title={ui("Property tools")}>
-        {isLandlord ? (
-          <ActionRow
-            title={ui("Browse Properties")}
-            subtitle={ui("Find listings and review property details.")}
-            icon="search-outline"
-            onPress={() => navigation.navigate('PropertyList')}
-          />
-        ) : null}
-        {(isTenant || isLandlord) ? (
-          <ActionRow
-            title={ui("Tenancy Agreements")}
-            subtitle={ui("Review and electronically sign your tenancy agreements.")}
-            icon="document-text-outline"
-            onPress={() => navigation.navigate('TenancyAgreements')}
-          />
-        ) : null}
-      </DashboardSection>
-
       {isLandlord ? <ListingAssistancePanel /> : null}
 
       {isTenant ? (
         <DashboardSection title={ui("Home services")} tourTarget="tenant_services">
-          {!showAllCards ? (
-          <ActionRow
-            title={ui("Rent Savings")}
-            subtitle={ui("Create goals and track your rent plan.")}
-            icon="cash-outline"
-            onPress={() => navigation.navigate('RentSavingsDashboard')}
-          />
-          ) : null}
           <ActionRow
             title={ui("Rent Calculator")}
             subtitle={ui("See your real monthly rent and move-in cost.")}
@@ -1135,12 +1104,6 @@ const DashboardScreen = ({ navigation }) => {
       ) : null}
 
       <DashboardSection title={ui("Money")}>
-        <ActionRow
-          title={ui("Payment History")}
-          subtitle={ui("Review payments and transaction references.")}
-          icon="receipt-outline"
-          onPress={() => navigation.navigate('PaymentHistory')}
-        />
         {(isTenant || isLandlord) ? (
           <ActionRow
             title={ui("Refund Requests")}
@@ -1157,16 +1120,6 @@ const DashboardScreen = ({ navigation }) => {
             onPress={() => navigation.navigate('RequestRentHelp')}
           />
         ) : null}
-        {((isTenant || isLandlord) && !showAllCards) ? <ActionRow title={ui("Wallet")} subtitle={ui("View your balance, fund your wallet or withdraw funds.")} icon="wallet-outline" onPress={() => setShowWallet(true)} /> : null}
-      </DashboardSection>
-
-      <DashboardSection title={ui("Support")}>
-        <ActionRow
-          title={ui("Contact support")}
-          subtitle={ui("Chat, email or call our support team.")}
-          icon="headset-outline"
-          onPress={() => navigation.navigate('Support')}
-        />
       </DashboardSection>
 
       <DashboardSection title={ui("More")}>
@@ -1174,12 +1127,14 @@ const DashboardScreen = ({ navigation }) => {
             or the hidden NativeTools hub. Surfaced here so they are actually findable. */}
         <ActionRow
           title={ui("My Disputes")}
+          tourTarget={isLandlord ? 'landlord_disputes' : 'tenant_disputes'}
           subtitle={ui("Track disputes you have opened and their progress.")}
           icon="shield-half-outline"
           onPress={() => navigation.navigate('MyDisputes')}
         />
         <ActionRow
           title={ui("Property Reports")}
+          tourTarget={isLandlord ? 'landlord_reports' : 'tenant_reports'}
           subtitle={ui("Report property situation and track their outcomes.")}
           icon="alert-circle-outline"
           onPress={() => navigation.navigate('MyDamageReports')}

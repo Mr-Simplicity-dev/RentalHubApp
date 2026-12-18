@@ -24,6 +24,13 @@ import BrandLogoMark from '../brand/BrandLogoMark';
 import SharedScreenViewer from './SharedScreenViewer';
 import { createNativeCallMedia } from '../../services/nativeCallMediaService';
 import { createConferencePeers, conferencePeerIds } from '../../utils/callConferencePeers.cjs';
+import {
+  callConnectedAtMs,
+  callRecordDurationSeconds,
+  isCallOwner,
+  isConnectedCallStatus,
+  isPassiveCall,
+} from '../../utils/callDeviceOwnership.cjs';
 import { AUDIO_ROUTE_EVENT, subscribeAudioRouteChanges, watchCallInterruptions } from '../../services/nativeAudioRouteService';
 import { useRealtime } from '../../context/RealtimeContext';
 import { AuthContext } from '../../context/AuthContext';
@@ -44,7 +51,7 @@ try {
   // WebRTC native code is optional at module load so the UI can explain call failures.
 }
 
-const ENDED_STATUSES = ['rejected', 'missed', 'ended'];
+const ENDED_STATUSES = ['rejected', 'missed', 'ended', 'answered_elsewhere'];
 
 const callTitle = (call = {}) => {
   if (call.isSupport) return ui('Support call');
@@ -157,7 +164,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     acceptCall,
     activeCall,
     addCallParticipant,
+    callHistoryVersion,
     clearCall,
+    deviceId,
     emitCallSignal,
     endCall,
     rejectCall,
@@ -175,6 +184,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   const shareTimeoutRef = useRef(null);
   const suppressShareToastRef = useRef(false);
   activeCallRef.current = activeCall;
+  const deviceIdRef = useRef(deviceId);
+  deviceIdRef.current = deviceId;
   emitSignalRef.current = emitCallSignal;
   endCallRef.current = endCall;
 
@@ -219,14 +230,49 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   useEffect(() => { setShowParticipantPicker(false); setParticipantUserId(''); }, [activeCall?.callId]);
   const [recentRoomHistory, setRecentRoomHistory] = useState([]);
   const [elapsed, setElapsed] = useState(0);
-  useEffect(() => { if (callStatus !== 'accepted') { setElapsed(0); return undefined; } const started = Date.now(); const id = setInterval(() => setElapsed(Math.floor((Date.now()-started)/1000)), 1000); return () => clearInterval(id); }, [callId, callStatus]);
-  const elapsedLabel = `${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
+  const elapsedAnchorRef = useRef({ callId: null, startedAtMs: null });
 
   const callId = activeCall?.callId;
   const callStatus = activeCall?.status;
+  const callConnected = isConnectedCallStatus(callStatus) && isCallOwner(activeCall, deviceId);
+  const callAcceptedAt = activeCall?.acceptedAt || activeCall?.answeredAt
+    || activeCall?.connectedAt || activeCall?.startedAt || null;
+
+  // In-call counter (audio and video): starts when the call is
+  // answered/connected on this device, ticks every second, and is cleaned
+  // up on end/unmount. The anchor is kept per callId so re-renders,
+  // minimise/restore and accepted<->connected status aliases never reset it.
+  useEffect(() => {
+    if (!callId || !callConnected) {
+      if (!callId || ENDED_STATUSES.includes(callStatus)) {
+        elapsedAnchorRef.current = { callId: null, startedAtMs: null };
+        setElapsed(0);
+      }
+      return undefined;
+    }
+    const serverAnchor = callConnectedAtMs(activeCallRef.current);
+    if (elapsedAnchorRef.current.callId !== String(callId)
+      || !elapsedAnchorRef.current.startedAtMs) {
+      elapsedAnchorRef.current = {
+        callId: String(callId),
+        startedAtMs: serverAnchor ? Math.min(serverAnchor, Date.now()) : Date.now(),
+      };
+    } else if (serverAnchor && serverAnchor < elapsedAnchorRef.current.startedAtMs) {
+      elapsedAnchorRef.current.startedAtMs = serverAnchor;
+    }
+    const tick = () => setElapsed(Math.max(0, Math.floor(
+      (Date.now() - elapsedAnchorRef.current.startedAtMs) / 1000,
+    )));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [callId, callConnected, callAcceptedAt]);
+  const elapsedLabel = elapsed >= 3600
+    ? `${Math.floor(elapsed / 3600)}:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+    : `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const callType = activeCall?.callType;
   const callDirection = activeCall?.direction;
-  const viewingSharedScreen = callStatus === 'accepted' && remoteMediaMode === 'screen' && !lockedOnly && !minimized && !mediaState.onHold;
+  const viewingSharedScreen = callConnected && remoteMediaMode === 'screen' && !lockedOnly && !minimized && !mediaState.onHold;
   const sharedLandscape = viewingSharedScreen && width > height;
   useEffect(() => {
     if (!viewingSharedScreen) return undefined;
@@ -246,11 +292,12 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   }, []);
 
   useEffect(() => {
-    if (!callId || ENDED_STATUSES.includes(callStatus)) {
+    if (!callId || ENDED_STATUSES.includes(callStatus) || isPassiveCall(activeCallRef.current)) {
       void media.stop();
       return;
     }
-    if (callStatus !== 'accepted') return;
+    // Only the initiating/answering device runs media.
+    if (!callConnected) return;
 
     const call = activeCallRef.current;
     let current = true;
@@ -269,7 +316,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
       conferenceRef.current = null;
       setConferenceStreams([]);
     };
-  }, [callId, callStatus, callType, callDirection, media, showMediaError]);
+  }, [callId, callStatus, callConnected, callType, callDirection, media, showMediaError]);
 
   useEffect(() => {
     void conferenceRef.current?.updateTracks().catch(() => {});
@@ -278,24 +325,26 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   useEffect(() => {
     const offState = subscribe('call:conference:state', room => {
       if (activeCallRef.current?.callId !== room.callId) return;
+      if (!isCallOwner(activeCallRef.current, deviceIdRef.current)) return;
       void conferenceRef.current?.sync(conferencePeerIds(room, user?.id), user?.id).catch(() => {});
     });
     const offSignal = subscribe('call:conference:signal', payload => {
       if (activeCallRef.current?.callId !== payload.callId) return;
+      if (!isCallOwner(activeCallRef.current, deviceIdRef.current)) return;
       void conferenceRef.current?.signal(Number(payload.from), payload).catch(() => {});
     });
     return () => { offState(); offSignal(); };
   }, [subscribe, user?.id]);
 
   useEffect(() => {
-    if (!callId || callStatus !== 'accepted') return undefined;
+    if (!callId || !callConnected) return undefined;
     return watchCallInterruptions(state => { void media.setInterruption(state).catch(() => {}); });
-  }, [callId, callStatus, media]);
+  }, [callId, callConnected, media]);
 
   useEffect(() => {
     const unsubscribeOffer = subscribe('call:signal:offer', async ({ callId: signalCallId, description } = {}) => {
       const call = activeCallRef.current;
-      if (!call || call.status !== 'accepted' || String(call.callId) !== String(signalCallId) || !description) return;
+      if (!call || !isConnectedCallStatus(call.status) || !isCallOwner(call, deviceIdRef.current) || String(call.callId) !== String(signalCallId) || !description) return;
       try {
         await media.start(call, { initiator: false });
         await media.handleOffer({ callId: signalCallId, description });
@@ -306,23 +355,23 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
 
     const unsubscribeAnswer = subscribe('call:signal:answer', ({ callId: signalCallId, description } = {}) => {
       const call = activeCallRef.current;
-      if (!call || String(call.callId) !== String(signalCallId) || !description) return;
+      if (!call || !isCallOwner(call, deviceIdRef.current) || String(call.callId) !== String(signalCallId) || !description) return;
       void media.handleAnswer({ callId: signalCallId, description });
     });
 
     const unsubscribeIce = subscribe('call:signal:ice-candidate', ({ callId: signalCallId, candidate } = {}) => {
       const call = activeCallRef.current;
-      if (!call || String(call.callId) !== String(signalCallId) || !candidate) return;
+      if (!call || !isCallOwner(call, deviceIdRef.current) || String(call.callId) !== String(signalCallId) || !candidate) return;
       media.handleIce({ callId: signalCallId, candidate });
     });
 
     const unsubscribeMediaState = subscribe('call:signal:media-state', ({ callId: signalCallId, mode } = {}) => {
-      if (String(activeCallRef.current?.callId) === String(signalCallId) && ['camera', 'screen', 'off', 'hold'].includes(mode)) {
+      if (isCallOwner(activeCallRef.current, deviceIdRef.current) && String(activeCallRef.current?.callId) === String(signalCallId) && ['camera', 'screen', 'off', 'hold'].includes(mode)) {
         setRemoteMediaMode(mode);
       }
     });
     const unsubscribeReconnect = subscribe('connect', () => {
-      if (activeCallRef.current?.status === 'accepted') void media.relayMediaState?.();
+      if (isConnectedCallStatus(activeCallRef.current?.status) && isCallOwner(activeCallRef.current, deviceIdRef.current)) void media.relayMediaState?.();
     });
     return () => {
       unsubscribeReconnect();
@@ -334,7 +383,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   }, [media, showMediaError, subscribe]);
 
   useEffect(() => subscribeAudioRouteChanges(() => {
-    if (activeCallRef.current?.status === 'accepted') void media.refreshRoute();
+    if (isConnectedCallStatus(activeCallRef.current?.status) && isCallOwner(activeCallRef.current, deviceIdRef.current)) void media.refreshRoute();
   }), [media]);
 
   useEffect(() => {
@@ -350,7 +399,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     };
     void loadRecentHistory();
     return () => { isMounted = false; };
-  }, [user?.id]);
+    // callHistoryVersion bumps on call end and call:record-updated, so the
+    // refreshed history includes the final duration.
+  }, [user?.id, callHistoryVersion, callStatus]);
 
   useEffect(() => () => {
     if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
@@ -373,7 +424,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   if (!activeCall) return null;
 
   const isIncoming = activeCall.direction === 'incoming' && activeCall.status === 'ringing';
-  const isAccepted = activeCall.status === 'accepted';
+  const isAccepted = callConnected;
   const isOutgoingRinging = activeCall.direction === 'outgoing' && activeCall.status === 'ringing';
   const canMinimizeCall = isAccepted || isOutgoingRinging;
   const hostsCall = Number(activeCall.hostUserId || activeCall.caller?.id) === Number(user?.id);
@@ -645,6 +696,9 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
               <AppText style={styles.historyAction}>{String(event.action || '').replace(/_/g, ' ')}</AppText>
               <AppText style={styles.historyMeta}>
                 {event.actorName || ui('Someone')} → {event.targetName || ui('Room')}
+                {callRecordDurationSeconds(event) > 0
+                  ? ` · ${Math.floor(callRecordDurationSeconds(event) / 60)}:${String(callRecordDurationSeconds(event) % 60).padStart(2, '0')}`
+                  : ''}
               </AppText>
             </View>
           ))}
@@ -681,6 +735,15 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
     </View>
   );
 
+  const renderConnectedCounter = (extraStyle) => (
+    <View accessibilityLiveRegion="polite" style={[styles.connectedCounter, extraStyle]}>
+      <View style={styles.connectedDot} />
+      <AppText style={styles.connectedCounterText}>
+        {callStatusLabel} · {elapsedLabel}{mediaState.callQuality?.poor ? ` · ${ui('Weak connection')}` : ''}
+      </AppText>
+    </View>
+  );
+
   const FooterContainer = sharedLandscape ? ScrollView : View;
   const renderCallFooter = () => (
       <FooterContainer style={[styles.liveFooter, viewingSharedScreen && styles.sharedFooter, sharedLandscape && styles.sharedLandscapeFooter]}>
@@ -695,7 +758,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         {showAudioRoutes ? renderAudioRoutePanel() : null}
         <View style={[styles.statusRow, sharedLandscape && styles.sharedLandscapeStatus]}>
           <AppText accessibilityLiveRegion="polite" style={styles.statusText}>
-            {callStatusLabel} · {elapsedLabel}{mediaState.callQuality?.poor ? ` · ${ui('Weak connection')}` : ''}
+            {mediaState.callQuality?.poor ? ui('Weak connection') : ''}
           </AppText>
           <TouchableOpacity
             accessibilityLabel={ui('Audio output')}
@@ -762,6 +825,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
           <RTCView mirror={false} objectFit={remoteMediaMode === 'camera' ? 'cover' : 'contain'} streamURL={remoteUrl} style={styles.remoteVideo} />
         ) : (
           <View style={styles.remotePlaceholder}>
+            {renderConnectedCounter(styles.connectedCounterAboveAvatar)}
             {callOnHold || remoteMediaMode === 'off' || videoRequest ? <BrandLogoMark size={104} surface="dark" /> : otherPartyAvatar(activeCall, 104, 'dark')}
             <AppText style={styles.remoteName}>{otherPartyName(activeCall)}</AppText>
             {otherPartyDetails(activeCall) ? (
@@ -769,7 +833,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             ) : null}
             <AppText style={styles.remoteStatus}>
               {callOnHold ? ui('Call on hold') : remoteMediaMode === 'off' ? ui('Video paused') : videoRequest ? ui('Video call requested') : mediaState.status === 'connected'
-                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio session connected')
+                ? mediaState.videoEnabled ? ui('Waiting for remote video…') : ui('Audio call')
                 : ui('Connecting media…')}
             </AppText>
             {videoRequest ? <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -788,6 +852,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
             <AppText style={styles.localLabel}>{ui('You')}</AppText>
           </View>
         ) : null}
+        {hasRemoteVideo ? renderConnectedCounter(styles.connectedCounterVideo) : null}
       </View>}
 
       <View style={[styles.liveTopBar, viewingSharedScreen && styles.sharedTopBar]}>
@@ -867,7 +932,8 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         {isClosing
           ? activeCall.status === 'missed'
             ? activeCall.direction === 'outgoing' ? (activeCall.receiverAlerted ? ui('No answer') : ui('Receiver alert not confirmed')) : ui('Missed call')
-            : activeCall.status === 'rejected' ? ui('Call declined') : ui('Call ended')
+            : activeCall.status === 'rejected' ? ui('Call declined')
+              : isPassiveCall(activeCall) ? ui('Answered on another device') : ui('Call ended')
           : isIncoming
             ? ui('INCOMING CALL')
             : ui('OUTGOING CALL')}
@@ -936,13 +1002,14 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
   if (lockedOnly) {
     return (
       <View style={[styles.liveBackdrop, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+        {isAccepted ? renderConnectedCounter(styles.connectedCounterAboveAvatar) : null}
         {otherPartyAvatar(activeCall, 80, 'dark')}
         <AppText style={{ color: colors.white, fontSize: 22, marginTop: 18 }}>{ui('Amana RentalHub NG')}</AppText>
         <AppText style={{ color: colors.white, fontSize: 24, marginTop: 12, textAlign: 'center' }}>{otherPartyName(activeCall)}</AppText>
         {otherPartyDetails(activeCall) ? <AppText style={{ color: '#CBD5E1', marginTop: 6, textAlign: 'center' }}>{otherPartyDetails(activeCall)}</AppText> : null}
-        <AppText style={{ color: colors.white, marginVertical: 16 }}>
-          {isClosing ? ui('Call ended') : isAccepted ? callStatusLabel : isIncoming ? ui('Incoming call') : outgoingStatusLabel}
-        </AppText>
+        {!isAccepted ? <AppText style={{ color: colors.white, marginVertical: 16 }}>
+          {isClosing ? ui('Call ended') : isIncoming ? ui('Incoming call') : outgoingStatusLabel}
+        </AppText> : <View style={{ height: 16 }} />}
         {isIncoming ? (
           <View style={styles.controlBar}>
             {renderControl({ label: ui('Reject call'), icon: 'close', danger: true, onPress: () => void safeAction(() => rejectCall(activeCall.callId), ui('Could not reject call')) })}
@@ -968,7 +1035,7 @@ const NativeCallOverlay = ({ lockedOnly = false } = {}) => {
         style={{ position: 'absolute', top: insets.top + 8, right: 12, zIndex: 9999, elevation: 12,
           backgroundColor: '#075985', borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Icon name={mediaState.screenSharing ? 'desktop-outline' : 'call-outline'} size={20} color={colors.white} />
-        <AppText style={{ color: colors.white, fontWeight: '600' }}>{isOutgoingRinging ? `${outgoingStatusLabel} · ${ui('Return to call')}` : callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? ui('Sharing screen · Return to call') : ui('Return to call')}</AppText>
+        <AppText style={{ color: colors.white, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] }}>{isOutgoingRinging ? `${outgoingStatusLabel} · ${ui('Return to call')}` : callOnHold ? `${ui('Call on hold')} · ${ui('Return to call')}` : mediaState.screenSharing ? `${callStatusLabel} · ${elapsedLabel} · ${ui('Return to call')}` : `${callStatusLabel} · ${elapsedLabel} · ${ui('Return to call')}`}</AppText>
       </TouchableOpacity>
     );
   }
@@ -1203,7 +1270,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     position: 'absolute',
-    top: 92,
+    top: 150,
     zIndex: 4,
   },
   shareBannerText: {
@@ -1239,6 +1306,40 @@ const styles = StyleSheet.create({
     fontFamily: typography.semibold,
     fontSize: typeScale.xs,
     lineHeight: 18,
+  },
+  connectedCounter: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: 'rgba(2, 8, 23, 0.82)',
+    borderColor: 'rgba(34, 197, 94, 0.85)',
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 9,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    zIndex: 6,
+  },
+  connectedCounterAboveAvatar: {
+    marginBottom: 20,
+  },
+  connectedCounterVideo: {
+    position: 'absolute',
+    top: 96,
+  },
+  connectedDot: {
+    backgroundColor: '#22C55E',
+    borderRadius: 5,
+    height: 10,
+    width: 10,
+  },
+  connectedCounterText: {
+    color: colors.white,
+    fontFamily: typography.bold,
+    fontSize: 17,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.4,
+    lineHeight: 22,
   },
   routeButton: {
     alignItems: 'center',

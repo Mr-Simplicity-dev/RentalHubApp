@@ -1,6 +1,5 @@
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 
-
 import React, { useContext, useEffect, useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
@@ -13,7 +12,6 @@ import PropertyRequestWorkflowSection from '../../components/admin/PropertyReque
 import TenancyWorkflowSection from '../../components/admin/TenancyWorkflowSection';
 import {
   AlertBanner,
-  DashboardHero,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
@@ -22,7 +20,6 @@ import {
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
 
 const formatCurrency = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -76,13 +73,6 @@ const StateAdminDashboardScreen = ({ navigation }) => {
 
   return (
     <DashboardScreen refreshing={loading} onRefresh={loadDashboard}>
-      <DashboardHero
-        eyebrow={"STATE OPERATIONS"}
-        title={`${stateName ?? "{value0}"} command centre`}
-        subtitle={"Manage local users, approvals, tenancy workflows and commissions."}
-        icon="map-outline"
-        onRefresh={loadDashboard}
-      />
 
       <StatusCard
         name={String(user?.full_name || stateName || 'State operations').toUpperCase()}
@@ -95,17 +85,13 @@ const StateAdminDashboardScreen = ({ navigation }) => {
         onPress={() => navigation.navigate('AdminUsers')}
       />
       <MainActions actions={[
-        { label: 'Approvals', icon: 'business-outline', color: colors.blue, onPress: () => navigation.navigate('StateAdminMigrations') },
+        { label: 'Approvals', icon: 'business-outline', color: colors.blue, tourTarget: 'state_management', onPress: () => navigation.navigate('StateAdminMigrations') },
         { label: 'Users', icon: 'people-outline', color: colors.success, badge: overviewCards[0].value !== '-' ? String(overviewCards[0].value) : undefined, onPress: () => navigation.navigate('AdminUsers') },
         { label: 'Transactions', icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('FinancialTransactions') },
         { label: 'Commissions', icon: 'cash-outline', color: colors.success, onPress: () => navigation.navigate('StateAdminFinance') },
       ]} />
       <AlertBanner title={'Review state approvals, users and commissions'} icon="map-outline" onPress={() => navigation.navigate('StateAdminMigrations')} />
       <ServiceGrid services={[
-        { label: 'Property Approvals', icon: 'business-outline', onPress: () => navigation.navigate('StateAdminMigrations') },
-        { label: 'Users', icon: 'people-outline', onPress: () => navigation.navigate('AdminUsers') },
-        { label: 'Transactions', icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('FinancialTransactions') },
-        { label: 'Commissions', icon: 'cash-outline', onPress: () => navigation.navigate('StateAdminFinance') },
         { label: 'Oversight', icon: 'shield-outline', onPress: () => navigation.navigate('AdminCompliance') },
         { label: 'Calculator Fees', icon: 'calculator-outline', onPress: () => navigation.navigate('RentCalculatorFeesAdmin') },
         { label: 'Appeals', icon: 'document-text-outline', onPress: () => navigation.navigate('AdminAppeals') },
@@ -123,69 +109,6 @@ const StateAdminDashboardScreen = ({ navigation }) => {
           message={"This account must be assigned to a state before operational data can be loaded."}
         />
       ) : null}
-
-
-      <DashboardSection
-        title={"Management tools"}
-        subtitle={"Move into a focused workflow for each administrative task."}
-      >
-        <WorkspaceBoard
-          collapsible
-          groups={[
-            {
-              title: "State operations",
-              icon: 'map-outline',
-              items: [
-                {
-                  label: "Property Approvals",
-                  icon: 'business-outline',
-                  tourTarget: 'state_management',
-                  onPress: () => navigation.navigate('StateAdminMigrations'),
-                },
-                {
-                  label: "Users",
-                  icon: 'people-outline',
-                  onPress: () => navigation.navigate('AdminUsers'),
-                },
-                {
-                  label: "Transactions",
-                  icon: 'swap-horizontal-outline',
-                  onPress: () => navigation.navigate('FinancialTransactions'),
-                },
-                {
-                  label: "Commissions",
-                  icon: 'cash-outline',
-                  onPress: () => navigation.navigate('StateAdminFinance'),
-                },
-                {
-                  label: "Oversight",
-                  icon: 'shield-outline',
-                  onPress: () => navigation.navigate('AdminCompliance'),
-                },
-                {
-                  label: "Calculator Fees",
-                  icon: 'calculator-outline',
-                  onPress: () => navigation.navigate('RentCalculatorFeesAdmin'),
-                },
-                {
-                  label: "Appeals",
-                  icon: 'document-text-outline',
-                  onPress: () => navigation.navigate('AdminAppeals'),
-                },
-                ...(hasRecruitmentAccess
-                  ? [
-                      {
-                        label: "Recruitment",
-                        icon: 'people-outline',
-                        onPress: () => navigation.navigate('RecruitmentAdmin'),
-                      },
-                    ]
-                  : []),
-              ],
-            },
-          ]}
-        />
-      </DashboardSection>
 
       <DashboardSection title={"Property request workflow"} tourTarget="state_requests">
         <PropertyRequestWorkflowSection mode="state" title={"State Tenant Property Requests"} />

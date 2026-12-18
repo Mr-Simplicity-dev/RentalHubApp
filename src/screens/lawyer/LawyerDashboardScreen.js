@@ -18,7 +18,7 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
-import { AlertBanner, MainActions, PromoCard, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, PromoCard, StatusCard } from '../../components/dashboard/DashboardKit';
 const LawyerDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
   const [properties, setProperties] = useState([]);
@@ -95,22 +95,6 @@ const LawyerDashboardScreen = ({ navigation }) => {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
     >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroIcon}><Icon name="scale-outline" size={24} color={colors.gold} /></View>
-          <TouchableOpacity
-            {...evidenceTargetProps}
-            onPress={() => navigation.navigate('VerifyCase')}
-            style={styles.verifyButton}
-          >
-            <Icon name="shield-checkmark-outline" size={17} color={colors.navy} />
-            <AppText style={styles.verifyText}>{ui("Verify evidence")}</AppText>
-          </TouchableOpacity>
-        </View>
-        <AppText style={styles.heroEyebrow}>{ui("LEGAL WORKSPACE")}</AppText>
-        <AppText accessibilityRole="header" style={styles.title}>{ui("Cases and property access")}</AppText>
-        <AppText style={styles.heroText}>{ui("Review authorised properties, trace evidence and resolve disputes.")}</AppText>
-      </View>
 <PropertyProtectionEntry />
 
       <StatusCard
@@ -134,22 +118,7 @@ const LawyerDashboardScreen = ({ navigation }) => {
         icon="scale-outline"
         onPress={properties.length ? () => navigation.navigate('VerifyCase') : loadProperties}
       />
-      <ServiceGrid services={[
-        { label: ui('Verify evidence'), icon: 'shield-checkmark-outline', onPress: () => navigation.navigate('VerifyCase') },
-        { label: ui('State migration'), icon: 'swap-horizontal-outline', onPress: () => navigation.navigate('StateMigration') },
-        { label: ui('Refresh cases'), icon: 'refresh-outline', onPress: loadProperties },
-        { label: ui('Trace dispute'), icon: 'document-text-outline', badge: disputes.length ? String(disputes.length) : undefined, onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
-      ]} />
       <PromoCard title={ui('Verify evidence integrity')} subtitle={ui('Trace evidence and resolve disputes.')} actionLabel={ui('Verify')} onPress={() => navigation.navigate('VerifyCase')} />
-
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('StateMigration')}
-        style={styles.migrationLink}
-      >
-        <Icon name="swap-horizontal-outline" size={16} color={colors.blue} />
-        <AppText style={styles.migrationLinkText}>{ui("Request state migration")}</AppText>
-      </TouchableOpacity>
 
       <TourTarget id="lawyer_cases" label={ui("Authorised cases")} padding={8} radius={radius.md}>
         <View>
