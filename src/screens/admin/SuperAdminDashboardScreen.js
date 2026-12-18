@@ -110,6 +110,7 @@ const WORKSPACE_GROUPS = [
     icon: 'home-outline',
     items: [
       { label: 'Properties', section: 'properties', icon: 'home-outline' },
+      { label: 'Property Market', route: 'PropertyList', icon: 'compass-outline' },
       { label: 'Property Approvals', route: 'AdminProperties', params: { pending: true }, icon: 'checkmark-circle-outline' },
       { label: 'Property Protection management', route: 'PropertyProtection', params: {view:'operations'}, icon: 'shield-checkmark-outline' },
       { label: 'Property Requests', section: 'property_requests', icon: 'document-text-outline' },
