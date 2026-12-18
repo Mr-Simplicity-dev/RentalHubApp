@@ -2,7 +2,9 @@ import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import {Alert, FlatList, ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,10 +20,11 @@ import {
 import { useAccessibilityPreferences } from '../../hooks/useAccessibilityPreferences';
 
 import AppText from '../../components/common/AppText';
-import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 const LawyerDashboardScreen = ({ navigation, route }) => {
   const interfaceLanguage = useInterfaceLanguage();
+  const { user } = useContext(AuthContext) || {};
   const [properties, setProperties] = useState([]);
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [disputes, setDisputes] = useState([]);
@@ -106,8 +109,22 @@ const LawyerDashboardScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
-    <DashboardSearchProvider>
-    <DashboardSearchBar inset />
+    <DashboardSearchProvider extraItems={[
+      ...properties.map((property) => ({
+        label: property.title,
+        subLabels: [[property.city, property.state_name || property.state].filter(Boolean).join(', '), property.client_name].filter(Boolean),
+        icon: 'business-outline',
+        destination: `property:${property.id}`,
+        onPress: () => loadDisputes(property),
+      })),
+      ...groups.map((group) => ({
+        label: group.label,
+        subLabels: [group.detail, view === 'clients' ? ui('Clients') : ui('Locations')].filter(Boolean),
+        icon: view === 'clients' ? 'people-outline' : 'location-outline',
+        destination: `${view}:${group.key}`,
+        onPress: () => setGroupFilter(group.key),
+      })),
+    ]}>
     <TourScrollProvider controller={tourScroll}>
     <ScrollView
       ref={tourScroll.scrollRef}
@@ -116,24 +133,50 @@ const LawyerDashboardScreen = ({ navigation, route }) => {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
     >
-<PropertyProtectionEntry />
-
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy
+          AmanaScript — never yellow), scoped search under the panel,
+          status card, 4 round main actions. Headset/bell/avatar stay in
+          the navigation header (top-right), not duplicated in the panel.
+          The conditional Property Protection entry and the authorised
+          properties / disputes lists follow below. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{ui('LAWYER')}</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>{ui('Hello, ')}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
       <StatusCard
+        tourTarget="lawyer_status"
         name={ui('LEGAL WORKSPACE')}
         meta={selectedProperty?.title || ui('Lawyer')}
         leftLabel={ui('Authorised properties')}
-        leftValue={String(properties.length)}
+        leftValue={loading && !properties.length ? '—' : String(properties.length)}
         rightLabel={ui('Disputes')}
-        rightValue={String(disputes.length)}
+        rightValue={selectedProperty ? String(disputes.length) : '—'}
         footer={selectedProperty ? `${ui('Selected')}: ${selectedProperty.title}` : ui('Review authorised properties and resolve disputes')}
-        searchOnPress={() => navigation.navigate('VerifyCase')}
+        searchOnPress={() => navigation.navigate('LawyerDashboard', { view: 'properties' })}
+        onRightSearchPress={() => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase')}
       />
       <MainActions actions={[
-        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
-        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.blue, badge: properties.length ? String(properties.length) : undefined, onPress: loadProperties },
-        { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, onPress: () => navigation.navigate('StateMigration') },
-        { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
+        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.blue, destination: 'VerifyCase', onPress: () => navigation.navigate('VerifyCase') },
+        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, badge: properties.length ? String(properties.length) : undefined, destination: 'lawyer-refresh', onPress: loadProperties },
+        { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, destination: 'StateMigration', onPress: () => navigation.navigate('StateMigration') },
+        { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, destination: disputes[0] ? `DisputeDetails:${disputes[0].id}` : 'VerifyCase', onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
       ]} />
+      {disputes.some((item) => item.status !== 'resolved') ? (
+        <AlertBanner
+          title={`${disputes.filter((item) => item.status !== 'resolved').length} ${ui('Disputes')}`}
+          destination={`DisputeDetails:${disputes.find((item) => item.status !== 'resolved')?.id}`}
+          onPress={() => navigation.navigate('DisputeDetails', { disputeId: disputes.find((item) => item.status !== 'resolved')?.id })}
+        />
+      ) : null}
+<PropertyProtectionEntry />
 
       <TourTarget id="lawyer_cases" label={ui("Authorised cases")} padding={8} radius={radius.md}>
         <View>
@@ -253,6 +296,12 @@ const LawyerDashboardScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   safeArea: { flex: 1, backgroundColor: colors.surface },
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 18, paddingBottom: 30 },

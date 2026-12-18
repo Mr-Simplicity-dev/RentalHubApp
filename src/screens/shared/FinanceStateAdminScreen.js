@@ -17,8 +17,9 @@ import { financialAdminService } from '../../services/financialAdminService';
 import { getErrorMessage, pickList } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
-import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import { DashboardSearchBar, DashboardSearchProvider, DashboardSearchRegistrar } from '../../components/dashboard/DashboardSearch';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -48,13 +49,16 @@ const FinanceStateAdminScreen = ({ navigation }) => {
   const [busy, setBusy] = useState(false);
   const [listFilter, setListFilter] = useState('all'); // all | frozen
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await financialAdminService.getStateAdmins();
       setAdmins(pickList(response, ['data']));
+      setLoadFailed(false);
     } catch (err) {
+      setLoadFailed(true);
       Toast.show({
         type: 'error',
         text1: "Failed",
@@ -183,28 +187,64 @@ const FinanceStateAdminScreen = ({ navigation }) => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Approved fintech layout: navy brand panel (real logo, Amana in
+            its original burgundy AmanaScript, never yellow), scoped search
+            under the panel, status card, 4 round main actions in own
+            blue/green, conditional GO alert, one white service grid. */}
+        <View style={styles.brandPanel}>
+          <BrandLogoMark size={42} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText numberOfLines={1} style={styles.brandLine}>
+              <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+            </AppText>
+            <AppText style={styles.brandEyebrow}>{isSuperAdmin ? 'SUPER FINANCE' : 'FINANCE'}</AppText>
+            <AppText accessibilityRole="header" style={styles.brandTitle}>
+              Hello, {String(user?.full_name || 'there').split(' ')[0]}
+            </AppText>
+          </View>
+        </View>
         <DashboardSearchBar />
 
         <StatusCard
           name={String(user?.full_name || 'Super Finance').toUpperCase()}
           meta={isSuperAdmin ? 'Super admin' : 'Finance'}
           leftLabel="State admins"
-          leftValue={String(admins.length)}
+          leftValue={loadFailed ? '-' : String(admins.length)}
           rightLabel="Frozen funds"
-          rightValue={String(admins.filter((admin) => admin.is_funds_frozen).length)}
-          footer={`Active: ${admins.filter((admin) => admin.is_active).length} · Inactive: ${admins.filter((admin) => !admin.is_active).length}`}
-          searchOnPress={load}
+          rightValue={loadFailed ? '-' : String(admins.filter((admin) => admin.is_funds_frozen).length)}
+          footer={loadFailed ? 'Active: — · Inactive: —' : `Active: ${admins.filter((admin) => admin.is_active).length} · Inactive: ${admins.filter((admin) => !admin.is_active).length}`}
         />
         <MainActions actions={[
-          { label: 'Admins', aliases: ['State admins'], icon: 'people-outline', color: colors.blue, selected: listFilter === 'all', badge: admins.length ? String(admins.length) : undefined, onPress: () => setListFilter('all') },
-          { label: 'Frozen', aliases: ['Frozen funds'], icon: 'lock-closed-outline', color: colors.danger, selected: listFilter === 'frozen', badge: admins.filter((admin) => admin.is_funds_frozen).length ? String(admins.filter((admin) => admin.is_funds_frozen).length) : undefined, onPress: () => setListFilter('frozen') },
-          ...(isSuperAdmin ? [{ label: 'Create', icon: 'person-add-outline', color: colors.success, onPress: () => { setCreateOpen(true); setError(''); } }] : []),
-          { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: load },
+          { label: 'Admins', aliases: ['State admins'], icon: 'people-outline', color: colors.blue, destination: 'filter:all', selected: listFilter === 'all', badge: admins.length ? String(admins.length) : undefined, onPress: () => setListFilter('all') },
+          { label: 'Frozen', aliases: ['Frozen funds'], icon: 'lock-closed-outline', color: colors.success, destination: 'filter:frozen', selected: listFilter === 'frozen', badge: admins.filter((admin) => admin.is_funds_frozen).length ? String(admins.filter((admin) => admin.is_funds_frozen).length) : undefined, onPress: () => setListFilter('frozen') },
+          ...(isSuperAdmin ? [{ label: 'Create', icon: 'person-add-outline', color: colors.blue, destination: 'action:create-state-admin', onPress: () => { setCreateOpen(true); setError(''); } }] : []),
+          { label: 'Refresh', icon: 'refresh-outline', color: isSuperAdmin ? colors.success : colors.blue, destination: 'action:refresh', onPress: load },
         ]} />
+        {admins.filter((admin) => admin.is_funds_frozen).length > 0 ? (
+          <AlertBanner
+            title={`${admins.filter((admin) => admin.is_funds_frozen).length} state admin${admins.filter((admin) => admin.is_funds_frozen).length === 1 ? '' : 's'} with frozen funds`}
+            destination="filter:frozen"
+            onPress={() => setListFilter('frozen')}
+          />
+        ) : null}
+        {/* People on this dashboard are findable in its scoped search;
+            a result opens that admin's existing Set rate details. */}
+        {admins.map((admin) => (
+          <DashboardSearchRegistrar
+            key={`search-state-admin-${admin.id}`}
+            item={{
+              label: admin.full_name,
+              subLabels: [admin.assigned_state, admin.assigned_city].filter(Boolean),
+              icon: 'people-outline',
+              destination: `state-admin:${admin.id}`,
+              onPress: () => openRate(admin),
+            }}
+          />
+        ))}
 
         {(listFilter === 'frozen' ? admins.filter((admin) => admin.is_funds_frozen) : admins).length === 0 ? (
           <PremiumCard>
-            <AppText style={styles.empty}>{listFilter === 'frozen' ? "No state admins with frozen funds." : "No state admins found."}</AppText>
+            <AppText style={styles.empty}>{loadFailed ? "Could not load state admins" : listFilter === 'frozen' ? "No state admins with frozen funds." : "No state admins found."}</AppText>
           </PremiumCard>
         ) : (
           (listFilter === 'frozen' ? admins.filter((admin) => admin.is_funds_frozen) : admins).map((admin) => (
@@ -337,6 +377,12 @@ const FinanceStateAdminScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   screen: {
     flex: 1,
     backgroundColor: colors.surface,

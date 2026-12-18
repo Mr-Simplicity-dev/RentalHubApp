@@ -1,24 +1,22 @@
-import { TransportShortcuts } from './TransportWorkspaceScreen';
-
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { AuthContext } from '../../context/AuthContext';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
-import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import { serviceAdminService } from '../../services/serviceAdminService';
 import { supportService } from '../../services/supportService';
 import { getErrorMessage, pickObject } from '../../utils/http';
-import { colors } from '../../theme';
+import { colors, radius, typography } from '../../theme';
 import {
+  AlertBanner,
   DashboardScreen,
-  DashboardSection,
   MainActions,
-  MetricCard,
-  MetricGrid,
   ServiceGrid,
   StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import WorkspaceBoard from '../../components/dashboard/WorkspaceBoard';
+import { DashboardSearchBar } from '../../components/dashboard/DashboardSearch';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import AppText from '../../components/common/AppText';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import NationalSupportReports from '../../components/dashboard/NationalSupportReports';
 
@@ -76,7 +74,7 @@ const getRoleProfile = (role = '') => {
 
 const ServiceOperationsDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = 'en';
-  const { user } = useContext(AuthContext);
+  const { user, exitImpersonation, isImpersonating, logout } = useContext(AuthContext);
   const profile = useMemo(() => getRoleProfile(user?.user_type), [user?.user_type, interfaceLanguage]);
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -148,99 +146,184 @@ const ServiceOperationsDashboardScreen = ({ navigation }) => {
         { label: "Open", value: openTickets ?? '—', icon: 'chatbox-outline', color: colors.blue },
         { label: "In progress", value: inProgressTickets ?? '—', icon: 'time-outline', color: colors.blue },
         { label: "Resolved", value: resolvedTickets ?? '—', icon: 'checkmark-circle-outline', color: colors.success },
-        { label: "Escalated", value: stats.escalated_tickets ?? stats.escalatedTickets ?? '—', icon: 'alert-circle-outline', color: '#A66B00' },
+        { label: "Escalated", value: stats.escalated_tickets ?? stats.escalatedTickets ?? '—', icon: 'alert-circle-outline', color: colors.blue },
         ...(poolAdmins != null ? [{ label: "Support staff", value: poolAdmins, icon: 'people-outline', color: colors.navy }] : []),
         { label: "Average response (hours)", value: responseHours ?? '—', icon: 'speedometer-outline', color: colors.blue },
       ]
     : [
-        { label: "Bookings", value: stats.total_bookings ?? stats.totalBookings ?? 0, icon: 'calendar-outline', color: colors.blue },
-        { label: "Pending", value: stats.pending_bookings ?? stats.pendingBookings ?? 0, icon: 'time-outline', color: '#A66B00' },
-        { label: "Completed", value: stats.completed_bookings ?? stats.completedBookings ?? 0, icon: 'checkmark-circle-outline', color: colors.success },
+        { label: "Bookings", value: stats.total_bookings ?? stats.totalBookings ?? '—', icon: 'calendar-outline', color: colors.blue },
+        { label: "Pending", value: stats.pending_bookings ?? stats.pendingBookings ?? '—', icon: 'time-outline', color: colors.blue },
+        { label: "Completed", value: stats.completed_bookings ?? stats.completedBookings ?? '—', icon: 'checkmark-circle-outline', color: colors.success },
         { id: 'revenue', label: "Revenue", value: money(stats.total_revenue ?? stats.totalRevenue), icon: 'cash-outline', color: colors.success },
       ];
 
+  const pendingBookings = stats.pending_bookings ?? stats.pendingBookings;
+  const openBookings = (statusFilter) => navigation.navigate(
+    'ServiceBookings',
+    statusFilter ? { type: profile.bookingsType, statusFilter } : { type: profile.bookingsType },
+  );
+
+  // Logout / Exit admin lived in the AdminAccountActions pills; the pills
+  // duplicated Profile/Staff ID/Settings, so those items moved into the
+  // one grouped grid below and this confirm (same words) moved with them.
+  const confirmSessionAction = () => {
+    if (isImpersonating) {
+      Alert.alert(
+        "Exit impersonation",
+        "Return to your original super-admin dashboard?",
+        [
+          { text: "Cancel", style: 'cancel' },
+          {
+            text: "Exit admin",
+            onPress: () => {
+              exitImpersonation().catch((error) => {
+                Alert.alert(
+                  "Could not exit impersonation",
+                  error?.message || "Please sign out and sign in again."
+                );
+              });
+            },
+          },
+        ]
+      );
+      return;
+    }
+
+    Alert.alert("Logout", "Do you want to sign out of this admin session?", [
+      { text: "Cancel", style: 'cancel' },
+      { text: "Logout", style: 'destructive', onPress: logout },
+    ]);
+  };
+
+  const sessionGridItem = {
+    label: isImpersonating ? "Exit admin" : "Logout",
+    icon: isImpersonating ? 'return-up-back-outline' : 'log-out-outline',
+    destination: 'session-action',
+    onPress: confirmSessionAction,
+  };
+  const staffIdGridItem = user?.user_type !== 'super_admin'
+    ? [{ label: 'Staff ID', icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') }]
+    : [];
+
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadOverview}
-      keyboardShouldPersistTaps={supportDashboard && isSuperSupport ? 'handled' : undefined}>
-      <AdminAccountActions navigation={navigation} />
+    <DashboardScreen refreshing={loading} onRefresh={loadOverview} showSearch={false}
+      keyboardShouldPersistTaps={supportDashboard && isSuperSupport ? 'handled' : undefined}
+      searchItems={cards.map((card) => ({
+        // Metric-card labels stay findable in this dashboard's search and
+        // open the same details as before, without the old stacked
+        // metric-card section duplicating the status card.
+        id: `card-${card.label}`,
+        label: card.label,
+        icon: card.icon,
+        destination: supportDashboard
+          ? 'SupportTickets'
+          : card.label === 'Pending'
+            ? `ServiceBookings:${profile.bookingsType}:pending`
+            : card.label === 'Completed'
+              ? `ServiceBookings:${profile.bookingsType}:completed`
+              : `ServiceBookings:${profile.bookingsType}`,
+        onPress: supportDashboard
+          ? () => navigation.navigate('SupportTickets')
+          : () => openBookings(
+              card.label === 'Pending' ? 'pending' : card.label === 'Completed' ? 'completed' : undefined,
+            ),
+      }))}>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy script),
+          search under the panel scoped to THIS dashboard only — fumigation
+          searches fumigation items, transportation only transportation,
+          support only support — status card, 4 round blue/green main
+          actions, conditional alert with green GO, ONE white grouped
+          grid with every existing item (first 8, More +8). Bell/avatar
+          stay in the header; no headset is added for staff. Zonal
+          transportation/fumigation admins land here too (role profile
+          above), so this is also their dashboard. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{profile.eyebrow}</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>
+            Hello, {String(user?.full_name || 'there').split(' ')[0]}
+          </AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
 
       <StatusCard
         name={String(user?.full_name || profile.title).toUpperCase()}
-        meta={profile.eyebrow}
+        meta={profile.title}
         leftLabel={supportDashboard ? 'Total tickets' : 'Bookings'}
-        leftValue={String(supportDashboard ? totalTickets : (stats.total_bookings ?? stats.totalBookings ?? 0))}
+        leftValue={String(supportDashboard ? totalTickets : (stats.total_bookings ?? stats.totalBookings ?? '—'))}
         rightLabel={supportDashboard ? 'Open tickets' : 'Pending'}
-        rightValue={String(supportDashboard ? (openTickets ?? '—') : (stats.pending_bookings ?? stats.pendingBookings ?? 0))}
-        footer={supportDashboard ? `Resolved: ${resolvedTickets ?? '—'} · In progress: ${inProgressTickets ?? '—'}` : `Completed: ${stats.completed_bookings ?? stats.completedBookings ?? 0} · Revenue: ${money(stats.total_revenue ?? stats.totalRevenue)}`}
-        searchOnPress={() => supportDashboard ? navigation.navigate('SupportTickets') : navigation.navigate('ServiceBookings', { type: profile.bookingsType })}
+        rightValue={String(supportDashboard ? (openTickets ?? '—') : (pendingBookings ?? '—'))}
+        footer={supportDashboard ? `Resolved: ${resolvedTickets ?? '—'} · In progress: ${inProgressTickets ?? '—'}` : `Completed: ${stats.completed_bookings ?? stats.completedBookings ?? '—'} · Revenue: ${money(stats.total_revenue ?? stats.totalRevenue)}`}
+        searchOnPress={() => supportDashboard ? navigation.navigate('SupportTickets') : openBookings()}
+        onRightSearchPress={() => supportDashboard ? navigation.navigate('SupportTickets') : openBookings('pending')}
       />
+      {/* Bookings = all; Pending/Completed open the same list filtered by status. */}
       <MainActions actions={supportDashboard ? [
-        { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, tourTarget: 'support_tickets', badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
-        { label: 'Messages', icon: 'mail-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
-        { label: 'Register', icon: 'person-add-outline', color: colors.success, onPress: () => navigation.navigate('AssistedRegistration') },
+        { label: 'Tickets', icon: 'chatbox-ellipses-outline', color: colors.blue, tourTarget: 'support_tickets', destination: 'SupportTickets', badge: Number(openTickets) > 0 ? String(openTickets) : undefined, onPress: () => navigation.navigate('SupportTickets') },
+        { label: 'Messages', icon: 'mail-outline', color: colors.success, destination: 'Messages', onPress: () => navigation.navigate('Messages') },
+        { label: 'Register', icon: 'person-add-outline', color: colors.blue, destination: 'AssistedRegistration', onPress: () => navigation.navigate('AssistedRegistration') },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.success, destination: 'refresh:service-operations', onPress: loadOverview },
       ] : [
-        { label: 'Bookings', icon: profile.icon, color: colors.blue, tourTarget: 'service_bookings', badge: Number(stats.pending_bookings ?? stats.pendingBookings ?? 0) > 0 ? String(stats.pending_bookings ?? stats.pendingBookings) : undefined, onPress: () => navigation.navigate('ServiceBookings', { type: profile.bookingsType }) },
-        { label: 'Refresh', icon: 'refresh-outline', color: colors.success, onPress: loadOverview },
-        { label: 'Profile', icon: 'person-circle-outline', color: colors.blue, onPress: () => navigation.navigate('Profile') },
-        { label: 'Staff ID', icon: 'id-card-outline', color: colors.success, onPress: () => navigation.navigate('MyStaffIdentity') },
+        { label: 'Bookings', aliases: ['Revenue'], icon: profile.icon, color: colors.blue, tourTarget: 'service_bookings', destination: `ServiceBookings:${profile.bookingsType}`, onPress: () => openBookings() },
+        { label: 'Pending', icon: 'time-outline', color: colors.success, destination: `ServiceBookings:${profile.bookingsType}:pending`, badge: Number(pendingBookings) > 0 ? String(pendingBookings) : undefined, onPress: () => openBookings('pending') },
+        { label: 'Completed', icon: 'checkmark-circle-outline', color: colors.blue, destination: `ServiceBookings:${profile.bookingsType}:completed`, onPress: () => openBookings('completed') },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.success, destination: 'refresh:service-operations', onPress: loadOverview },
       ]} />
+      {supportDashboard && Number(openTickets) > 0 ? (
+        <AlertBanner
+          title={`Open tickets: ${openTickets}`}
+          destination="SupportTickets"
+          onPress={() => navigation.navigate('SupportTickets')}
+        />
+      ) : null}
+      {!supportDashboard && Number(pendingBookings) > 0 ? (
+        <AlertBanner
+          title={`Pending: ${pendingBookings}`}
+          destination={`ServiceBookings:${profile.bookingsType}:pending`}
+          onPress={() => openBookings('pending')}
+        />
+      ) : null}
+      {/* One grouped grid, every existing item. For transportation/
+          fumigation the Messages/Alerts items restore the old
+          TransportShortcuts entrance (it rendered nothing) using the
+          workspace's own words; envelope = messages. */}
       <ServiceGrid services={supportDashboard ? [
-        { label: 'Admin Pool', icon: 'people-outline', tourTarget: 'support_operations', onPress: () => navigation.navigate('AdminPool') },
-        { label: 'Activity Feed', icon: 'reader-outline', tourTarget: 'support_audit', onPress: () => navigation.navigate('ActivityFeed') },
-        { label: 'Profile', icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
-        { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
+        { label: 'Admin Pool', icon: 'people-outline', tourTarget: 'support_operations', destination: 'AdminPool', onPress: () => navigation.navigate('AdminPool') },
+        { label: 'Activity Feed', icon: 'reader-outline', tourTarget: 'support_audit', destination: 'ActivityFeed', onPress: () => navigation.navigate('ActivityFeed') },
+        ...(isSuperSupport ? [{ label: 'All Activity', icon: 'list-outline', destination: 'AllActivity', onPress: () => navigation.navigate('AllActivity') }] : []),
+        { label: 'Profile', icon: 'person-circle-outline', destination: 'Profile', onPress: () => navigation.navigate('Profile') },
+        ...staffIdGridItem,
+        { label: 'Settings', icon: 'settings-outline', destination: 'Settings', onPress: () => navigation.navigate('Settings') },
+        sessionGridItem,
       ] : [
-        { label: 'Oversight', icon: 'speedometer-outline', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
-        { label: 'Settings', icon: 'settings-outline', onPress: () => navigation.navigate('Settings') },
+        { label: 'Oversight', icon: 'speedometer-outline', destination: 'Oversight', onPress: () => navigation.navigate(profile.family === 'transportation' && profile.bookingsType === 'transportation_state' ? 'AdminTransportationStateDashboard' : profile.family === 'fumigation' && user?.user_type?.includes('state') ? 'AdminFumigationStateDashboard' : 'ServiceBookings', { type: profile.bookingsType }) },
+        { label: 'Messages', icon: 'mail-outline', destination: `TransportWorkspace:messages:${service}`, onPress: () => navigation.navigate('TransportWorkspace', { view: 'messages', service }) },
+        { label: 'Alerts', icon: 'notifications-outline', destination: `TransportWorkspace:alerts:${service}`, onPress: () => navigation.navigate('TransportWorkspace', { view: 'alerts', service }) },
+        { label: 'Profile', icon: 'person-circle-outline', destination: 'Profile', onPress: () => navigation.navigate('Profile') },
+        ...staffIdGridItem,
+        { label: 'Settings', icon: 'settings-outline', destination: 'Settings', onPress: () => navigation.navigate('Settings') },
+        sessionGridItem,
       ]} />
-
-      {operations && <TransportShortcuts navigation={navigation} service={service} />}
-
-      {supportDashboard ? (
-        <DashboardSection title="Ticket report">
-          <MetricGrid>
-            {cards.map(card => <MetricCard key={card.label} {...card} searchOnPress={() => navigation.navigate('SupportTickets')} />)}
-          </MetricGrid>
-        </DashboardSection>
-      ) : (
-        <MetricGrid tourTarget="service_dashboard" tourLabel="Service operations overview">
-          {cards.map(card => (
-            <MetricCard key={card.label} {...card} searchOnPress={() => navigation.navigate('ServiceBookings', { type: profile.bookingsType })} tourTarget={card.id === 'revenue' ? 'service_payments' : undefined} />
-          ))}
-        </MetricGrid>
-      )}
 
       {supportDashboard && isSuperSupport && <NationalSupportReports role={user.user_type} />}
       {supportDashboard && <PropertyProtectionEntry />}
-
-      {supportDashboard && isSuperSupport ? (
-      <DashboardSection
-        title="Service tools"
-      >
-        <WorkspaceBoard
-          collapsible
-          groups={[
-            {
-              title: "Service controls",
-              icon: 'construct-outline',
-              items: [
-                ...(profile.family === 'support' && isSuperSupport
-                  ? [
-                      {
-                        label: "All Activity",
-                        icon: 'list-outline',
-                        onPress: () => navigation.navigate('AllActivity'),
-                      },
-                    ]
-                  : []),
-              ],
-            },
-          ]}
-        />
-      </DashboardSection>
-      ) : null}
     </DashboardScreen>
   );
 };
+
+const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
+});
 
 export default ServiceOperationsDashboardScreen;

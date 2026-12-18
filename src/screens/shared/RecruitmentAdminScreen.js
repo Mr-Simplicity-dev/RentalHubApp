@@ -1,7 +1,10 @@
 
 
 import RecruitmentOpportunityManager from '../../components/admin/RecruitmentOpportunityManager';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import { DashboardSearchBar } from '../../components/dashboard/DashboardSearch';
 import { Alert, ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import TextInput from '../../components/common/AppTextInput';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -10,15 +13,13 @@ import recruitmentService from '../../services/recruitmentService';
 import { colors, radius, typography, typeScale } from '../../theme';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
 import {
-  ActionRow,
-  DashboardHero,
   DashboardNotice,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
-import AdminAccountActions from '../../components/admin/AdminAccountActions';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 import AppText from '../../components/common/AppText';
@@ -91,6 +92,7 @@ const ApplicantCard = ({ applicant, onDecision, onReport }) => {
 
 const RecruitmentAdminScreen = ({ navigation }) => {
   const interfaceLanguage = 'en';
+  const { user, exitImpersonation, isImpersonating, logout } = useContext(AuthContext) || {};
   const [loading, setLoading] = useState(true);
 
   useAdminNotificationHeader(navigation);
@@ -240,6 +242,36 @@ const RecruitmentAdminScreen = ({ navigation }) => {
     }
   };
 
+  // Same session action the account pills offered, now a grid item below:
+  // Profile stays on the header avatar (top-right) and is not duplicated.
+  const confirmSessionAction = () => {
+    if (isImpersonating) {
+      Alert.alert(
+        "Exit impersonation",
+        "Return to your original super-admin dashboard?",
+        [
+          { text: "Cancel", style: 'cancel' },
+          {
+            text: "Exit admin",
+            onPress: () => {
+              exitImpersonation().catch((error) => {
+                Alert.alert(
+                  "Could not exit impersonation",
+                  error?.message || "Please sign out and sign in again."
+                );
+              });
+            },
+          },
+        ]
+      );
+      return;
+    }
+    Alert.alert("Logout", "Do you want to sign out of this admin session?", [
+      { text: "Cancel", style: 'cancel' },
+      { text: "Logout", style: 'destructive', onPress: logout },
+    ]);
+  };
+
   const sendExportEmail = () => {
     Alert.alert(
       "Email recruitment export?",
@@ -268,25 +300,72 @@ const RecruitmentAdminScreen = ({ navigation }) => {
     );
   };
 
+  const searchItems = [
+    { label: "Profile", icon: 'person-circle-outline', destination: 'Profile', onPress: () => navigation.navigate('Profile') },
+    ...applicants.map((applicant) => ({
+      label: applicant.full_name || applicant.reference_number || applicant.email_address || 'Unnamed applicant',
+      subLabels: [applicant.role_title, applicant.status, applicant.reference_number].filter(Boolean),
+      icon: 'person-outline',
+      destination: `applicant:${applicant.id}`,
+      onPress: () => openApplicantReport(applicant),
+    })),
+    ...funnel.map((item) => ({
+      label: String(item.status || 'unknown').replace(/_/g, ' '),
+      subLabels: ["Hiring funnel"],
+      icon: 'filter-outline',
+      destination: `recruitment-funnel:${item.status || 'unknown'}`,
+      onPress: () => openMetricDetail(String(item.status || 'unknown').replace(/_/g, ' '), String(item.count || 0), applicants.filter((a) => a.status === item.status).map(applicantDetailRow), 'Applicants at this stage in the currently loaded list. Tap a person for the full record.'),
+    })),
+  ];
+
   return (
-    <DashboardScreen refreshing={loading || refreshing} onRefresh={() => loadData({ soft: true })}>
-      <DashboardHero
-        eyebrow={"RECRUITMENT ADMIN"}
-        title={"Hiring command centre"}
-        subtitle={"Filter candidates, review interview/payment health, make decisions and export reports natively."}
-        icon="briefcase-outline"
-        onRefresh={() => loadData({ soft: true })}
+    <DashboardScreen refreshing={loading || refreshing} onRefresh={() => loadData({ soft: true })} showSearch={false} searchItems={searchItems}>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy
+          AmanaScript — never yellow), scoped search under the panel,
+          status card with real figures, 4 round main actions, one white
+          grouped grid (first 8, More +8). Bell/avatar stay in the
+          navigation header (top-right); no headset for this staff
+          dashboard and none is duplicated in the panel. Metric items
+          keep opening their detail modal, from the main actions / grid. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>RECRUITMENT ADMIN</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>Hello, {String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
+      <StatusCard
+        tourTarget="recruitment_overview"
+        name={String(user?.full_name || 'Recruitment Admin').toUpperCase()}
+        meta={"Hiring command centre"}
+        leftLabel={"Applicants"}
+        leftValue={loading && !analytics && !applicants.length ? '—' : String(analytics?.total_applicants ?? pagination?.total ?? applicants.length)}
+        rightLabel={"Volunteers"}
+        rightValue={analytics?.volunteer_applicants == null ? '—' : String(analytics.volunteer_applicants)}
+        footer={`Fees: ${formatCurrency(paidFees)} · Interviews: ${completedInterviews == null ? '—' : completedInterviews} · Avg score: ${averageScore == null ? '—' : `${Math.round(Number(averageScore))}%`}`}
+        searchOnPress={metricDetails.applicants}
+        onRightSearchPress={metricDetails.volunteers}
       />
-
-      <AdminAccountActions navigation={navigation} />
-
-      <MetricGrid tourTarget="recruitment_overview" tourLabel={"Recruitment overview"}>
-        <MetricCard label={"Volunteers"} value={analytics?.volunteer_applicants == null ? '—' : String(analytics.volunteer_applicants)} icon="heart-outline" color={colors.success} onPress={metricDetails.volunteers} destination="recruitment-volunteers" />
-        <MetricCard label={"Applicants"} value={String(analytics?.total_applicants || pagination?.total || applicants.length)} icon="people-outline" color={colors.blue} onPress={metricDetails.applicants} destination="recruitment-applicants" />
-        <MetricCard label={"Fees"} value={formatCurrency(paidFees)} icon="card-outline" color={colors.success} onPress={metricDetails.fees} destination="recruitment-fees" />
-        <MetricCard label={"Interviews"} value={completedInterviews == null ? '—' : String(completedInterviews)} icon="videocam-outline" color="#A66B00" onPress={metricDetails.interviews} destination="recruitment-interviews" />
-        <MetricCard label={"Avg score"} value={averageScore == null ? '—' : `${Math.round(Number(averageScore))}%`} icon="school-outline" color={colors.navy} onPress={metricDetails.averageScore} destination="recruitment-averageScore" />
-      </MetricGrid>
+      {/* Destinations match the status card's derived destinations for
+          Applicants/Volunteers so search shows each label once. */}
+      <MainActions actions={[
+        { label: "Applicants", icon: 'people-outline', color: colors.blue, badge: loading && !analytics && !applicants.length ? undefined : String(analytics?.total_applicants ?? pagination?.total ?? applicants.length), destination: 'recruitment_overview-left', onPress: metricDetails.applicants },
+        { label: "Volunteers", icon: 'heart-outline', color: colors.success, badge: analytics?.volunteer_applicants == null ? undefined : String(analytics.volunteer_applicants), destination: 'recruitment_overview-right', onPress: metricDetails.volunteers },
+        { label: "Fees", icon: 'card-outline', color: colors.blue, destination: 'recruitment-fees', onPress: metricDetails.fees },
+        { label: "Interviews", icon: 'videocam-outline', color: colors.success, badge: completedInterviews == null ? undefined : String(completedInterviews), destination: 'recruitment-interviews', onPress: metricDetails.interviews },
+      ]} />
+      <ServiceGrid services={[
+        { label: "Avg score", icon: 'school-outline', badge: averageScore == null ? undefined : `${Math.round(Number(averageScore))}%`, destination: 'recruitment-averageScore', onPress: metricDetails.averageScore },
+        { label: "Email filtered CSV export", subLabels: ["Send applicant summary for the current filters."], icon: 'mail-outline', tourTarget: 'recruitment_reports', destination: 'recruitment-email-export', onPress: sendExportEmail },
+        ...(user?.user_type !== 'super_admin' ? [{ label: "Staff ID", icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') }] : []),
+        { label: "Settings", icon: 'settings-outline', destination: 'Settings', onPress: () => navigation.navigate('Settings') },
+        { label: isImpersonating ? "Exit admin" : "Logout", icon: isImpersonating ? 'return-up-back-outline' : 'log-out-outline', destination: 'recruitment-session-action', onPress: confirmSessionAction },
+      ]} />
 
       <RecruitmentOpportunityManager status={status} cycles={cycles} roles={roles} onSaved={loadData} />
       <DashboardSection title={"Recruitment status"}>
@@ -392,19 +471,6 @@ const RecruitmentAdminScreen = ({ navigation }) => {
         ) : null}
       </DashboardSection>
 
-      <DashboardSection
-        title={"Reports and exports"}
-        subtitle={"Candidate reports, filtered CSV email exports and hiring decisions stay inside the mobile workflow."}
-        tourTarget="recruitment_reports"
-      >
-        <ActionRow
-          title={"Email filtered CSV export"}
-          subtitle={"Send applicant summary for the current filters."}
-          icon="mail-outline"
-          onPress={sendExportEmail}
-        />
-      </DashboardSection>
-
       <Modal animationType="slide" transparent visible={Boolean(metricDetail)} onRequestClose={() => setMetricDetail(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setMetricDetail(null)}>
           <Pressable style={styles.modalCard}>
@@ -499,6 +565,12 @@ const RecruitmentAdminScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   searchInput: {
     backgroundColor: colors.white,
     borderColor: colors.border,
@@ -613,7 +685,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   statusBadge: {
-    backgroundColor: '#ECFDF3',
+    backgroundColor: colors.surfaceBlue,
     borderRadius: radius.pill,
     color: colors.success,
     fontFamily: typography.bold,

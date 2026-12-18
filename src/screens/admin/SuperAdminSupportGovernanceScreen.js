@@ -1,6 +1,9 @@
 
 
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import { DashboardSearchBar } from '../../components/dashboard/DashboardSearch';
 import {FlatList, StyleSheet, TouchableOpacity, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import api from '../../services/api';
@@ -8,15 +11,17 @@ import { colors, typography, radius, typeScale } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
 import AppText from '../../components/common/AppText';
 import {
-DashboardHero,
+  AlertBanner,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const SuperAdminSupportGovernanceScreen = ({ navigation }) => {
+  const { user } = useContext(AuthContext) || {};
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -58,27 +63,68 @@ const SuperAdminSupportGovernanceScreen = ({ navigation }) => {
   const cardValue = (value) => (dashboard ? String(value ?? '—') : '—');
   const summaryCards = [
     { label: "Total Tickets", value: cardValue(summary.total_tickets), icon: 'chatbox-ellipses-outline', color: colors.blue },
-    { label: "Active", value: cardValue(summary.active_tickets), icon: 'time-outline', color: '#A66B00' },
-    { label: "Escalated", value: cardValue(summary.escalated_tickets), icon: 'arrow-up-circle-outline', color: colors.navySoft },
-    { label: "SLA Breached", value: cardValue(summary.breached_sla), icon: 'warning-outline', color: colors.danger },
-    { label: "Unassigned", value: cardValue(summary.unassigned_active), icon: 'person-remove-outline', color: colors.warning },
+    { label: "Active", value: cardValue(summary.active_tickets), icon: 'time-outline', color: colors.success },
+    { label: "Escalated", value: cardValue(summary.escalated_tickets), icon: 'arrow-up-circle-outline', color: colors.blue },
+    { label: "SLA Breached", value: cardValue(summary.breached_sla), icon: 'warning-outline', color: colors.success },
+    { label: "Unassigned", value: cardValue(summary.unassigned_active), icon: 'person-remove-outline', color: colors.blue },
   ];
+  const breachedCount = dashboard ? Number(summary.breached_sla) || 0 : 0;
+  const escalatedCount = dashboard ? Number(summary.escalated_tickets) || 0 : 0;
+  // These metric cards have no detail destination in the existing code, so
+  // they stay display-only (no invented route). Search covers the existing
+  // Refresh action and the escalated tickets listed below; tapping a ticket
+  // result reveals it in the recent-escalations list.
+  const searchItems = escalatedTickets.map((item, index) => ({
+    label: item.subject || item.title || `Ticket #${item.id ?? index}`,
+    subLabels: [item.status, formatLabel(item.escalation_department || 'Unassigned department')].filter(Boolean),
+    icon: 'chatbox-ellipses-outline',
+    destination: `support-ticket:${item.id ?? index}`,
+    onPress: () => setVisibleEscalations(escalatedTickets.length),
+  }));
 
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadDashboard} isStale={Boolean(staleSavedAt)} lastUpdatedAt={staleSavedAt}>
-      <DashboardHero
-        eyebrow={"GOVERNANCE"}
-        title={"Support governance"}
-        subtitle={"Oversee support operations, response metrics and escalated ticket resolution."}
-        icon="shield-outline"
-        onRefresh={loadDashboard}
+    <DashboardScreen refreshing={loading} onRefresh={loadDashboard} isStale={Boolean(staleSavedAt)} lastUpdatedAt={staleSavedAt} showSearch={false} searchItems={searchItems}>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy
+          AmanaScript — never yellow), scoped search under the panel,
+          status card with real figures, 4 round main actions, one white
+          grouped grid. Bell/avatar stay in the navigation header
+          (top-right) and are not duplicated in the panel. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>SUPPORT GOVERNANCE</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>Hello, {String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
+      <StatusCard
+        name={"Support governance"}
+        meta={"Governance"}
+        leftLabel={summaryCards[0].label}
+        leftValue={summaryCards[0].value}
+        rightLabel={summaryCards[1].label}
+        rightValue={summaryCards[1].value}
+        footer={`${summaryCards[2].label}: ${summaryCards[2].value} · ${summaryCards[3].label}: ${summaryCards[3].value} · ${summaryCards[4].label}: ${summaryCards[4].value}`}
       />
-
-      <MetricGrid>
-        {summaryCards.map((card) => (
-          <MetricCard key={card.label} {...card} />
-        ))}
-      </MetricGrid>
+      <MainActions actions={summaryCards.slice(0, 4).map((card) => ({
+        label: card.label,
+        icon: card.icon,
+        color: card.color,
+        badge: card.value === '—' ? undefined : card.value,
+      }))} />
+      {breachedCount > 0 ? (
+        <AlertBanner title={`${summaryCards[3].label}: ${summaryCards[3].value}`} />
+      ) : escalatedCount > 0 ? (
+        <AlertBanner title={`${summaryCards[2].label}: ${summaryCards[2].value}`} />
+      ) : null}
+      <ServiceGrid services={[
+        { label: summaryCards[4].label, icon: summaryCards[4].icon, badge: summaryCards[4].value === '—' ? undefined : summaryCards[4].value },
+        { label: "Refresh", icon: 'refresh-outline', destination: 'support-governance-refresh', onPress: loadDashboard },
+      ]} />
 
       <DashboardSection title={"Department accountability"}>
         {departments.length === 0 ? (
@@ -145,6 +191,12 @@ const SuperAdminSupportGovernanceScreen = ({ navigation }) => {
 const formatLabel = (value) => String(value || '').replace(/_/g, ' ');
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   empty: {
     color: colors.muted,
     fontFamily: typography.regular,

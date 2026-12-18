@@ -3,10 +3,15 @@ import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 import PropertyProtectionEntry from '../../components/dashboard/PropertyProtectionEntry';
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import AppText from '../../components/common/AppText';
+import { DashboardSearchBar } from '../../components/dashboard/DashboardSearch';
 import Toast from 'react-native-toast-message';
 import { legalService } from '../../services/legalService';
-import { colors } from '../../theme';
+import { colors, radius, typography } from '../../theme';
 import { getErrorMessage, pickList } from '../../utils/http';
 import {
   DashboardScreen,
@@ -16,6 +21,7 @@ import {
 
 const ZonalLawyerDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
+  const { user } = useContext(AuthContext) || {};
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -56,15 +62,57 @@ const ZonalLawyerDashboardScreen = ({ navigation }) => {
   ).size;
 
   const summaryCards = [
-    { label: ui("Authorized Properties"), value: String(properties.length), icon: 'business-outline', color: colors.blue },
-    { label: ui("Represented Clients"), value: String(representedClients), icon: 'people-outline', color: '#A66B00' },
-    { label: ui("Covered Locations"), value: String(coveredLocations), icon: 'location-outline', color: colors.success },
+    { label: ui("Authorized Properties"), value: loading && !properties.length ? '—' : String(properties.length), icon: 'business-outline', color: colors.blue },
+    { label: ui("Represented Clients"), value: loading && !properties.length ? '—' : String(representedClients), icon: 'people-outline', color: colors.success },
+    { label: ui("Covered Locations"), value: loading && !properties.length ? '—' : String(coveredLocations), icon: 'location-outline', color: colors.blue },
+  ];
+
+  const searchItems = [
+    ...properties.map((property) => ({
+      label: property.title,
+      subLabels: [[property.city, property.state_name || property.state].filter(Boolean).join(', '), property.client_name].filter(Boolean),
+      icon: 'business-outline',
+      destination: `property:${property.id}`,
+      onPress: () => navigation.navigate('LawyerDashboard', { view: 'properties' }),
+    })),
+    ...[...new Set(properties.map((property) => property.client_name).filter(Boolean))].map((clientName) => ({
+      label: clientName,
+      subLabels: [ui('Clients')],
+      icon: 'people-outline',
+      destination: `client:${clientName}`,
+      onPress: () => navigation.navigate('LawyerDashboard', { view: 'clients' }),
+    })),
+    ...[...new Set(properties.map((property) => [property.city, property.state_name || property.state].filter(Boolean).join(', ')).filter(Boolean))].map((location) => ({
+      label: location,
+      subLabels: [ui('Locations')],
+      icon: 'location-outline',
+      destination: `location:${location}`,
+      onPress: () => navigation.navigate('LawyerDashboard', { view: 'locations' }),
+    })),
   ];
 
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadDashboard}>
+    <DashboardScreen refreshing={loading} onRefresh={loadDashboard} showSearch={false} searchItems={searchItems}>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy
+          AmanaScript — never yellow), scoped search under the panel,
+          status card, 4 round main actions. Headset/bell/avatar stay in
+          the navigation header (top-right), not duplicated in the panel.
+          Conditional Property Protection and lawyer transfers follow. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{ui('ZONAL LAWYER')}</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>{ui('Hello, ')}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
 
       <StatusCard
+        tourTarget="zonal_lawyer_status"
         name={ui('ZONAL LEGAL OVERSIGHT')}
         meta={ui('Zonal Lawyer')}
         leftLabel={summaryCards[0].label}
@@ -72,13 +120,14 @@ const ZonalLawyerDashboardScreen = ({ navigation }) => {
         rightLabel={summaryCards[1].label}
         rightValue={summaryCards[1].value}
         footer={summaryCards.slice(2).map((card) => `${card.label}: ${card.value}`).join(' · ')}
-        searchOnPress={() => navigation.navigate('LawyerDashboard')}
+        searchOnPress={() => navigation.navigate('LawyerDashboard', { view: 'properties' })}
+        onRightSearchPress={() => navigation.navigate('LawyerDashboard', { view: 'clients' })}
       />
       <MainActions actions={[
-        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '-' ? String(summaryCards[0].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'properties' }) },
-        { label: ui('Clients'), icon: 'people-outline', color: '#A66B00', badge: summaryCards[1].value !== '-' ? String(summaryCards[1].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'clients' }) },
-        { label: ui('Locations'), aliases: [ui('States')], icon: 'location-outline', color: colors.success, badge: summaryCards[2].value !== '-' ? String(summaryCards[2].value) : undefined, onPress: () => navigation.navigate('LawyerDashboard', { view: 'locations' }) },
-        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, onPress: () => navigation.navigate('VerifyCase') },
+        { label: ui('Properties'), icon: 'business-outline', color: colors.blue, badge: summaryCards[0].value !== '—' ? String(summaryCards[0].value) : undefined, destination: 'LawyerDashboard:properties', onPress: () => navigation.navigate('LawyerDashboard', { view: 'properties' }) },
+        { label: ui('Clients'), icon: 'people-outline', color: colors.success, badge: summaryCards[1].value !== '—' ? String(summaryCards[1].value) : undefined, destination: 'LawyerDashboard:clients', onPress: () => navigation.navigate('LawyerDashboard', { view: 'clients' }) },
+        { label: ui('Locations'), aliases: [ui('States')], icon: 'location-outline', color: colors.blue, badge: summaryCards[2].value !== '—' ? String(summaryCards[2].value) : undefined, destination: 'LawyerDashboard:locations', onPress: () => navigation.navigate('LawyerDashboard', { view: 'locations' }) },
+        { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.success, destination: 'VerifyCase', onPress: () => navigation.navigate('VerifyCase') },
       ]} />
 <PropertyProtectionEntry />
 
@@ -87,5 +136,14 @@ const ZonalLawyerDashboardScreen = ({ navigation }) => {
     </DashboardScreen>
   );
 };
+
+const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
+});
 
 export default ZonalLawyerDashboardScreen;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -8,8 +8,10 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { PremiumButton, PremiumCard, PremiumScreen } from '../../components/common/PremiumLayout';
 import { colors, radius, typeScale, typography } from '../../theme';
 import { getErrorMessage } from '../../utils/http';
-import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
-import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
+import { AuthContext } from '../../context/AuthContext';
+import { DashboardSearchBar, DashboardSearchProvider, DashboardSearchRegistrar } from '../../components/dashboard/DashboardSearch';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const workspaceEndpoint = service => service === 'fumigation' ? '/fumigation-admin/workspace' : '/transportation-admin/workspace';
@@ -164,6 +166,7 @@ function Conversation({ ticket, canEscalate, refresh, service }) {
 }
 
 export default function TransportWorkspaceScreen({ navigation, route }) {
+  const { user } = useContext(AuthContext) || {};
   useAdminNotificationHeader(navigation);
   const service = route?.params?.service === 'fumigation' ? 'fumigation' : 'transport';
   const endpoint = workspaceEndpoint(service);
@@ -192,25 +195,62 @@ export default function TransportWorkspaceScreen({ navigation, route }) {
   return (
     <PremiumScreen>
     <DashboardSearchProvider>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy script),
+          search under the panel scoped to THIS workspace only (this
+          service's messages/alerts), status card, 4 round blue/green
+          main actions, conditional unread-alert banner with green GO,
+          then the existing conversations/alerts list last. Bell/avatar
+          stay in the header; no headset is added for staff. There are
+          no further existing items for a grouped grid on this screen —
+          Messages/Alerts/Refresh/Reload alerts are the main actions and
+          the list below is the activity. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{workspaceTitle(service).toUpperCase()}</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>
+            Hello, {String(user?.full_name || 'there').split(' ')[0]}
+          </AppText>
+        </View>
+      </View>
       <DashboardSearchBar />
 
       <StatusCard
-        name={workspaceTitle(service).toUpperCase()}
+        name={String(user?.full_name || workspaceTitle(service)).toUpperCase()}
         meta={view === 'alerts' ? 'Alerts' : 'Messages'}
         leftLabel="Unread alerts"
-        leftValue={String(alerts.data?.unread ?? 0)}
+        leftValue={alerts.data ? String(alerts.data.unread ?? 0) : '—'}
         rightLabel="Conversations"
-        rightValue={String(messages?.tickets?.length ?? 0)}
+        rightValue={messages ? String(messages.tickets?.length ?? 0) : '—'}
         footer={view === 'alerts' ? 'Showing team alerts' : 'Showing customer conversations'}
         searchOnPress={() => setView('alerts')}
         onRightSearchPress={() => setView('messages')}
       />
       <MainActions actions={[
-        { label: 'Messages', icon: 'mail-outline', color: colors.blue, selected: view === 'messages', badge: unreadTicketCount(messages) ? String(toBadge(unreadTicketCount(messages))) : undefined, onPress: () => setView('messages') },
-        { label: 'Alerts', icon: 'notifications-outline', color: colors.success, selected: view === 'alerts', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
-        { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, onPress: refresh },
-        { label: 'Reload alerts', aliases: ['Reload'], icon: 'sync-outline', color: colors.success, onPress: reloadAlerts },
+        { label: 'Messages', icon: 'mail-outline', color: colors.blue, destination: 'workspace:messages', selected: view === 'messages', badge: unreadTicketCount(messages) ? String(toBadge(unreadTicketCount(messages))) : undefined, onPress: () => setView('messages') },
+        { label: 'Alerts', icon: 'notifications-outline', color: colors.success, destination: 'workspace:alerts', selected: view === 'alerts', badge: alerts.data?.unread ? String(toBadge(alerts.data.unread)) : undefined, onPress: () => setView('alerts') },
+        { label: 'Refresh', icon: 'refresh-outline', color: colors.blue, destination: 'workspace:refresh', onPress: refresh },
+        { label: 'Reload alerts', aliases: ['Reload'], icon: 'sync-outline', color: colors.success, destination: 'workspace:reload-alerts', onPress: reloadAlerts },
       ]} />
+      {view !== 'alerts' && Number(alerts.data?.unread) > 0 ? (
+        <AlertBanner
+          title={`Unread alerts: ${alerts.data.unread}`}
+          destination="workspace:alerts"
+          onPress={() => setView('alerts')}
+        />
+      ) : null}
+      {/* Conversation/alert cards are findable in this workspace's search
+          from either view; tapping a result opens that card. */}
+      {messages?.tickets.map(ticket => (
+        <DashboardSearchRegistrar key={`search-ticket-${ticket.id}`} item={{ id: `ticket-${ticket.id}`, label: ticket.subject, subLabels: [ticket.customer_name || 'Customer'], icon: 'mail-outline', destination: `ticket-${ticket.id}`, onPress: () => { setView('messages'); setSelected(ticket.id); } }} />
+      ))}
+      {alerts.data?.alerts.map(alert => (
+        <DashboardSearchRegistrar key={`search-alert-${alert.key}`} item={{ id: `alert-${alert.key}`, label: alert.title, icon: 'notifications-outline', destination: `alert-${alert.key}`, onPress: () => openAlert(alert) }} />
+      ))}
       {(error || (view === 'alerts' && alerts.error)) && <AppText style={styles.error}>{error || alerts.error}</AppText>}
       {view === 'messages' && !messages && !error && <AppText style={styles.meta}>Loading transport messages…</AppText>}
       {view === 'messages' && messages?.tickets.length === 0 && <AppText style={styles.meta}>No transport conversations in your queue.</AppText>}
@@ -240,11 +280,14 @@ export default function TransportWorkspaceScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  shortcut: { minHeight: 56, flex: 1, minWidth: 125, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, padding: 12, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, backgroundColor: colors.white },
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   headerBell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navySoft },
   headerBadge: { position: 'absolute', right: -3, top: -4, color: colors.white, fontSize: 10, borderRadius: 10, backgroundColor: colors.danger, paddingHorizontal: 4 },
-  badge: { color: colors.white, fontSize: typeScale.xs, borderRadius: 10, backgroundColor: colors.danger, paddingHorizontal: 6 },
   title: { color: colors.ink, fontFamily: typography.semibold, fontSize: typeScale.sm },
   meta: { color: colors.text, fontSize: typeScale.xs },
   entry: { minHeight: 44, gap: 3, justifyContent: 'center' },

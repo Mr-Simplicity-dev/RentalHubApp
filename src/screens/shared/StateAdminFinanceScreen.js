@@ -1,6 +1,8 @@
 
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useContext, useState } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,8 +19,8 @@ import { stateAdminService } from '../../services/stateAdminService';
 import { getErrorMessage, pickList, pickObject } from '../../utils/http';
 import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
-import { MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
-import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
+import { AlertBanner, MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar, DashboardSearchProvider, DashboardSearchRegistrar } from '../../components/dashboard/DashboardSearch';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -51,6 +53,7 @@ const STATUS_COLORS = {
 };
 
 const StateAdminFinanceScreen = ({ navigation }) => {
+  const { user } = useContext(AuthContext);
   useAdminNotificationHeader(navigation);
 
   const [tab, setTab] = useState('summary');
@@ -61,6 +64,7 @@ const StateAdminFinanceScreen = ({ navigation }) => {
   const [factor, setFactor] = useState(null); // { method }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [withdrawForm, setWithdrawForm] = useState({
     amount: '',
     bank_name: '',
@@ -81,7 +85,9 @@ const StateAdminFinanceScreen = ({ navigation }) => {
       setTransactions(pickList(txnData, ['recent_transactions']));
       const wdData = pickObject(withdrawalsRes, ['data']);
       setWithdrawals(pickList(wdData, ['withdrawals']));
+      setLoadFailed(false);
     } catch (err) {
+      setLoadFailed(true);
       Toast.show({
         type: 'error',
         text1: "Failed",
@@ -159,30 +165,87 @@ const StateAdminFinanceScreen = ({ navigation }) => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Approved fintech layout: navy brand panel (real logo, Amana in
+            its original burgundy AmanaScript, never yellow), scoped search
+            under the panel, status card, 4 round main actions in own
+            blue/green, conditional GO alert, one white service grid. */}
+        <View style={styles.brandPanel}>
+          <BrandLogoMark size={42} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText numberOfLines={1} style={styles.brandLine}>
+              <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+            </AppText>
+            <AppText style={styles.brandEyebrow}>STATE FINANCE</AppText>
+            <AppText accessibilityRole="header" style={styles.brandTitle}>
+              Hello, {String(user?.full_name || 'there').split(' ')[0]}
+            </AppText>
+          </View>
+        </View>
         <DashboardSearchBar />
 
-        {tab === 'summary' ? (
         <StatusCard
           name="STATE FINANCE"
           meta={TAB.find((item) => item.key === tab)?.label || 'Finance'}
           leftLabel="Commissions"
-          leftValue={String(commissions.length)}
+          leftValue={loadFailed ? '-' : String(commissions.length)}
           rightLabel="Transactions"
-          rightValue={String(transactions.length)}
-          footer={`Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
-          searchOnPress={() => setTab('summary')}
-          onRightSearchPress={() => setTab('transactions')}
+          rightValue={loadFailed ? '-' : String(transactions.length)}
+          footer={loadFailed ? 'Withdrawal requests: — · Pending: —' : `Withdrawal requests: ${withdrawals.length} · Pending: ${withdrawals.filter((item) => item.status === 'pending').length}`}
         />
-        ) : null}
         <MainActions actions={[
-          { label: 'Commissions', icon: 'cash-outline', color: colors.blue, selected: tab === 'summary', badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
-          { label: 'Transactions', icon: 'receipt-outline', color: colors.success, selected: tab === 'transactions', badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
-          { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, selected: tab === 'withdrawals', badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
-          { label: 'Request', icon: 'paper-plane-outline', color: colors.success, selected: tab === 'withdraw', onPress: () => setTab('withdraw') },
+          { label: 'Commissions', icon: 'cash-outline', color: colors.blue, destination: 'tab:summary', selected: tab === 'summary', badge: commissions.length ? String(commissions.length) : undefined, onPress: () => setTab('summary') },
+          { label: 'Transactions', icon: 'receipt-outline', color: colors.success, destination: 'tab:transactions', selected: tab === 'transactions', badge: transactions.length ? String(transactions.length) : undefined, onPress: () => setTab('transactions') },
+          { label: 'Withdrawals', icon: 'wallet-outline', color: colors.blue, destination: 'tab:withdrawals', selected: tab === 'withdrawals', badge: withdrawals.filter((item) => item.status === 'pending').length ? String(withdrawals.filter((item) => item.status === 'pending').length) : undefined, onPress: () => setTab('withdrawals') },
+          { label: 'Request', aliases: ['Request withdrawal'], icon: 'paper-plane-outline', color: colors.success, destination: 'tab:withdraw', selected: tab === 'withdraw', onPress: () => setTab('withdraw') },
         ]} />
+        {tab !== 'withdrawals' && withdrawals.filter((item) => item.status === 'pending').length > 0 ? (
+          <AlertBanner
+            title={`${withdrawals.filter((item) => item.status === 'pending').length} pending withdrawal request${withdrawals.filter((item) => item.status === 'pending').length === 1 ? '' : 's'}`}
+            destination="tab:withdrawals"
+            onPress={() => setTab('withdrawals')}
+          />
+        ) : null}
         <ServiceGrid services={[
-          { label: 'Refresh', icon: 'refresh-outline', onPress: load },
+          { label: 'Refresh', icon: 'refresh-outline', destination: 'action:refresh', onPress: load },
         ]} />
+        {/* This dashboard's own records are findable in its scoped
+            search; a result opens the tab that holds the record. */}
+        {commissions.map((row, index) => (
+          <DashboardSearchRegistrar
+            key={`search-commission-${index}`}
+            item={{
+              label: String(row.source || '').replace(/_/g, ' '),
+              subLabels: [row.status].filter(Boolean),
+              icon: 'cash-outline',
+              destination: `commission:${index}`,
+              onPress: () => setTab('summary'),
+            }}
+          />
+        ))}
+        {transactions.map((txn, index) => (
+          <DashboardSearchRegistrar
+            key={`search-transaction-${txn.id ?? index}`}
+            item={{
+              label: txn.property_title || txn.user_name || String(txn.payment_type || 'Payment').replace(/_/g, ' '),
+              subLabels: [txn.user_name, txn.payment_type].filter(Boolean),
+              icon: 'receipt-outline',
+              destination: `transaction:${txn.id ?? index}`,
+              onPress: () => setTab('transactions'),
+            }}
+          />
+        ))}
+        {withdrawals.map((item, index) => (
+          <DashboardSearchRegistrar
+            key={`search-withdrawal-${index}`}
+            item={{
+              label: item.bank_name,
+              subLabels: [item.status].filter(Boolean),
+              icon: 'wallet-outline',
+              destination: `withdrawal:${index}`,
+              onPress: () => setTab('withdrawals'),
+            }}
+          />
+        ))}
 
         {tab === "summary" ? (
           <PremiumCard>
@@ -323,6 +386,12 @@ const StateAdminFinanceScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   screen: {
     flex: 1,
     backgroundColor: colors.surface,

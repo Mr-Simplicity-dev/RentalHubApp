@@ -1,20 +1,22 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {ActivityIndicator, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import Toast from 'react-native-toast-message';
 import { propertyService } from '../../services/propertyService';
 import { getErrorMessage, pickList } from '../../utils/http';
-import { colors, radius, typography, typeScale } from '../../theme';
+import { colors, radius, typography } from '../../theme';
 import AppText from '../../components/common/AppText';
 import {
-ActionRow,
-  DashboardHero,
+  AlertBanner,
   DashboardScreen,
   DashboardSection,
-  MetricCard,
-  MetricGrid,
+  MainActions,
+  ServiceGrid,
+  StatusCard,
 } from '../../components/dashboard/DashboardKit';
+import { DashboardSearchBar } from '../../components/dashboard/DashboardSearch';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 
 const normalizeSlug = (value = '') =>
   String(value)
@@ -29,7 +31,6 @@ const LocationInfoScreen = ({ navigation, route }) => {
   const [popular, setPopular] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [visibleAreas, setVisibleAreas] = useState(8);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerShown: navigation.canGoBack() });
@@ -76,57 +77,89 @@ const LocationInfoScreen = ({ navigation, route }) => {
       ? `${String(citySlug).replace(/-/g, ' ')}, ${stateName}`
       : stateName;
 
+  const routeNames = navigation.getState?.()?.routeNames || [];
+  const canBrowse = routeNames.includes('PropertyList');
+  const canRequest = routeNames.includes('PropertyAlertRequest');
+  const browseLocation = () => navigation.navigate('PropertyList', {
+    state: stateName,
+    city: citySlug ? String(citySlug).replace(/-/g, ' ') : undefined,
+    area: areaSlug ? String(areaSlug).replace(/-/g, ' ') : undefined,
+  });
+  const areaItems = selectedState ? lgas : popular;
+
   return (
-    <DashboardScreen refreshing={loading} onRefresh={loadLocations}>
-      <DashboardHero
-        eyebrow={ui("LOCATION GUIDE")}
-        title={locationTitle}
-        subtitle={ui("Explore Amana RentalHub coverage, property search shortcuts and popular rental areas from the app.")}
-        icon="location-outline"
-        onRefresh={loadLocations}
+    <DashboardScreen refreshing={loading} onRefresh={loadLocations} showSearch={false}>
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy script,
+          location title kept), search under the panel scoped to THIS
+          location screen only, status card with the real States/Local
+          areas figures, round blue/green main actions, conditional
+          load-error alert with green GO, and ONE white grouped grid of
+          the existing location cards (first 8, More +8) — tapping a
+          location still opens PropertyList filtered to it. Existing
+          buttons/words/destinations only; only three main actions exist
+          on this screen, so no fourth is invented. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{ui("LOCATION GUIDE")}</AppText>
+          <AppText accessibilityRole="header" numberOfLines={2} style={styles.brandTitle}>
+            {locationTitle}
+          </AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
+
+      <StatusCard
+        name={String(locationTitle).toUpperCase()}
+        meta={ui("LOCATION GUIDE")}
+        leftLabel={ui("States")}
+        leftValue={locations.length || (loading || loadError ? '—' : 0)}
+        rightLabel={ui("Local areas")}
+        rightValue={(selectedState ? lgas.length : popular.length) || (loading || loadError ? '—' : 0)}
+        footer={ui("Explore Amana RentalHub coverage, property search shortcuts and popular rental areas from the app.")}
+        searchOnPress={canBrowse ? browseLocation : undefined}
+        onRightSearchPress={canBrowse ? browseLocation : undefined}
       />
+      <MainActions actions={[
+        ...(canBrowse ? [{
+          label: ui("Browse properties in {value0}", { value0: locationTitle }),
+          aliases: [ui("Search this location")],
+          icon: 'business-outline',
+          color: colors.blue,
+          destination: `PropertyList:${locationTitle}`,
+          onPress: browseLocation,
+        }] : []),
+        ...(canRequest ? [{
+          label: ui("Submit property request"),
+          subLabels: [ui("Tell Amana RentalHub what you want in this area.")],
+          icon: 'megaphone-outline',
+          color: colors.success,
+          destination: 'PropertyAlertRequest',
+          onPress: () => navigation.navigate('PropertyAlertRequest'),
+        }] : []),
+        {
+          label: ui("Refresh"),
+          icon: 'refresh-outline',
+          color: canBrowse && canRequest ? colors.blue : colors.success,
+          destination: 'refresh:locations',
+          onPress: loadLocations,
+        },
+      ]} />
+      {loadError && !loading ? (
+        <AlertBanner
+          title={ui('Could not load locations. Reconnect and refresh.')}
+          destination="refresh:locations"
+          onPress={loadLocations}
+        />
+      ) : null}
 
-      <MetricGrid>
-        <MetricCard
-          label={ui("States")}
-          value={locations.length || (loading || loadError ? '—' : 0)}
-          icon="map-outline"
-          color={colors.blue}
-        />
-        <MetricCard
-          label={ui("Local areas")}
-          value={(selectedState ? lgas.length : popular.length) || (loading || loadError ? '—' : 0)}
-          icon="navigate-outline"
-          color="#B7791F"
-        />
-      </MetricGrid>
-
-      <DashboardSection title={ui("Search this location")}>
-        {(navigation.getState?.()?.routeNames || []).includes('PropertyList') ? (
-        <ActionRow
-          title={ui("Browse properties in {value0}", {value0: (locationTitle)})}
-          subtitle={ui("Open native property search and apply filters from there.")}
-          icon="business-outline"
-          onPress={() => navigation.navigate('PropertyList', {
-            state: stateName,
-            city: citySlug ? String(citySlug).replace(/-/g, ' ') : undefined,
-            area: areaSlug ? String(areaSlug).replace(/-/g, ' ') : undefined,
-          })}
-        />
-        ) : null}
-        {(navigation.getState?.()?.routeNames || []).includes('PropertyAlertRequest') ? (
-        <ActionRow
-          title={ui("Submit property request")}
-          subtitle={ui("Tell Amana RentalHub what you want in this area.")}
-          icon="megaphone-outline"
-          onPress={() => navigation.navigate('PropertyAlertRequest')}
-        />
-        ) : null}
-      </DashboardSection>
-
-      <DashboardSection title={selectedState ? ui("Areas in {value0}", {value0: (stateName)}) : ui("Popular locations")}>
+      <DashboardSection title={selectedState ? ui("Areas in {value0}", { value0: stateName }) : ui("Popular locations")}>
         {loading && !locations.length ? <ActivityIndicator color={colors.blue} /> : null}
-        {(selectedState ? lgas : popular).slice(0, visibleAreas).map((item, index) => {
+        <ServiceGrid services={areaItems.map((item, index) => {
           const label =
             item.lga_name ||
             item.city ||
@@ -135,39 +168,28 @@ const LocationInfoScreen = ({ navigation, route }) => {
             item.location ||
             `Location ${index + 1}`;
           const count = item.property_count || item.count || item.total_properties;
-
-          const canBrowse = (navigation.getState?.()?.routeNames || []).includes('PropertyList');
-          const openFiltered = () => navigation.navigate('PropertyList', selectedState
-            ? { state: stateName, lga_name: label, city: label }
-            : {
-                state: item.state_name || item.state || undefined,
-                city: item.city || undefined,
-                lga_name: item.lga_name || undefined,
-                search: item.state_name || item.city || item.lga_name ? undefined : label,
-              });
-          const card = (
-            <>
-              <AppText style={styles.locationName}>{label}</AppText>
-              <AppText style={styles.locationMeta}>
-                {count ? ui("{value0} listed properties", {value0: (count)}) : ui('Tap to browse properties here')}
-              </AppText>
-            </>
-          );
-          return canBrowse ? (
-            <TouchableOpacity key={`${label}-${index}`} style={styles.locationCard} accessibilityRole="button"
-              accessibilityLabel={ui('Browse properties in {value0}', { value0: label })} onPress={openFiltered}>
-              {card}
-            </TouchableOpacity>
-          ) : (
-            <View key={`${label}-${index}`} style={styles.locationCard}>{card}</View>
-          );
-        })}
-        {visibleAreas < (selectedState ? lgas : popular).length ? (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={ui('More')} onPress={() => setVisibleAreas((count) => count + 8)} style={styles.moreButton}>
-            <AppText style={styles.moreText}>{ui('More')}</AppText>
-          </TouchableOpacity>
-        ) : null}
-        {!loading && !(selectedState ? lgas : popular).length ? (
+          return {
+            id: `location-${label}-${index}`,
+            label,
+            subLabels: [count
+              ? ui("{value0} listed properties", { value0: count })
+              : ui('Tap to browse properties here')],
+            icon: 'location-outline',
+            badge: count ? String(count) : undefined,
+            destination: `PropertyList:location:${label}-${index}`,
+            onPress: canBrowse
+              ? () => navigation.navigate('PropertyList', selectedState
+                ? { state: stateName, lga_name: label, city: label }
+                : {
+                    state: item.state_name || item.state || undefined,
+                    city: item.city || undefined,
+                    lga_name: item.lga_name || undefined,
+                    search: item.state_name || item.city || item.lga_name ? undefined : label,
+                  })
+              : undefined,
+          };
+        })} />
+        {!loading && !areaItems.length ? (
           <AppText style={styles.empty}>{loadError ? ui('Could not load locations. Reconnect and refresh.') : ui("No detailed areas are available yet.")}</AppText>
         ) : null}
       </DashboardSection>
@@ -176,29 +198,12 @@ const LocationInfoScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  locationCard: {
-    backgroundColor: colors.white,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    padding: 14,
-  },
-  locationName: {
-    color: colors.ink,
-    fontFamily: typography.bold,
-    fontSize: typeScale.sm,
-    lineHeight: 20,
-    textTransform: 'capitalize',
-  },
-  locationMeta: {
-    color: colors.muted,
-    fontFamily: typography.regular,
-    fontSize: typeScale.xs,
-    lineHeight: 18,
-    marginTop: 4,
-  },
-  moreButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
-  moreText: { color: colors.blue, fontFamily: typography.semibold },
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2, textTransform: 'capitalize' },
   empty: {
     color: colors.muted,
     fontFamily: typography.regular,

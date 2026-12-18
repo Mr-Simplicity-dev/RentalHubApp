@@ -1,6 +1,8 @@
 import { translateUi as ui } from '../../i18n/interfaceRuntime.cjs';
 import useInterfaceLanguage from '../../i18n/useInterfaceLanguage';
-import React, { useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import React, { useContext, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import {View, StyleSheet, TouchableOpacity, ScrollView, RefreshControl} from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,13 +12,14 @@ import { getErrorMessage, pickObject } from '../../utils/http';
 import { colors, radius, shadows, typography, typeScale } from '../../theme';
 
 import AppText from '../../components/common/AppText';
-import { MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
+import { AlertBanner, MainActions, StatusCard } from '../../components/dashboard/DashboardKit';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 import useAdminNotificationHeader from '../../hooks/useAdminNotificationHeader';
 const formatCurrency = (value) => (value == null ? '—' : `₦${Number(value || 0).toLocaleString()}`);
 
 const RentSavingsDashboardScreen = ({ navigation }) => {
   const interfaceLanguage = useInterfaceLanguage();
+  const { user } = useContext(AuthContext) || {};
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -56,30 +59,64 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
-    <DashboardSearchProvider>
-    <DashboardSearchBar inset />
+    <DashboardSearchProvider extraItems={[
+      { label: ui('Total plans'), icon: 'list-outline', destination: 'SavingsGoalList', onPress: () => navigation.navigate('SavingsGoalList') },
+      ...(dashboard?.upcoming_due || []).map((goal) => ({
+        label: `${ui('Plan #')}${goal.id}`,
+        subLabels: [ui('Upcoming rent'), goal.rent_due_date ? new Date(goal.rent_due_date).toLocaleDateString() : null].filter(Boolean),
+        icon: 'home-outline',
+        destination: `SavingsGoalDetail:${goal.id}`,
+        onPress: () => navigation.navigate('SavingsGoalDetail', { goalId: goal.id }),
+      })),
+    ]}>
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />}
     >
-
+      {/* Fintech layout/grouping only, in Amana RentalHub colours: navy
+          brand panel (real logo, Amana in its original burgundy
+          AmanaScript — never yellow), scoped search under the panel,
+          status card, 4 round main actions, conditional alert, then the
+          upcoming-rent activity list. Bell/avatar stay in the navigation
+          header (top-right); no headset is added on this screen and
+          none is duplicated in the panel. */}
+      <View style={styles.brandPanel}>
+        <BrandLogoMark size={42} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText numberOfLines={1} style={styles.brandLine}>
+            <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+          </AppText>
+          <AppText style={styles.brandEyebrow}>{ui('RENT SAVINGS')}</AppText>
+          <AppText accessibilityRole="header" style={styles.brandTitle}>{ui('Hello, ')}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+        </View>
+      </View>
+      <DashboardSearchBar />
       <StatusCard
+        tourTarget="rent_savings_status"
         name={ui('RENT SAVINGS')}
         meta={ui('Amana RentalHub')}
         leftLabel={ui('Total saved')}
         leftValue={formatCurrency(totalSaved)}
         rightLabel={ui('Active plans')}
         rightValue={activeGoals == null ? '—' : String(activeGoals)}
-        footer={`${ui('Total plans')}: ${totalGoals} · ${ui('Upcoming')}: ${dashboard?.upcoming_due?.length || 0}`}
+        footer={`${ui('Total plans')}: ${totalGoals} · ${ui('Upcoming')}: ${dashboard ? (dashboard.upcoming_due?.length || 0) : '—'}`}
         searchOnPress={() => navigation.navigate('SavingsGoalList')}
+        onRightSearchPress={() => navigation.navigate('SavingsGoalList')}
       />
       <MainActions actions={[
-        { label: ui('Create'), icon: 'add-circle-outline', color: colors.success, onPress: () => navigation.navigate('SavingsGoalCreate') },
-        { label: ui('My plans'), icon: 'list-outline', color: colors.blue, badge: activeGoals ? String(activeGoals) : undefined, onPress: () => navigation.navigate('SavingsGoalList') },
-        { label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
-        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, onPress: onRefresh },
+        { label: ui('Create'), icon: 'add-circle-outline', color: colors.blue, destination: 'SavingsGoalCreate', onPress: () => navigation.navigate('SavingsGoalCreate') },
+        { label: ui('My plans'), icon: 'list-outline', color: colors.success, badge: activeGoals ? String(activeGoals) : undefined, destination: 'SavingsGoalList', onPress: () => navigation.navigate('SavingsGoalList') },
+        { label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, destination: dashboard?.upcoming_due?.[0] ? `SavingsGoalDetail:${dashboard.upcoming_due[0].id}` : 'SavingsGoalList', onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
+        { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, destination: 'rent-savings-refresh', onPress: onRefresh },
       ]} />
+      {dashboard?.upcoming_due?.length > 0 ? (
+        <AlertBanner
+          title={ui('Upcoming rent')}
+          destination={`SavingsGoalDetail:${dashboard.upcoming_due[0].id}`}
+          onPress={() => navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id })}
+        />
+      ) : null}
 
       {dashboard?.upcoming_due?.length > 0 && (
         <>
@@ -126,6 +163,12 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   safeArea: { flex: 1, backgroundColor: colors.surface },
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 18, paddingBottom: 36 },

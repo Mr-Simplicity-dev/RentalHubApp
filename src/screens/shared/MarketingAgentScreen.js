@@ -24,6 +24,7 @@ import { colors, radius, typography, typeScale } from '../../theme';
 import AppText from '../../components/common/AppText';
 import TourTarget from '../../components/tour/TourTarget';
 import { MainActions, ServiceGrid, StatusCard } from '../../components/dashboard/DashboardKit';
+import BrandLogoMark from '../../components/brand/BrandLogoMark';
 import { DashboardSearchBar, DashboardSearchProvider } from '../../components/dashboard/DashboardSearch';
 
 const formatDate = (value) => {
@@ -208,7 +209,10 @@ const MarketingAgentScreen = ({ navigation }) => {
   const territory = [user?.assigned_lga, user?.assigned_state].filter(Boolean).join(', ');
 
   return (
-    <DashboardSearchProvider>
+    <DashboardSearchProvider extraItems={[
+      { label: ui('Profile'), icon: 'person-circle-outline', destination: 'Profile', onPress: () => navigation.navigate('Profile') },
+      { label: ui('My Staff Identity'), aliases: ['Staff ID'], icon: 'id-card-outline', destination: 'MyStaffIdentity', onPress: () => navigation.navigate('MyStaffIdentity') },
+    ]}>
       <PremiumListScreen
         data={responses}
         keyExtractor={(item, index) => String(item.id || item.respondent_code || `r-${index}`)}
@@ -216,28 +220,45 @@ const MarketingAgentScreen = ({ navigation }) => {
         onRefresh={() => load(true)}
         header={
           <>
+            {/* Fintech layout/grouping only, in Amana RentalHub colours:
+                navy brand panel (real logo, Amana in its original burgundy
+                AmanaScript — never yellow), scoped search under the panel,
+                status card, 4 round main actions, one white grouped grid.
+                Headset/bell/avatar stay in the navigation header (top-right)
+                and are not duplicated in the panel. */}
+            <View style={styles.brandPanel}>
+              <BrandLogoMark size={42} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText numberOfLines={1} style={styles.brandLine}>
+                  <AppText style={styles.brandAmana}>Amana </AppText>RentalHub
+                </AppText>
+                <AppText style={styles.brandEyebrow}>{ui('MARKETING AGENT')}</AppText>
+                <AppText accessibilityRole="header" style={styles.brandTitle}>{ui('Hello, ')}{String(user?.full_name || 'there').split(' ')[0]}</AppText>
+              </View>
+            </View>
             <DashboardSearchBar />
             <StatusCard tourTarget="marketing_metrics"
               name={String(user?.full_name || 'Marketing Agent').toUpperCase()}
               meta={territory || ui('Marketing agent')}
               leftLabel={ui('Captured')}
-              leftValue={String(Number(summary?.stats?.captured ?? responses.length) || 0)}
+              leftValue={String(summary?.stats?.captured ?? responses.length)}
               rightLabel={ui('Commission balance')}
-              rightValue={`₦${Number(summary?.commissions?.wallet_balance || 0).toLocaleString()}`}
-              footer={`${ui('In progress')}: ${Number(summary?.stats?.in_progress) || 0} · ${ui('With phone')}: ${Number(summary?.stats?.with_phone) || 0}`}
+              rightValue={summary?.commissions ? `₦${Number(summary.commissions.wallet_balance || 0).toLocaleString()}` : '—'}
+              footer={`${ui('In progress')}: ${summary?.stats?.in_progress ?? '—'} · ${ui('With phone')}: ${summary?.stats?.with_phone ?? '—'}`}
               searchOnPress={() => navigation.navigate('PublicSurvey', { agent: true })}
+              onRightSearchPress={() => setWithdrawOpen(true)}
             />
             <MainActions actions={[
-              { label: ui('Survey'), icon: 'add-circle-outline', color: colors.success, tourTarget: 'marketing_capture', onPress: () => navigation.navigate('PublicSurvey', { agent: true }) },
-              { label: ui('Share'), icon: 'share-social-outline', color: colors.blue, onPress: shareInvite },
-              { label: ui('Withdraw'), icon: 'cash-outline', color: colors.blue, onPress: () => setWithdrawOpen(true) },
-              { label: ui('Messages'), icon: 'mail-outline', color: colors.success, onPress: () => navigation.navigate('Messages') },
+              { label: ui('Survey'), icon: 'add-circle-outline', color: colors.blue, tourTarget: 'marketing_capture', destination: 'PublicSurvey', onPress: () => navigation.navigate('PublicSurvey', { agent: true }) },
+              { label: ui('Share'), icon: 'share-social-outline', color: colors.success, destination: 'share-invite', onPress: shareInvite },
+              { label: ui('Withdraw'), icon: 'cash-outline', color: colors.blue, destination: 'withdraw', onPress: () => setWithdrawOpen(true) },
+              { label: ui('Messages'), icon: 'mail-outline', color: colors.success, destination: 'Messages', onPress: () => navigation.navigate('Messages') },
             ]} />
+            {/* Profile / Staff ID live in the avatar dropdown (top-right);
+                they are search-findable above but not duplicated here. */}
             <ServiceGrid services={[
-              { label: ui('Properties'), icon: 'home-outline', onPress: () => navigation.navigate('PropertyList') },
-              { label: ui('Profile'), icon: 'person-circle-outline', onPress: () => navigation.navigate('Profile') },
-              { label: 'Staff ID', icon: 'id-card-outline', onPress: () => navigation.navigate('MyStaffIdentity') },
-              { label: ui('Refresh'), icon: 'refresh-outline', onPress: () => load(true) },
+              { label: ui('Properties'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },
+              { label: ui('Refresh'), icon: 'refresh-outline', destination: 'marketing-refresh', onPress: () => load(true) },
             ]} />
 
             {invite?.invite_url ? (
@@ -445,6 +466,12 @@ const StatusPillShort = ({ status }) => {
 };
 
 const styles = StyleSheet.create({
+  brandPanel: { backgroundColor: colors.accountNavy || colors.navy, borderRadius: radius.lg, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLine: { color: colors.white, fontFamily: typography.bold, fontSize: 17, lineHeight: 22 },
+  // Amana keeps its ORIGINAL burgundy colour and script font — never yellow.
+  brandAmana: { color: '#a12a40', fontFamily: 'AmanaScript', fontSize: 20, letterSpacing: 0.5 },
+  brandEyebrow: { color: colors.gold, fontFamily: typography.bold, fontSize: 12, lineHeight: 18, letterSpacing: 0.8 },
+  brandTitle: { color: colors.white, fontFamily: typography.semibold, fontSize: 20, lineHeight: 26, marginTop: 2 },
   headerActions: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -503,8 +530,8 @@ const styles = StyleSheet.create({
   },
   dropdownRolePill: {
     alignSelf: 'flex-start',
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
+    backgroundColor: colors.surfaceBlue,
+    borderColor: colors.border,
     borderRadius: radius.pill,
     borderWidth: 1,
     marginTop: 8,
@@ -512,7 +539,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   dropdownRoleText: {
-    color: '#047857',
+    color: colors.blue,
     fontFamily: typography.semibold,
     fontSize: 10,
     lineHeight: 14,
