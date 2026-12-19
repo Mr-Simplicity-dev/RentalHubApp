@@ -12,6 +12,8 @@ import {Image, KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  UIManager,
+  findNodeHandle,
   useWindowDimensions,
   View,} from 'react-native';
 import Toast from 'react-native-toast-message';
@@ -334,6 +336,22 @@ const RegisterScreen = ({ navigation, route }) => {
       hidden.remove();
     };
   }, []);
+
+  const scrollFocusedInputIntoView = (event) => {
+    const target = event?.target;
+    const scrollNode = findNodeHandle(scrollRef.current);
+    if (!target || !scrollNode) return;
+    setTimeout(() => {
+      UIManager.measureLayout(
+        target,
+        scrollNode,
+        () => {},
+        (_x, y) => {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 140), animated: true });
+        },
+      );
+    }, 120);
+  };
 
   const selectedState = useMemo(
     () => locationOptions.find((item) => String(item.id) === String(form.state_id)),
@@ -1026,7 +1044,7 @@ const RegisterScreen = ({ navigation, route }) => {
       </View>
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.content, compact && styles.contentCompact, short && styles.contentShort]}
+        contentContainerStyle={[styles.content, compact && styles.contentCompact, short && styles.contentShort, keyboardOpen && styles.contentKeyboardOpen]}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={(_, nextHeight) => setContentHeight(nextHeight)}
         onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
@@ -1146,7 +1164,7 @@ const RegisterScreen = ({ navigation, route }) => {
 
         {currentStep === 0 ? (
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-        <Input fit={fitFields}
+        <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
           compact
           label={tiny ? undefined : ui("Full Name")}
           accessibilityLabel={ui("Full Name")}
@@ -1155,7 +1173,7 @@ const RegisterScreen = ({ navigation, route }) => {
           placeholder="John Doe"
           icon="person-outline"
         />
-        <Input fit={fitFields}
+        <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
           label={tiny ? undefined : ui("Email")}
           accessibilityLabel={ui("Email")}
           compact
@@ -1166,7 +1184,7 @@ const RegisterScreen = ({ navigation, route }) => {
           autoCapitalize="none"
           icon="mail-outline"
         />
-        <Input fit={fitFields}
+        <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
           label={tiny ? undefined : ui("Phone")}
           accessibilityLabel={ui("Phone")}
           compact
@@ -1177,7 +1195,7 @@ const RegisterScreen = ({ navigation, route }) => {
           keyboardType="phone-pad"
           icon="call-outline"
         />
-        <Input fit={fitFields}
+        <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
           label={tiny ? undefined : ui("Referral Code (optional)")}
           accessibilityLabel={ui("Referral Code (optional)")}
           compact
@@ -1215,7 +1233,7 @@ const RegisterScreen = ({ navigation, route }) => {
           <AppText style={styles.supportOptionDescription}>{ui('Our special team will be assigned to assist with tenancy and property disputes (fee applies).')}</AppText>
         </TouchableOpacity>
 Your legal representative's email
-        <Input fit={fitFields}
+        <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
             compact label={ui("Lawyer Email")}
             value={form.lawyer_email}
             onChangeText={(value) => onChange('lawyer_email', value)}
@@ -1260,14 +1278,14 @@ Your legal representative's email
 
             {form.add_agent ? (
               <>
-                <Input fit={fitFields}
+                <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
                   compact label={ui("Agent Full Name")}
                   value={form.agent_full_name}
                   onChangeText={(value) => onChange('agent_full_name', value)}
                   placeholder={ui("Assigned agent full name")}
                   icon="person-outline"
                 />
-                <Input fit={fitFields}
+                <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
                   compact label={ui("Agent Email")}
                   value={form.agent_email}
                   onChangeText={(value) => onChange('agent_email', value)}
@@ -1276,7 +1294,7 @@ Your legal representative's email
                   autoCapitalize="none"
                   icon="mail-outline"
                 />
-                <Input fit={fitFields}
+                <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
                   compact label={ui("Agent Phone")}
                   value={form.agent_phone}
                   onChangeText={(value) => onChange('agent_phone', value)}
@@ -1323,7 +1341,7 @@ Your legal representative's email
         ) : null}
         {!isForeigner ? (
           registrationFlags.nin_number ? (
-            <Input fit={fitFields}
+            <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
               label={ui("NIN")}
               compact
               containerStyle={styles.lastAboutField}
@@ -1339,7 +1357,7 @@ Your legal representative's email
           )
         ) : registrationFlags.passport_number ? (
           <>
-            <Input fit={fitFields}
+            <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
               label={ui("International Passport Number")}
               compact
               value={form.international_passport_number}
@@ -1348,7 +1366,7 @@ Your legal representative's email
               autoCapitalize="characters"
               icon="document-outline"
             />
-            {registrationFlags.passport_country_choices?.length ? <SelectField fit={fitFields} compact label={passportText.passport_country_label} value={form.nationality} onPress={() => setShowPassportCountries(true)} /> : <Input fit={fitFields}
+            {registrationFlags.passport_country_choices?.length ? <SelectField fit={fitFields} compact label={passportText.passport_country_label} value={form.nationality} onPress={() => setShowPassportCountries(true)} /> : <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
               label={passportText.passport_country_label}
               compact
               value={form.nationality}
@@ -1445,12 +1463,12 @@ Your legal representative's email
         {currentStep === 4 ? (
           <>
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-            <Input fit={fitFields}
+            <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
               label={ui("Password")}
               compact
               value={form.password}
               onChangeText={(value) => onChange('password', value)}
-              onFocus={() => setPasswordChecklistVisible(true)}
+              onFocus={(event) => { setPasswordChecklistVisible(true); scrollFocusedInputIntoView(event); }}
               placeholder={ui("Minimum 10 characters")}
               secureTextEntry
               icon="lock-closed-outline"
@@ -1476,12 +1494,12 @@ Your legal representative's email
               </View>
             ) : null}
 
-            <Input fit={fitFields}
+            <Input fit={fitFields} onFocus={scrollFocusedInputIntoView}
               label={ui("Confirm Password")}
               compact
               value={form.confirm_password}
               onChangeText={(value) => onChange('confirm_password', value)}
-              onFocus={() => setPasswordChecklistVisible(true)}
+              onFocus={(event) => { setPasswordChecklistVisible(true); scrollFocusedInputIntoView(event); }}
               placeholder={ui("Repeat password")}
               secureTextEntry
               icon="lock-closed-outline"
@@ -1735,6 +1753,7 @@ const styles = StyleSheet.create({
   paymentCardCompact: { marginTop: 8, padding: 10 },
   ctaCompact: { marginTop: 6, minHeight: 44 },
   marginTopCompact: { marginTop: 6, minHeight: 44 },
+  contentKeyboardOpen: { paddingBottom: 280 },
   supportTitle: { textAlign: 'center' },
   supportOptionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   supportOptionLabel: { flexShrink: 1 },
