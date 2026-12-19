@@ -1108,6 +1108,50 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
         ]} />
 
 
+
+        {(() => {
+          const revenue = Array.isArray(analytics.revenueByMonth) ? analytics.revenueByMonth : [];
+          const hasRevenue = revenue.some((d) => Number(d.revenue ?? d.amount ?? d.total ?? d.value) > 0);
+          const series = hasRevenue
+            ? revenue.map((d) => ({ label: String(d.month || d.label || '').slice(0, 3), value: Number(d.revenue ?? d.amount ?? d.total ?? d.value) || 0 }))
+            : (Array.isArray(analytics.userGrowth) ? analytics.userGrowth : []).map((d) => ({ label: String(d.month || d.label || '').slice(0, 3), value: Number(d.users ?? d.count ?? d.value) || 0 }));
+          const max = Math.max(1, ...series.map((d) => d.value));
+          const activity = (Array.isArray(analytics.recentActivity) ? analytics.recentActivity : []).slice(0, 4);
+          return (
+            <>
+              {series.length ? (
+                <View style={styles.card}>
+                  <AppText style={styles.cardTitle}>{hasRevenue ? 'Revenue Overview' : 'User growth'}</AppText>
+                  <AppText style={styles.meta}>{hasRevenue ? 'Last 12 months' : 'Registered users by month'}</AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 72, marginTop: 10, gap: 4 }}>
+                    {series.map((d, i) => (
+                      <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: 'center' }}>
+                        <AppText minFontSize={9} style={{ fontSize: 10, color: '#475569' }}>{hasRevenue ? '' : d.value}</AppText>
+                        <View style={{ width: '70%', height: Math.max(3, Math.round((d.value / max) * 44)), backgroundColor: colors.success, borderRadius: 3 }} />
+                        <AppText minFontSize={9} style={{ fontSize: 10, color: '#475569' }}>{d.label}</AppText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={styles.card}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <AppText style={styles.cardTitle}>Recent Activity</AppText>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="View all activity" onPress={() => setSection('logs')}>
+                    <AppText style={{ color: colors.blue, fontWeight: '700' }}>View all</AppText>
+                  </TouchableOpacity>
+                </View>
+                {activity.length ? activity.map((a, i) => (
+                  <View key={a.id || i} style={{ paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: '#e2e8f0' }}>
+                    <AppText style={{ fontWeight: '600', color: '#0f172a' }}>{String(a.title || a.action || 'Activity').replace(/_/g, ' ')}</AppText>
+                    <AppText style={styles.meta}>{[a.detail || a.actor_name, a.date || a.created_at ? new Date(a.date || a.created_at).toLocaleDateString('en-NG') : null].filter(Boolean).join(' · ')}</AppText>
+                  </View>
+                )) : <AppText style={styles.meta}>No recent activity yet.</AppText>}
+              </View>
+            </>
+          );
+        })()}
+
         <TenancyWorkflowSection title="National Tenancy Grace and Refund Enablement" />
       </DashboardSearchProvider>
     );
