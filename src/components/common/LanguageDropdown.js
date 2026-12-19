@@ -67,9 +67,18 @@ const LanguageDropdown = ({ tone = 'light', fullWidth = false, compact = false }
           size={18}
           color={onDark ? '#DDEBFF' : colors.blue}
         />
-        <View style={styles.triggerCopy}>
-          <AppText style={labelStyle}>{t('welcome.languageLabel')}</AppText>
-          <AppText style={valueStyle}>{current.nativeLabel}</AppText>
+        <View style={[styles.triggerCopy, compact && styles.triggerCopyCompact]}>
+          {compact ? null : (
+            <AppText style={labelStyle}>{t('welcome.languageLabel')}</AppText>
+          )}
+          <AppText
+            style={valueStyle}
+            numberOfLines={compact ? 1 : undefined}
+            adjustsFontSizeToFit={compact}
+            minimumFontScale={compact ? 0.8 : undefined}
+          >
+            {current.nativeLabel}
+          </AppText>
         </View>
         <Icon name="chevron-down" size={18} color={chevronColor} />
       </TouchableOpacity>
@@ -169,17 +178,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   triggerCompact: {
-    minHeight: 60,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderRadius: 999,
+    gap: 8,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
+  triggerCopyCompact: { flexShrink: 1 },
   labelCompact: {
     lineHeight: 18,
     fontSize: 13,
   },
   valueCompact: {
     lineHeight: 20,
-    fontSize: 14,
+    fontSize: 15,
   },
   label: {
     color: colors.muted,

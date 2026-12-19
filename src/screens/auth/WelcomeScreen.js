@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   brandAmana: { color: colors.gold, fontFamily: typography.bold, fontSize: 15, letterSpacing: 0.4, lineHeight: 19 },
   brandName: { color: colors.white, fontFamily: typography.bold, fontSize: 20, letterSpacing: -0.5, lineHeight: 25 },
   brandHub: { color: colors.blueBright, fontFamily: typography.bold, fontSize: 20, letterSpacing: -0.5, lineHeight: 25 },
-  languageWrap: { width: 158, flexShrink: 0 },
+  languageWrap: { flexShrink: 1, maxWidth: 168, minWidth: 132 },
   headerSkyline: {
     alignItems: 'flex-end',
     bottom: 0,
