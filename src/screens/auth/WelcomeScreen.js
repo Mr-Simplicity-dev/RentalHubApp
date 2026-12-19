@@ -187,7 +187,7 @@ const WelcomeScreen = ({ navigation }) => {
           <View style={[styles.cardsRow, stackCards && styles.cardsRowStacked]}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={careersCopy.opportunities_title + '. ' + careersCopy.apply}
+              accessibilityLabel={language === 'en' ? 'Careers' : careersCopy.opportunities_title}
               activeOpacity={0.88}
               onPress={() => navigateOnce('Careers')}
               style={styles.card}
@@ -197,7 +197,7 @@ const WelcomeScreen = ({ navigation }) => {
                 numberOfLines={2}
                 style={[styles.cardText, { writingDirection: textDirection }]}
               >
-                {careersCopy.opportunities_title}
+                {language === 'en' ? 'Careers' : careersCopy.opportunities_title}
               </AppText>
               <Icon
                 name={isRTL ? 'chevron-back' : 'chevron-forward'}
@@ -209,7 +209,7 @@ const WelcomeScreen = ({ navigation }) => {
 
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Verify Staff Before Engaging Them"
+              accessibilityLabel="Verify Staff"
               activeOpacity={0.88}
               onPress={() => navigateOnce('VerifyStaff')}
               style={styles.card}
