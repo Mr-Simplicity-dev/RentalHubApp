@@ -65,9 +65,10 @@ const RegisterScreen = ({ navigation, route }) => {
   const passportText = passportCopy[interfaceLanguage] || passportCopy.en;
   const [passportPreparing, setPassportPreparing] = useState(false);
   const { height, width } = useWindowDimensions();
-  const compact = height < 760 || width < 360;
-  const short = height < 650;
-  const tiny = height < 600;
+  const compact = height < 840 || width < 360;
+  const short = height < 720;
+  const tiny = height < 660;
+  const fitFields = height < 800;
   const { register, establishSession } = useContext(AuthContext);
   const scrollRef = useRef(null);
   const initialReferralCode = String(
@@ -1012,12 +1013,12 @@ const RegisterScreen = ({ navigation, route }) => {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.topBar, compact && styles.topBarCompact]}>
+      <View style={[styles.topBar, compact && styles.topBarCompact, tiny && styles.topBarTiny]}>
         <TouchableOpacity
           accessibilityLabel={ui("Go back")}
           accessibilityRole="button"
           onPress={handleRegistrationBack}
-          style={styles.backButton}>
+          style={[styles.backButton, tiny && styles.backButtonTiny]}>
           <Icon name="arrow-back" size={22} color={colors.navy} />
         </TouchableOpacity>
         <BrandMark compact />
@@ -1031,11 +1032,11 @@ const RegisterScreen = ({ navigation, route }) => {
         onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
         scrollEnabled={keyboardOpen || contentHeight > viewportHeight + 2}
         showsVerticalScrollIndicator={false}>
-        <View style={[styles.progressHeader, compact && styles.progressHeaderCompact]}>
+        <View style={[styles.progressHeader, compact && styles.progressHeaderCompact, tiny && styles.progressHeaderTiny]}>
           <AppText style={styles.stepCount}>{ui("STEP ")}{currentStep + 1}{ui(" OF ")}{steps.length}</AppText>
           <AppText style={styles.stepPercent}>{Math.round(((currentStep + 1) / steps.length) * 100)}%</AppText>
         </View>
-        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: currentStep + 1 }} style={[styles.progressTrack, compact && styles.progressTrackCompact]}>
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: currentStep + 1 }} style={[styles.progressTrack, compact && styles.progressTrackCompact, tiny && styles.progressTrackTiny]}>
           <View
             style={[
               styles.progressFill,
@@ -1043,7 +1044,7 @@ const RegisterScreen = ({ navigation, route }) => {
             ]}
           />
         </View>
-        <View style={[styles.stepIntro, compact && styles.stepIntroCompact]}>
+        <View style={[styles.stepIntro, compact && styles.stepIntroCompact, tiny && styles.stepIntroTiny]}>
         <AppText style={[styles.eyebrow, currentStep !== 1 && styles.aboutEyebrow, compact && styles.eyebrowCompact]}>{steps[currentStep].short.toUpperCase()}</AppText>
         <AppText accessibilityRole="header" style={[styles.title, currentStep !== 1 && styles.aboutTitle, currentStep === 1 && styles.supportTitle, compact && styles.titleCompact, tiny && styles.titleTiny]}>{steps[currentStep].title}</AppText>
         <AppText style={[styles.subtitle, currentStep !== 1 && styles.aboutSubtitle, compact && styles.subtitleCompact, tiny && styles.subtitleTiny]}>
@@ -1085,13 +1086,13 @@ const RegisterScreen = ({ navigation, route }) => {
 
         {currentStep === 0 ? (
           <>
-        <AppText style={[styles.choiceLabel, compact && styles.choiceLabelCompact]}>{ui("I'm registering as")}</AppText>
-        <View style={[styles.toggleRow, compact && styles.toggleRowCompact]}>
+        <AppText style={[styles.choiceLabel, compact && styles.choiceLabelCompact, tiny && styles.choiceLabelTiny]}>{ui("I'm registering as")}</AppText>
+        <View style={[styles.toggleRow, compact && styles.toggleRowCompact, tiny && styles.toggleRowTiny]}>
           {['tenant', 'landlord'].map((role) => (
             <TouchableOpacity
               key={role}
               onPress={() => setUserType(role)}
-              style={[styles.toggleBtn, compact && styles.toggleBtnCompact, userType === role && styles.toggleBtnActive]}
+              style={[styles.toggleBtn, compact && styles.toggleBtnCompact, tiny && styles.toggleBtnTiny, userType === role && styles.toggleBtnActive]}
             >
               <AppText style={[styles.toggleText, userType === role && styles.toggleTextActive]}>
                 {role === "tenant" ? ui("Tenant") : ui("Landlord")}
@@ -1100,13 +1101,13 @@ const RegisterScreen = ({ navigation, route }) => {
           ))}
         </View>
 
-        <AppText style={[styles.choiceLabel, compact && styles.choiceLabelCompact]}>{ui("Citizenship")}</AppText>
-        <View style={[styles.toggleRow, compact && styles.toggleRowCompact]}>
+        <AppText style={[styles.choiceLabel, compact && styles.choiceLabelCompact, tiny && styles.choiceLabelTiny]}>{ui("Citizenship")}</AppText>
+        <View style={[styles.toggleRow, compact && styles.toggleRowCompact, tiny && styles.toggleRowTiny]}>
           {[false, true].map((value) => (
             <TouchableOpacity
               key={String(value)}
               onPress={() => handleApplicantTypeChange(value)}
-              style={[styles.toggleBtn, compact && styles.toggleBtnCompact, isForeigner === value && styles.toggleBtnActive]}
+              style={[styles.toggleBtn, compact && styles.toggleBtnCompact, tiny && styles.toggleBtnTiny, isForeigner === value && styles.toggleBtnActive]}
             >
               <AppText style={[styles.toggleText, isForeigner === value && styles.toggleTextActive]}>
                 {value ? ui("Foreigner") : ui("Nigerian")}
@@ -1145,7 +1146,7 @@ const RegisterScreen = ({ navigation, route }) => {
 
         {currentStep === 0 ? (
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-        <Input
+        <Input fit={fitFields}
           compact
           label={tiny ? undefined : ui("Full Name")}
           accessibilityLabel={ui("Full Name")}
@@ -1154,7 +1155,7 @@ const RegisterScreen = ({ navigation, route }) => {
           placeholder="John Doe"
           icon="person-outline"
         />
-        <Input
+        <Input fit={fitFields}
           label={tiny ? undefined : ui("Email")}
           accessibilityLabel={ui("Email")}
           compact
@@ -1165,7 +1166,7 @@ const RegisterScreen = ({ navigation, route }) => {
           autoCapitalize="none"
           icon="mail-outline"
         />
-        <Input
+        <Input fit={fitFields}
           label={tiny ? undefined : ui("Phone")}
           accessibilityLabel={ui("Phone")}
           compact
@@ -1176,6 +1177,20 @@ const RegisterScreen = ({ navigation, route }) => {
           keyboardType="phone-pad"
           icon="call-outline"
         />
+        <Input fit={fitFields}
+          label={tiny ? undefined : ui("Referral Code (optional)")}
+          accessibilityLabel={ui("Referral Code (optional)")}
+          compact
+          containerStyle={styles.lastAboutField}
+          value={form.referral_code}
+          onChangeText={(value) => onChange('referral_code', value)}
+          placeholder={ui("Enter invite code if you have one")}
+          autoCapitalize="none"
+          icon="gift-outline"
+        />
+        {initialReferralCode && form.referral_code ? (
+          <AppText style={styles.helperBlock}>{ui("Referral code applied from your invite link.")}</AppText>
+        ) : null}
           </View>
         ) : null}
 
@@ -1200,8 +1215,8 @@ const RegisterScreen = ({ navigation, route }) => {
           <AppText style={styles.supportOptionDescription}>{ui('Our special team will be assigned to assist with tenancy and property disputes (fee applies).')}</AppText>
         </TouchableOpacity>
 Your legal representative's email
-        <Input
-            label={ui("Lawyer Email")}
+        <Input fit={fitFields}
+            compact label={ui("Lawyer Email")}
             value={form.lawyer_email}
             onChangeText={(value) => onChange('lawyer_email', value)}
             placeholder="lawyer@email.com"
@@ -1231,25 +1246,6 @@ Your legal representative's email
           </View>
         ) : null}
 
-        {currentStep === 0 ? (
-          <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-        <Input
-          label={tiny ? undefined : ui("Referral Code (optional)")}
-          accessibilityLabel={ui("Referral Code (optional)")}
-          compact
-          containerStyle={styles.lastAboutField}
-          value={form.referral_code}
-          onChangeText={(value) => onChange('referral_code', value)}
-          placeholder={ui("Enter invite code if you have one")}
-          autoCapitalize="none"
-          icon="gift-outline"
-        />
-
-        {initialReferralCode && form.referral_code ? (
-          <AppText style={styles.helperBlock}>{ui("Referral code applied from your invite link.")}</AppText>
-        ) : null}
-          </View>
-        ) : null}
 
         {currentStep === 1 && userType === "landlord" && !form.use_rentalhub_agents ? (
           <View style={styles.agentBlock}>
@@ -1264,15 +1260,15 @@ Your legal representative's email
 
             {form.add_agent ? (
               <>
-                <Input
-                  label={ui("Agent Full Name")}
+                <Input fit={fitFields}
+                  compact label={ui("Agent Full Name")}
                   value={form.agent_full_name}
                   onChangeText={(value) => onChange('agent_full_name', value)}
                   placeholder={ui("Assigned agent full name")}
                   icon="person-outline"
                 />
-                <Input
-                  label={ui("Agent Email")}
+                <Input fit={fitFields}
+                  compact label={ui("Agent Email")}
                   value={form.agent_email}
                   onChangeText={(value) => onChange('agent_email', value)}
                   placeholder="agent@email.com"
@@ -1280,8 +1276,8 @@ Your legal representative's email
                   autoCapitalize="none"
                   icon="mail-outline"
                 />
-                <Input
-                  label={ui("Agent Phone")}
+                <Input fit={fitFields}
+                  compact label={ui("Agent Phone")}
                   value={form.agent_phone}
                   onChangeText={(value) => onChange('agent_phone', value)}
                   placeholder="+2348012345678"
@@ -1295,7 +1291,7 @@ Your legal representative's email
 
         {currentStep === 2 ? (
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-        <SelectField
+        <SelectField fit={fitFields}
           compact
           label={ui("State")}
           value={selectedState?.state_name}
@@ -1304,7 +1300,7 @@ Your legal representative's email
           helperText={requiresRegistrationPayment ? ui('Required for registration pricing.') : ''}
         />
 
-        <SelectField
+        <SelectField fit={fitFields}
           label={ui("Local Government Area")}
           compact
           value={form.lga_name}
@@ -1323,7 +1319,7 @@ Your legal representative's email
 
         {!isForeigner ? (
           registrationFlags.nin_number ? (
-            <Input
+            <Input fit={fitFields}
               label={ui("NIN")}
               compact
               containerStyle={styles.lastAboutField}
@@ -1339,7 +1335,7 @@ Your legal representative's email
           )
         ) : registrationFlags.passport_number ? (
           <>
-            <Input
+            <Input fit={fitFields}
               label={ui("International Passport Number")}
               compact
               value={form.international_passport_number}
@@ -1348,7 +1344,7 @@ Your legal representative's email
               autoCapitalize="characters"
               icon="document-outline"
             />
-            {registrationFlags.passport_country_choices?.length ? <SelectField compact label={passportText.passport_country_label} value={form.nationality} onPress={() => setShowPassportCountries(true)} /> : <Input
+            {registrationFlags.passport_country_choices?.length ? <SelectField fit={fitFields} compact label={passportText.passport_country_label} value={form.nationality} onPress={() => setShowPassportCountries(true)} /> : <Input fit={fitFields}
               label={passportText.passport_country_label}
               compact
               containerStyle={styles.lastAboutField}
@@ -1363,7 +1359,7 @@ Your legal representative's email
               try { const selected = await cameraService.pickPassportDocument(); if (selected.proofImage) onChange('passport_document_image', selected.proofImage); else if (selected.message) Toast.show({ type: 'error', text1: passportText.passport_image_label, text2: selected.message }); }
               finally { setPassportPreparing(false); }
             }} />
-            {form.passport_document_image ? <Image source={{ uri: form.passport_document_image }} accessibilityLabel={passportText.passport_image_label} style={{ width: '100%', height: 140, marginTop: 12 }} resizeMode="contain" /> : null}
+            {form.passport_document_image ? <Image source={{ uri: form.passport_document_image }} accessibilityLabel={passportText.passport_image_label} style={{ width: '100%', height: short ? 72 : 140, marginTop: 8 }} resizeMode="contain" /> : null}
           </>
         ) : (
           <AppText style={styles.helperBlock}>{ui("Passport collection is currently disabled.")}</AppText>
@@ -1444,7 +1440,7 @@ Your legal representative's email
         {currentStep === 4 ? (
           <>
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
-            <Input
+            <Input fit={fitFields}
               label={ui("Password")}
               compact
               value={form.password}
@@ -1475,7 +1471,7 @@ Your legal representative's email
               </View>
             ) : null}
 
-            <Input
+            <Input fit={fitFields}
               label={ui("Confirm Password")}
               compact
               value={form.confirm_password}
@@ -1530,13 +1526,13 @@ Your legal representative's email
           </>
         ) : null}
 
-        <View style={[styles.stepNavigation, compact && styles.stepNavigationCompact]}>
+        <View style={[styles.stepNavigation, compact && styles.stepNavigationCompact, tiny && styles.stepNavigationTiny]}>
           {currentStep > 0 ? (
             <Button
               title={ui("Back")}
               variant="outline"
               onPress={() => changeStep(currentStep - 1)}
-              style={styles.stepNavButton}
+              style={[styles.stepNavButton, tiny && styles.stepNavButtonTiny]}
             />
           ) : null}
           {currentStep < steps.length - 1 ? (
@@ -1544,13 +1540,13 @@ Your legal representative's email
               title={ui("Continue")}
               variant="gold"
               onPress={continueRegistration}
-              style={styles.stepNavButton}
+              style={[styles.stepNavButton, tiny && styles.stepNavButtonTiny]}
               disabled={!registrationFlags.loaded || (currentStep === 2 && locationRegistrationBlocked)}
             />
           ) : null}
         </View>
 
-        <View style={[styles.footer, compact && styles.footerCompact]}>
+        <View style={[styles.footer, compact && styles.footerCompact, tiny && styles.footerTiny]}>
           <AppText style={styles.footerText}>{ui("Already have an account?")}</AppText>
           <TouchableOpacity onPress={() => navigation.navigate('Login')}>
             <AppText style={styles.footerLink}>{ui(" Sign in")}</AppText>
@@ -1704,6 +1700,17 @@ Your legal representative's email
 };
 
 const styles = StyleSheet.create({
+  topBarTiny: { paddingBottom: 2, paddingTop: 2 },
+  backButtonTiny: { height: 38, width: 38, borderRadius: 19 },
+  progressHeaderTiny: { marginTop: 0 },
+  progressTrackTiny: { marginTop: 2 },
+  stepIntroTiny: { marginTop: 5, marginBottom: 6, padding: 8 },
+  choiceLabelTiny: { lineHeight: 15, marginBottom: 2 },
+  toggleRowTiny: { marginBottom: 4 },
+  toggleBtnTiny: { minHeight: 38, paddingVertical: 4 },
+  stepNavigationTiny: { marginTop: 4 },
+  stepNavButtonTiny: { minHeight: 44 },
+  footerTiny: { marginTop: 4 },
   supportTitle: { textAlign: 'center' },
   supportOptionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   supportOptionLabel: { flexShrink: 1 },
@@ -1711,7 +1718,7 @@ const styles = StyleSheet.create({
   aboutEyebrow: { textAlign: 'center' },
   aboutTitle: { textAlign: 'center', lineHeight: 34, marginTop: 6 },
   aboutSubtitle: { alignSelf: 'center', textAlign: 'center', maxWidth: 360, fontSize: typeScale.reading, lineHeight: 22, marginTop: 6 },
-  aboutCard: { padding: 12, marginBottom: 12 },
+  aboutCard: { padding: 10, marginBottom: 8 },
   lastAboutField: { marginBottom: 0 },
   container: { flex: 1, backgroundColor: colors.surface },
   topBar: {
@@ -1723,9 +1730,9 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'android' ? 14 : 8,
   },
   topBarCompact: {
-    paddingBottom: 6,
+    paddingBottom: 4,
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? 8 : 4,
+    paddingTop: Platform.OS === 'android' ? 6 : 2,
   },
   backButton: {
     alignItems: 'center',
@@ -1739,8 +1746,8 @@ const styles = StyleSheet.create({
   },
   topBarSpacer: { width: 42 },
   content: { padding: 22, paddingBottom: 42 },
-  contentCompact: { paddingHorizontal: 16, paddingBottom: 20, paddingTop: 12 },
-  contentShort: { paddingHorizontal: 14, paddingBottom: 10, paddingTop: 10 },
+  contentCompact: { paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8 },
+  contentShort: { paddingHorizontal: 14, paddingBottom: 8, paddingTop: 6 },
   progressHeader: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1770,7 +1777,7 @@ const styles = StyleSheet.create({
   },
   progressTrackCompact: {
     height: 4,
-    marginTop: 5,
+    marginTop: 4,
   },
   progressFill: {
     backgroundColor: '#A96806',
@@ -1786,7 +1793,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 16,
   },
-  stepIntroCompact: { marginTop: 9, marginBottom: 10, padding: 12 },
+  stepIntroCompact: { marginTop: 7, marginBottom: 8, padding: 10 },
   eyebrow: {
     color: colors.accountGold,
     fontFamily: typography.bold,
@@ -1825,13 +1832,13 @@ const styles = StyleSheet.create({
   },
   subtitleCompact: {
     fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 10,
-    marginTop: 4,
+    lineHeight: 17,
+    marginBottom: 0,
+    marginTop: 3,
   },
   subtitleTiny: {
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 15,
     marginBottom: 8,
     marginTop: 3,
   },
@@ -1845,11 +1852,11 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   stepCardCompact: {
-    marginBottom: 10,
-    padding: 12,
+    marginBottom: 8,
+    padding: 10,
   },
   toggleRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  toggleRowCompact: { gap: 8, marginBottom: 8 },
+  toggleRowCompact: { gap: 8, marginBottom: 6 },
   choiceLabel: {
     color: colors.text,
     fontFamily: typography.semibold,
@@ -1859,7 +1866,7 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   choiceLabelCompact: {
-    marginBottom: 5,
+    marginBottom: 3,
   },
   toggleBtn: {
     flex: 1,
@@ -1874,8 +1881,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toggleBtnCompact: {
-    minHeight: 42,
-    paddingVertical: 6,
+    minHeight: 40,
+    paddingVertical: 5,
   },
   toggleBtnActive: {
     borderColor: colors.blue,
@@ -2114,7 +2121,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   stepNavigationCompact: {
-    marginTop: 8,
+    marginTop: 6,
   },
   stepNavButton: {
     flex: 1,
@@ -2147,7 +2154,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerCompact: {
-    marginTop: 8,
+    marginTop: 6,
   },
   footerText: { color: colors.muted, fontFamily: typography.regular },
   footerLink: { color: colors.blue, fontFamily: typography.bold },

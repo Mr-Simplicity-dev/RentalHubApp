@@ -20,6 +20,7 @@ const Input = ({
   numberOfLines,
   containerStyle,
   compact = false,
+  fit = false,
   onFocus,
   onBlur,
   ...rest
@@ -37,12 +38,13 @@ const Input = ({
   };
 
   return (
-    <View style={[styles.container, compact && styles.compactContainer, containerStyle]}>
-      {label && <AppText style={[styles.label, compact && styles.compactLabel]}>{label}</AppText>}
+    <View style={[styles.container, compact && styles.compactContainer, fit && styles.fitContainer, containerStyle]}>
+      {label && <AppText style={[styles.label, compact && styles.compactLabel, fit && styles.fitLabel]}>{label}</AppText>}
       <View
         style={[
           styles.inputContainer,
           compact && styles.compactInputContainer,
+          fit && styles.fitInputContainer,
           focused && styles.inputFocused,
           error && styles.inputError,
         ]}>
@@ -57,7 +59,7 @@ const Input = ({
         <TextInput
           accessibilityLabel={rest.accessibilityLabel || label || placeholder}
           accessibilityState={{ disabled: Boolean(rest.editable === false) }}
-          style={[styles.input, compact && styles.compactInput, icon && styles.inputWithIcon, multiline && styles.multiline]}
+          style={[styles.input, compact && styles.compactInput, fit && styles.fitInput, icon && styles.inputWithIcon, multiline && styles.multiline]}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -94,6 +96,10 @@ const styles = StyleSheet.create({
   compactLabel: { marginBottom: 5 },
   compactInputContainer: { minHeight: 48 },
   compactInput: { paddingVertical: 10 },
+  fitContainer: { marginBottom: 6 },
+  fitLabel: { fontSize: 12, lineHeight: 15, marginBottom: 2 },
+  fitInputContainer: { minHeight: 44 },
+  fitInput: { fontSize: 15, lineHeight: 20, paddingVertical: 7 },
   container: {
     marginBottom: 16,
   },

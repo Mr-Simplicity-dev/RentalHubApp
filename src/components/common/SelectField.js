@@ -12,11 +12,12 @@ const SelectField = ({
   disabled = false,
   helperText,
   compact = false,
+  fit = false,
 }) => (
-  <View style={[styles.container, compact && styles.compactContainer]}>
-    {label ? <AppText style={[styles.label, compact && styles.compactLabel]}>{label}</AppText> : null}
+  <View style={[styles.container, compact && styles.compactContainer, fit && styles.fitContainer]}>
+    {label ? <AppText style={[styles.label, compact && styles.compactLabel, fit && styles.fitLabel]}>{label}</AppText> : null}
     <TouchableOpacity
-      style={[styles.field, compact && styles.compactField, disabled && styles.fieldDisabled]}
+      style={[styles.field, compact && styles.compactField, fit && styles.fitField, disabled && styles.fieldDisabled]}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -24,7 +25,7 @@ const SelectField = ({
       disabled={disabled}
       activeOpacity={0.8}
     >
-      <AppText style={[styles.value, !value && styles.placeholder]}>
+      <AppText style={[styles.value, fit && styles.fitValue, !value && styles.placeholder]}>
         {value || placeholder}
       </AppText>
       <Icon
@@ -33,7 +34,7 @@ const SelectField = ({
         color={disabled ? '#AAB3C3' : colors.muted}
       />
     </TouchableOpacity>
-    {helperText ? <AppText style={styles.helperText}>{helperText}</AppText> : null}
+    {helperText ? <AppText style={[styles.helperText, fit && styles.fitHelperText]}>{helperText}</AppText> : null}
   </View>
 );
 
@@ -41,6 +42,11 @@ const styles = StyleSheet.create({
   compactContainer: { marginBottom: 9 },
   compactLabel: { marginBottom: 5 },
   compactField: { minHeight: 48, paddingVertical: 9 },
+  fitContainer: { marginBottom: 6 },
+  fitLabel: { fontSize: 12, lineHeight: 15, marginBottom: 2 },
+  fitField: { minHeight: 44, paddingVertical: 7 },
+  fitValue: { fontSize: 15, lineHeight: 20 },
+  fitHelperText: { fontSize: 11, lineHeight: 14, marginTop: 2 },
   container: {
     marginBottom: 16,
   },
