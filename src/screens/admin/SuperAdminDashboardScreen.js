@@ -3574,12 +3574,14 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           loading || !['verifications', 'fraud', 'analytics', 'users', 'property_requests', 'pricing', 'pending_approvals', 'registration_access'].includes(section)
         }
       >
-        <View style={styles.tourSectionAnchor}>
-          <Icon name="sparkles-outline" size={18} color={colors.gold} />
-          <AppText accessibilityRole="header" style={styles.tourSectionAnchorText}>
-            {selectedSection?.label || 'Selected workspace'}
-          </AppText>
-        </View>
+        {section !== 'overview' ? (
+          <View style={styles.tourSectionAnchor}>
+            <Icon name="sparkles-outline" size={18} color={colors.gold} />
+            <AppText accessibilityRole="header" style={styles.tourSectionAnchorText}>
+              {selectedSection?.label || 'Selected workspace'}
+            </AppText>
+          </View>
+        ) : null}
       </TourTarget>
       <View>
         {loading ? <AppText accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={styles.meta}>Loading workspace…</AppText> : renderedSection}
