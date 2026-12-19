@@ -167,7 +167,7 @@ const LawyerDashboardScreen = ({ navigation, route }) => {
         { label: ui('Verify'), icon: 'shield-checkmark-outline', color: colors.blue, destination: 'VerifyCase', onPress: () => navigation.navigate('VerifyCase') },
         { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, badge: properties.length ? String(properties.length) : undefined, destination: 'lawyer-refresh', onPress: loadProperties },
         { label: ui('Migration'), icon: 'swap-horizontal-outline', color: colors.blue, destination: 'StateMigration', onPress: () => navigation.navigate('StateMigration') },
-        { label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, destination: disputes[0] ? `DisputeDetails:${disputes[0].id}` : 'VerifyCase', onPress: () => disputes[0] ? navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) : navigation.navigate('VerifyCase') },
+        ...(disputes[0] ? [{ label: ui('Trace'), icon: 'document-text-outline', color: colors.success, badge: disputes.length ? String(disputes.length) : undefined, destination: disputes[0] ? `DisputeDetails:${disputes[0].id}` : 'VerifyCase', onPress: () => navigation.navigate('DisputeDetails', { disputeId: disputes[0].id }) }] : []),
       ]} />
       <ServiceGrid services={[
         { label: ui('Property Market'), icon: 'home-outline', destination: 'PropertyList', onPress: () => navigation.navigate('PropertyList') },

@@ -107,7 +107,7 @@ const RentSavingsDashboardScreen = ({ navigation }) => {
       <MainActions actions={[
         { label: ui('Create'), icon: 'add-circle-outline', color: colors.blue, destination: 'SavingsGoalCreate', onPress: () => navigation.navigate('SavingsGoalCreate') },
         { label: ui('My plans'), icon: 'list-outline', color: colors.success, badge: activeGoals ? String(activeGoals) : undefined, destination: 'SavingsGoalList', onPress: () => navigation.navigate('SavingsGoalList') },
-        { label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, destination: dashboard?.upcoming_due?.[0] ? `SavingsGoalDetail:${dashboard.upcoming_due[0].id}` : 'SavingsGoalList', onPress: () => dashboard?.upcoming_due?.[0] ? navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) : navigation.navigate('SavingsGoalList') },
+        ...(dashboard?.upcoming_due?.[0] ? [{ label: ui('Upcoming'), icon: 'calendar-outline', color: colors.blue, badge: dashboard?.upcoming_due?.length ? String(dashboard.upcoming_due.length) : undefined, destination: dashboard?.upcoming_due?.[0] ? `SavingsGoalDetail:${dashboard.upcoming_due[0].id}` : 'SavingsGoalList', onPress: () => navigation.navigate('SavingsGoalDetail', { goalId: dashboard.upcoming_due[0].id }) }] : []),
         { label: ui('Refresh'), icon: 'refresh-outline', color: colors.success, destination: 'rent-savings-refresh', onPress: onRefresh },
       ]} />
       {dashboard?.upcoming_due?.length > 0 ? (
