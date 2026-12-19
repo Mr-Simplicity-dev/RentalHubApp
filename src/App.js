@@ -11,6 +11,12 @@ import { LanguageContext, LanguageProvider } from './context/LanguageContext';
 import { TypographyProvider } from './context/TypographyContext';
 import AppNavigator from './navigation/AppNavigator';
 import Toast from 'react-native-toast-message';
+import InformationMessages, { installInformationMessages } from './components/common/InformationMessages';
+
+// Route every existing Toast.show call through the approved Amana
+// RentalHub information-message presentation (important modal /
+// success card / persistent closable card). No second toast system.
+installInformationMessages(Toast);
 import BrandSplash from './components/brand/BrandSplash';
 import NativeTourManager from './components/tour/NativeTourManager';
 import TourNavigationBridge from './components/tour/TourNavigationBridge';
@@ -199,7 +205,7 @@ export const AppContent = ({ fontsReady = true } = {}) => {
           had no modal mounted, so its promise (and the request awaiting
           it) hung with no way to answer. */}
       {isAuthenticated && !lockedCallId ? <MfaCodeModal /> : null}
-      {!lockedCallId ? <Toast /> : null}
+      <InformationMessages suppressed={Boolean(lockedCallId)} callActive={Boolean(activeCall && activeCall.status !== 'ended')} />
       {isAuthenticated && (lockedCallId ? matchingLockedCall : lockModeReady && (ready || activeCall?.status === 'accepted')) ? <NativeCallOverlay key="active-call-overlay" lockedOnly={Boolean(lockedCallId)} /> : null}
     </>
   );
