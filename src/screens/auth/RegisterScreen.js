@@ -1291,6 +1291,262 @@ Your legal representative's email
 
         {currentStep === 2 ? (
           <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
+        <View style={styles.identityLocationRow}>
+          <View style={styles.identityLocationField}>
+            <SelectField fit={fitFields}
+              compact
+              label={ui("State")}
+              value={selectedState?.state_name}
+              placeholder={ui("Select state")}
+              onPress={() => setShowStatePicker(true)}
+            />
+          </View>
+          <View style={styles.identityLocationField}>
+            <SelectField fit={fitFields}
+              label={ui("Local Government Area")}
+              compact
+              value={form.lga_name}
+              placeholder={selectedState ? ui("Select LGA") : ui('Choose state first')}
+              onPress={() => setShowLgaPicker(true)}
+              disabled={!selectedState}
+            />
+          </View>
+        </View>
+        {requiresRegistrationPayment ? (
+          <AppText style={styles.identityPricingHelper}>{ui('Required for registration pricing.')}</AppText>
+        ) : null}
+
+        {locationRegistrationBlocked ? (
+          <View style={[styles.locationNotice, styles.locationNoticeFit]}>
+            <Icon name="alert-circle-outline" size={18} color="#B45309" />
+            <AppText style={styles.locationNoticeText}>{locationRegistrationMessage}</AppText>
+          </View>
+        ) : null}
+
+        {!isForeigner ? (
+          registrationFlags.nin_number ? (
+            <Input fit={fitFields}
+              label={ui("NIN")}
+              compact
+              containerStyle={styles.lastAboutField}
+              value={form.nin}
+              onChangeText={(value) => onChange('nin', value)}
+              placeholder={ui("11-digit NIN")}
+              keyboardType="number-pad"
+              icon="card-outline"
+              maxLength={11}
+            />
+          ) : (
+            <AppText style={[styles.helperBlock, styles.helperBlockFit]}>{ui("NIN collection is currently disabled.")}</AppText>
+          )
+        ) : registrationFlags.passport_number ? (
+          <>
+            <Input fit={fitFields}
+              label={ui("International Passport Number")}
+              compact
+              value={form.international_passport_number}
+              onChangeText={(value) => onChange('international_passport_number', value)}
+              placeholder={ui("Passport number")}
+              autoCapitalize="characters"
+              icon="document-outline"
+            />
+            {registrationFlags.passport_country_choices?.length ? <SelectField fit={fitFields} compact label={passportText.passport_country_label} value={form.nationality} onPress={() => setShowPassportCountries(true)} /> : <Input fit={fitFields}
+              label={passportText.passport_country_label}
+              compact
+              value={form.nationality}
+              onChangeText={(value) => onChange('nationality', value)}
+              placeholder={ui("Country")}
+              icon="globe-outline"
+            />}
+            <AppText style={[styles.noticeText, styles.passportHelpFit]}>{passportText.passport_image_help}</AppText>
+            <View style={styles.passportUploadRow}>
+              <Button title={passportText.passport_image_choose} variant="outline" loading={passportPreparing} style={styles.passportUploadButton} onPress={async () => {
+                if (passportPreparing) return; setPassportPreparing(true);
+                try { const selected = await cameraService.pickPassportDocument(); if (selected.proofImage) onChange('passport_document_image', selected.proofImage); else if (selected.message) Toast.show({ type: 'error', text1: passportText.passport_image_label, text2: selected.message }); }
+                finally { setPassportPreparing(false); }
+              }} />
+              {form.passport_document_image ? <Image source={{ uri: form.passport_document_image }} accessibilityLabel={passportText.passport_image_label} style={styles.passportPreviewFit} resizeMode="contain" /> : null}
+            </View>
+          </>
+        ) : (
+          <AppText style={[styles.helperBlock, styles.helperBlockFit]}>{ui("Passport collection is currently disabled.")}</AppText>
+        )}
+          </View>
+        ) : null}
+
+        {currentStep === 3 ? (
+        <View style={styles.priceCard}>
+          <AppText style={styles.priceLabel}>{ui("AMOUNT DUE TODAY")}</AppText>
+          <AppText style={styles.priceAmount}>
+            {requiresPayment
+              ? ui("₦{value0}", {value0: (Number(displayedRegistrationAmount || 0).toLocaleString())})
+              : ui('No payment required')}
+          </AppText>
+          <AppText style={styles.priceMeta}>
+            {requiresPayment
+              ? ui('Includes registration and any selected Amana RentalHub NG lawyer or agent access fees.')
+              : ui("No payment required for {value0} registration right now.", {value0: (ui(userType))})}
+          </AppText>
+          <AppText style={styles.priceMeta}>{ui("Pricing scope:")}{String(registrationPricing.rule_scope || 'base').replace(/_/g, ' ')}
+          </AppText>
+          {isForeigner && registrationFlags.diaspora_registration_payment ? (
+            <AppText style={styles.priceMeta}>{ui("Diaspora rate: USD")}{Number(registrationFlags.diaspora_base_fee_usd || 0).toFixed(2)}
+              {diasporaNgnEstimate > 0 ? ui(" (about ₦{value0})", {value0: (diasporaNgnEstimate.toLocaleString())}) : ''}
+            </AppText>
+          ) : null}
+          {requiresRegistrationPayment && form.state_id && form.lga_name && !registrationPricing.location_complete ? (
+            <AppText style={styles.pendingMeta}>{ui("Confirming your exact state and LGA pricing. Please wait a moment before continuing.")}</AppText>
+          ) : null}
+        </View>
+        ) : null}
+
+        {currentStep === 0 ? (
+          <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
+        <Input fit={fitFields}
+          compact
+          label={tiny ? undefined : ui("Full Name")}
+          accessibilityLabel={ui("Full Name")}
+          value={form.full_name}
+          onChangeText={(value) => onChange('full_name', value)}
+          placeholder="John Doe"
+          icon="person-outline"
+        />
+        <Input fit={fitFields}
+          label={tiny ? undefined : ui("Email")}
+          accessibilityLabel={ui("Email")}
+          compact
+          value={form.email}
+          onChangeText={(value) => onChange('email', value)}
+          placeholder="john@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          icon="mail-outline"
+        />
+        <Input fit={fitFields}
+          label={tiny ? undefined : ui("Phone")}
+          accessibilityLabel={ui("Phone")}
+          compact
+          containerStyle={styles.lastAboutField}
+          value={form.phone}
+          onChangeText={(value) => onChange('phone', value)}
+          placeholder="+2348012345678"
+          keyboardType="phone-pad"
+          icon="call-outline"
+        />
+        <Input fit={fitFields}
+          label={tiny ? undefined : ui("Referral Code (optional)")}
+          accessibilityLabel={ui("Referral Code (optional)")}
+          compact
+          containerStyle={styles.lastAboutField}
+          value={form.referral_code}
+          onChangeText={(value) => onChange('referral_code', value)}
+          placeholder={ui("Enter invite code if you have one")}
+          autoCapitalize="none"
+          icon="gift-outline"
+        />
+        {initialReferralCode && form.referral_code ? (
+          <AppText style={styles.helperBlock}>{ui("Referral code applied from your invite link.")}</AppText>
+        ) : null}
+          </View>
+        ) : null}
+
+        {currentStep === 1 ? (
+          <View style={[styles.stepCard, compact && styles.stepCardCompact]}>
+        <TouchableOpacity
+          style={styles.agentToggle}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: form.use_rentalhub_lawyers }}
+          accessibilityLabel={ui('Enroll in to dispute support')}
+          onPress={() =>
+            setForm((prev) => ({
+              ...prev,
+              use_rentalhub_lawyers: !prev.use_rentalhub_lawyers,
+            }))
+          }
+        >
+          <View style={styles.supportOptionHeading}>
+            <Icon name={form.use_rentalhub_lawyers ? 'checkbox' : 'square-outline'} size={20} color={colors.blue} />
+            <AppText style={[styles.agentToggleLabel, styles.supportOptionLabel]}>{ui('Enroll in to dispute support')}</AppText>
+          </View>
+          <AppText style={styles.supportOptionDescription}>{ui('Our special team will be assigned to assist with tenancy and property disputes (fee applies).')}</AppText>
+        </TouchableOpacity>
+Your legal representative's email
+        <Input fit={fitFields}
+            compact label={ui("Lawyer Email")}
+            value={form.lawyer_email}
+            onChangeText={(value) => onChange('lawyer_email', value)}
+            placeholder="lawyer@email.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            icon="briefcase-outline"
+          />
+
+        {userType === "landlord" ? (
+          <TouchableOpacity
+            style={styles.agentToggle}
+            onPress={() =>
+              setForm((prev) => ({
+                ...prev,
+                use_rentalhub_agents: !prev.use_rentalhub_agents,
+                add_agent: prev.use_rentalhub_agents ? prev.add_agent : false,
+              }))
+            }
+          >
+            <AppText style={styles.agentToggleLabel}>
+              {form.use_rentalhub_agents
+                ? ui('Using Amana RentalHub NG agents (₦5,000)')
+                : ui('Use Amana RentalHub NG agents instead (₦5,000)')}
+            </AppText>
+          </TouchableOpacity>
+        ) : null}
+          </View>
+        ) : null}
+
+
+        {currentStep === 1 && userType === "landlord" && !form.use_rentalhub_agents ? (
+          <View style={styles.agentBlock}>
+            <TouchableOpacity
+              style={styles.agentToggle}
+              onPress={() => onChange('add_agent', !form.add_agent)}
+            >
+              <AppText style={styles.agentToggleLabel}>
+                {form.add_agent ? ui('Remove optional agent setup') : ui('Add optional agent setup')}
+              </AppText>
+            </TouchableOpacity>
+
+            {form.add_agent ? (
+              <>
+                <Input fit={fitFields}
+                  compact label={ui("Agent Full Name")}
+                  value={form.agent_full_name}
+                  onChangeText={(value) => onChange('agent_full_name', value)}
+                  placeholder={ui("Assigned agent full name")}
+                  icon="person-outline"
+                />
+                <Input fit={fitFields}
+                  compact label={ui("Agent Email")}
+                  value={form.agent_email}
+                  onChangeText={(value) => onChange('agent_email', value)}
+                  placeholder="agent@email.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  icon="mail-outline"
+                />
+                <Input fit={fitFields}
+                  compact label={ui("Agent Phone")}
+                  value={form.agent_phone}
+                  onChangeText={(value) => onChange('agent_phone', value)}
+                  placeholder="+2348012345678"
+                  keyboardType="phone-pad"
+                  icon="call-outline"
+                />
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
+        {currentStep === 2 ? (
+          <View style={[styles.stepCard, styles.aboutCard, compact && styles.stepCardCompact]}>
         <SelectField fit={fitFields}
           compact
           label={ui("State")}
@@ -1711,6 +1967,15 @@ const styles = StyleSheet.create({
   stepNavigationTiny: { marginTop: 4 },
   stepNavButtonTiny: { minHeight: 44 },
   footerTiny: { marginTop: 4 },
+  identityLocationRow: { flexDirection: 'row', gap: 10 },
+  identityLocationField: { flex: 1 },
+  identityPricingHelper: { color: colors.muted, fontFamily: typography.regular, fontSize: 11, lineHeight: 14, marginBottom: 6, marginTop: -2 },
+  locationNoticeFit: { marginBottom: 8, padding: 8 },
+  helperBlockFit: { marginBottom: 0, padding: 8 },
+  passportHelpFit: { fontSize: 11, lineHeight: 14, marginBottom: 6, textAlign: 'left' },
+  passportUploadRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  passportUploadButton: { flex: 1, minHeight: 44 },
+  passportPreviewFit: { borderRadius: 10, height: 52, width: 84 },
   supportTitle: { textAlign: 'center' },
   supportOptionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   supportOptionLabel: { flexShrink: 1 },
