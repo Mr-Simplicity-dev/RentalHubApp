@@ -1012,8 +1012,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
   );
 
   const renderOverview = () => {
-    const analyticEntries = Object.entries(analytics).filter(([key]) => key !== 'operations');
-
     // Responsive summary cards. Values come from the existing super-admin
     // analytics API; each card opens its existing section.
     const summaryCards = [
@@ -1109,54 +1107,6 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           }))),
         ]} />
 
-
-        {analyticEntries.length === 0 ? (
-          <EmptyState
-            icon="stats-chart-outline"
-            title="No analytics data"
-            message="Data will populate once users interact with the platform."
-          />
-        ) : (
-          <View style={styles.analyticsGrid}>
-            {analyticEntries.map(([key, value]) => {
-              const rows = analyticsBreakdownRows(value);
-              const isBreakdown = rows.length > 0;
-              return (
-                <View
-                  key={key}
-                  style={[styles.analyticsCard, isBreakdown ? styles.analyticsCardWide : null]}
-                >
-                  <AppText minFontSize={12} style={styles.analyticsLabel}>
-                    {key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                  </AppText>
-                  {isBreakdown ? (
-                    rows.slice(0, 12).map((row) => (
-                      <View key={`${key}-${row.label}`} style={styles.breakdownRow}>
-                        <AppText style={styles.breakdownLabel} numberOfLines={1}>{row.label}</AppText>
-                        <AppText style={styles.breakdownValue}>
-                          {typeof row.count === 'number' ? row.count.toLocaleString() : row.count}
-                        </AppText>
-                      </View>
-                    ))
-                  ) : (
-                    <AppText style={styles.analyticsValue}>{formatAnalyticsValue(value)}</AppText>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
-
-        {users.length > 0 && (
-          <View style={styles.card}>
-            <AppText style={styles.cardTitle}>Quick Stats</AppText>
-            <AppText style={styles.meta}>Total Users: {users.length}</AppText>
-            <AppText style={styles.meta}>Total Properties: {properties.length}</AppText>
-            <AppText style={styles.meta}>Total Reports: {reports.length}</AppText>
-            <AppText style={styles.meta}>Active Lawyers: {platformLawyers.length}</AppText>
-            <AppText style={styles.meta}>Pending Admins: {pendingAdmins.length}</AppText>
-          </View>
-        )}
 
         <TenancyWorkflowSection title="National Tenancy Grace and Refund Enablement" />
       </DashboardSearchProvider>
@@ -2731,6 +2681,7 @@ const SuperAdminDashboardScreen = ({ navigation, route }) => {
           <View style={styles.analyticsGrid}>
             {analyticEntries.map(([key, value]) => {
               const label = key
+                .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
                 .replace(/_/g, ' ')
                 .replace(/\b\w/g, (c) => c.toUpperCase());
               const rows = analyticsBreakdownRows(value);
