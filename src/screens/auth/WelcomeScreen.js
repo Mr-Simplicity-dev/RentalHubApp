@@ -4,7 +4,6 @@ import {
   AccessibilityInfo,
   Animated,
   Image,
-  ScrollView,
   StatusBar,
   StyleSheet,
   TouchableOpacity,
@@ -30,12 +29,14 @@ const heroImage = require('../../../assets/brand/explore-hero.jpg');
 // Careers->Careers, Verify Staff->VerifyStaff. No duplicate entrances,
 // no bouncing hint, no glowing border, no watermark. APK + iOS shared.
 const WelcomeScreen = ({ navigation }) => {
-  const { height, width, fontScale = 1 } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const { isRTL, t, language } = useLanguage();
   const careersCopy = recruitmentCopy[language] || recruitmentCopy.en;
-  const compact = height < 740;
-  const tiny = height < 640;
-  const stackCards = width < 340 || fontScale > 1.3;
+  const compact = height < 760;
+  // Fit-by-screen: fixed layout, no scrolling. The hero picture and the
+  // breathing gaps absorb height differences; actions/cards/trust stay visible.
+  const heroHeight = Math.max(84, Math.min(176, height - 580));
+  const extraGap = Math.max(0, Math.min(14, (height - 736) / 6));
   const textDirection = isRTL ? 'rtl' : 'ltr';
   const contentOpacity = useRef(new Animated.Value(0)).current;
   const contentY = useRef(new Animated.Value(14)).current;
@@ -82,12 +83,7 @@ const WelcomeScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="light-content" backgroundColor={colors.navy} />
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <View style={styles.screen}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View style={styles.brandRow}>
@@ -114,6 +110,7 @@ const WelcomeScreen = ({ navigation }) => {
           style={[
             styles.body,
             compact && styles.bodyCompact,
+            { paddingBottom: 12 + extraGap },
             { opacity: contentOpacity, transform: [{ translateY: contentY }] },
           ]}
         >
@@ -127,7 +124,7 @@ const WelcomeScreen = ({ navigation }) => {
             {t('welcome.subtitle')}
           </AppText>
 
-          <View style={[styles.heroWrap, tiny && styles.heroWrapTiny]}>
+          <View style={[styles.heroWrap, { height: heroHeight, marginTop: 12 + extraGap }]}>
             <Image source={heroImage} style={styles.heroImage} resizeMode="cover" />
             <View style={styles.heroDots} pointerEvents="none">
               <View style={[styles.heroDot, styles.heroDotActive]} />
@@ -143,7 +140,7 @@ const WelcomeScreen = ({ navigation }) => {
             accessibilityRole="button"
             activeOpacity={0.88}
             onPress={() => navigateOnce('Home')}
-            style={styles.exploreButton}
+            style={[styles.exploreButton, { marginTop: 12 + extraGap }]}
           >
             <AppText style={[styles.exploreText, { writingDirection: textDirection }]}>
               {t('welcome.explore')}
@@ -158,7 +155,7 @@ const WelcomeScreen = ({ navigation }) => {
             accessibilityRole="button"
             activeOpacity={0.85}
             onPress={() => navigateOnce('Register')}
-            style={styles.createButton}
+            style={[styles.createButton, { marginTop: 10 + extraGap }]}
           >
             <AppText style={[styles.createText, { writingDirection: textDirection }]}>
               {t('welcome.createAccount')}
@@ -170,7 +167,7 @@ const WelcomeScreen = ({ navigation }) => {
             accessibilityRole="button"
             activeOpacity={0.8}
             onPress={() => navigateOnce('Login')}
-            style={styles.signInButton}
+            style={[styles.signInButton, { marginTop: 6 + extraGap }]}
           >
             <AppText style={[styles.signInText, { writingDirection: textDirection }]}>
               {t('welcome.signIn')}
@@ -184,7 +181,7 @@ const WelcomeScreen = ({ navigation }) => {
             <View style={styles.dividerLine} />
           </View>
 
-          <View style={[styles.cardsRow, stackCards && styles.cardsRowStacked]}>
+          <View style={[styles.cardsRow, { marginTop: 10 + extraGap }]}>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={language === 'en' ? 'Careers' : careersCopy.opportunities_title}
@@ -194,7 +191,9 @@ const WelcomeScreen = ({ navigation }) => {
             >
               <Icon name="briefcase-outline" size={24} color={colors.navy} />
               <AppText
-                numberOfLines={2}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[styles.cardText, { writingDirection: textDirection }]}
               >
                 {language === 'en' ? 'Careers' : careersCopy.opportunities_title}
@@ -216,7 +215,9 @@ const WelcomeScreen = ({ navigation }) => {
             >
               <Icon name="shield-checkmark-outline" size={24} color={colors.navy} />
               <AppText
-                numberOfLines={2}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[styles.cardText, { writingDirection: textDirection }]}
               >
                 Verify Staff
@@ -237,22 +238,22 @@ const WelcomeScreen = ({ navigation }) => {
             </AppText>
           </View>
         </Animated.View>
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.white, flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: 22 },
+  screen: { flex: 1 },
   header: {
     backgroundColor: colors.navy,
     borderBottomLeftRadius: 56,
     borderBottomRightRadius: 56,
     overflow: 'hidden',
-    paddingBottom: 30,
+    paddingBottom: 18,
     paddingHorizontal: 22,
-    paddingTop: 12,
+    paddingTop: 8,
   },
   headerRow: {
     alignItems: 'center',
@@ -283,31 +284,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     width: 18,
   },
-  body: { paddingHorizontal: 24, paddingTop: 22 },
-  bodyCompact: { paddingTop: 16 },
+  body: { flex: 1, paddingHorizontal: 24, paddingTop: 14 },
+  bodyCompact: { paddingTop: 12 },
   title: {
     color: colors.navy,
     fontFamily: typography.bold,
-    fontSize: 32,
+    fontSize: 30,
     letterSpacing: -0.7,
-    lineHeight: 38,
+    lineHeight: 36,
   },
-  titleCompact: { fontSize: 28, lineHeight: 34 },
+  titleCompact: { fontSize: 27, lineHeight: 32 },
   subtitle: {
     color: colors.muted,
     fontFamily: typography.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 8,
+    fontSize: 14.5,
+    lineHeight: 20,
+    marginTop: 6,
   },
   heroWrap: {
     borderRadius: radius.lg,
-    height: 176,
-    marginTop: 18,
+    marginTop: 12,
     overflow: 'hidden',
     ...shadows.soft,
   },
-  heroWrapTiny: { height: 132, marginTop: 12 },
   heroImage: { height: '100%', width: '100%' },
   heroDots: {
     alignSelf: 'center',
@@ -324,8 +323,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 18,
-    minHeight: 56,
+    marginTop: 12,
+    minHeight: 54,
     paddingHorizontal: 52,
     position: 'relative',
     ...shadows.soft,
@@ -348,39 +347,40 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1.2,
     justifyContent: 'center',
-    marginTop: 12,
-    minHeight: 54,
+    marginTop: 10,
+    minHeight: 52,
     paddingHorizontal: 20,
   },
   createText: { color: colors.navy, fontFamily: typography.bold, fontSize: 15.5, lineHeight: 21, textAlign: 'center' },
-  signInButton: { alignItems: 'center', alignSelf: 'center', marginTop: 14, minHeight: 44, paddingHorizontal: 16, paddingTop: 6 },
+  signInButton: { alignItems: 'center', alignSelf: 'center', marginTop: 6, minHeight: 40, paddingHorizontal: 16, paddingTop: 6 },
   signInText: { color: colors.navy, fontFamily: typography.bold, fontSize: 15.5, lineHeight: 21 },
   signInUnderline: { backgroundColor: colors.gold, borderRadius: 2, height: 3, marginTop: 3, width: 44 },
   dividerRow: { alignItems: 'center', flexDirection: 'row', gap: 14, marginTop: 4 },
   dividerLine: { backgroundColor: colors.border, flex: 1, height: 1 },
   dividerText: { color: colors.muted, fontFamily: typography.medium, fontSize: 13, lineHeight: 18 },
-  cardsRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
-  cardsRowStacked: { flexDirection: 'column' },
+  cardsRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
   card: {
+    alignItems: 'center',
     backgroundColor: colors.surfaceBlue,
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
     flex: 1,
-    minHeight: 88,
-    padding: 14,
-    position: 'relative',
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 62,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   cardText: {
     color: colors.navy,
+    flex: 1,
     fontFamily: typography.semibold,
     fontSize: 14.5,
     lineHeight: 20,
-    marginTop: 10,
-    paddingRight: 18,
   },
-  cardChevron: { position: 'absolute', right: 10, top: 38 },
-  trustRow: { alignItems: 'center', flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 16 },
+  cardChevron: {},
+  trustRow: { alignItems: 'center', flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 10 },
   trustText: { color: colors.muted, flexShrink: 1, fontFamily: typography.medium, fontSize: 13, lineHeight: 18 },
 });
 
